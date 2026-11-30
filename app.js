@@ -1,0 +1,484 @@
+/* 封王決鬥 — 介面、特效、電腦練習、房間連線 */
+(function () {
+'use strict';
+const $ = s => document.querySelector(s);
+const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
+const TOK = 'data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><defs><radialGradient id='g' cx='50%' cy='42%' r='60%'><stop offset='0' stop-color='#6d3fd0'/><stop offset='1' stop-color='#1a0b3a'/></radialGradient><linearGradient id='au' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#fff3c4'/><stop offset='.5' stop-color='#e9c877'/><stop offset='1' stop-color='#a87a26'/></linearGradient></defs><circle cx='100' cy='100' r='94' fill='url(#g)' stroke='url(#au)' stroke-width='8'/><circle cx='100' cy='100' r='78' fill='none' stroke='#e9c877' stroke-opacity='.5' stroke-width='1.5' stroke-dasharray='3 5'/><path d='M100 30l14 30-14 14-14-14z' fill='url(#au)'/><text x='100' y='112' text-anchor='middle' font-family='serif' font-weight='900' font-size='32' fill='url(#au)'>衍生物</text><text x='100' y='142' text-anchor='middle' font-family='serif' font-size='17' fill='#d9c2ff'>牙寶・獸族</text><text x='100' y='166' text-anchor='middle' font-family='serif' font-size='15' fill='#e9c877'>攻 0／守 0</text></svg>");
+const TOKE = TOK.replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29');
+const IMG = i => i === 41 ? TOKE : 'c' + String(i).padStart(2, '0') + '.webp';
+const BG = i => 'url(' + IMG(i) + ')';
+const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
+const SUB = { normal: '', quick: '速攻', equip: '裝備', cont: '永續' };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let V = null, PROMPT = null, PICK = null, SESSION = 0, MODE = '', Q = [], busy = false, FAST = false, prevField = null, chainEls = {};
+let peer = null, conn = null, pending = {}, askId = 0, again = { me: false, them: false }, oppName = '對手', duel = null;
+try { FAST = localStorage.getItem('fwduel-fast') === '1'; } catch (e) { }
+
+/* ---------- 基本 ---------- */
+function toast(t, ms) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms || 2600); }
+let needLayout = true;
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (id === 'game') { skeleton(); needLayout = true; layout(); requestAnimationFrame(layout); } }
+function skeleton() { if (V) return; const z = t => '<div class="zone ' + t + '"><i class="glyph"></i></div>'; for (let s = 0; s < 2; s++) { $('#m' + s).innerHTML = z('mz').repeat(5); $('#s' + s).innerHTML = z('sz').repeat(5); $('#p' + s).innerHTML = '<div class="pile deck"></div><div class="pile gy empty"></div><div class="pile rm empty"></div>'; } }
+function nick() { const n = ($('#nick').value || '').trim() || '決鬥者'; try { localStorage.setItem('fwduel-nick', n); } catch (e) { } return n; }
+try { $('#nick').value = localStorage.getItem('fwduel-nick') || ''; } catch (e) { }
+const narrow = () => document.body.classList.contains('narrow');
+function setVar(k, v) { document.documentElement.style.setProperty(k, v); }
+
+/* ---------- 版面 ---------- */
+function layout() {
+  const W = innerWidth, H = innerHeight;
+  const nar = !(W >= 1000 && H >= 600), land = nar && W > H;
+  document.body.classList.toggle('narrow', nar); document.body.classList.toggle('land', land); document.body.classList.toggle('port', nar && !land);
+  let aL, aR, aT, aB, hh, tilt;
+  if (land) { hh = Math.round(Math.max(66, Math.min(130, H * .25))); aL = 150; aR = 104; aT = 30; aB = Math.round(hh * .62 + 6); tilt = 26; }
+  else if (nar) { hh = Math.round(Math.max(92, Math.min(150, H * .16, W / 4.2))); aL = 4; aR = 4; aT = 92; aB = Math.round(hh * .66 + 66); tilt = 18; }
+  else { hh = Math.round(Math.max(118, Math.min(215, H * .22))); aL = Math.round(Math.max(250, Math.min(320, W * .21))); aR = 150; aT = 50; aB = Math.round(hh * .66 + 30); tilt = 32; }
+  setVar('--aL', aL + 'px'); setVar('--aR', aR + 'px'); setVar('--aT', aT + 'px'); setVar('--aB', aB + 'px'); setVar('--hh', hh + 'px'); setVar('--tilt', tilt + 'deg');
+  const ar = $('#arena'), pl = $('#plane'); if (!ar || !$('#game').classList.contains('on')) return;
+  let cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw')) || 70;
+  for (let k = 0; k < 3; k++) {
+    setVar('--cw', cw.toFixed(2) + 'px');
+    const r = pl.getBoundingClientRect(), aw = ar.clientWidth, ah = ar.clientHeight;
+    if (!r.width || !r.height) break;
+    cw = Math.max(26, Math.min(132, cw * Math.min(aw / r.width, ah / r.height) * .985));
+  }
+  setVar('--cw', cw.toFixed(2) + 'px');
+  const st = $('#stage'); st.style.transform = '';
+  const r = pl.getBoundingClientRect(), ra = ar.getBoundingClientRect();
+  st.style.transform = 'translate(' + ((ra.left + ra.width / 2) - (r.left + r.width / 2)).toFixed(1) + 'px,' + ((ra.top + ra.height / 2) - (r.top + r.height / 2)).toFixed(1) + 'px)';
+  fitHand(); placeBubble();
+}
+window.addEventListener('resize', () => { layout(); });
+function fitHand() {
+  const h = $('#h0'); if (!h) return; const cs = [...h.children]; const n = cs.length; if (!n) return;
+  const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh')) || 160;
+  const w = hh * .69, avail = h.clientWidth - 12; let m = 4;
+  if (n * (w + 2 * m) > avail) m = (avail / n - w) / 2;
+  h.style.setProperty('--hm', m.toFixed(1) + 'px');
+  cs.forEach((c, i) => { const o = i - (n - 1) / 2; c.style.setProperty('--hr', Math.max(-14, Math.min(14, o * 3)).toFixed(1) + 'deg'); c.style.setProperty('--hy', (34 + Math.min(14, Math.abs(o) * Math.abs(o) * .9)).toFixed(1) + '%'); });
+}
+/* 石材紋理 */
+(function texture() {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(256, 256, 30, 256, 256, 380); gr.addColorStop(0, '#3a1f78'); gr.addColorStop(1, '#170a33'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+    const id = g.getImageData(0, 0, 512, 512), d = id.data;
+    for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 22; d[i] += n; d[i + 1] += n * .8; d[i + 2] += n * 1.1; }
+    g.putImageData(id, 0, 0);
+    g.globalAlpha = .16; g.strokeStyle = '#d9c2ff'; g.lineWidth = 1;
+    for (let k = 0; k < 16; k++) { g.beginPath(); let x = Math.random() * 512, y = Math.random() * 512; g.moveTo(x, y); for (let j = 0; j < 5; j++) { x += (Math.random() - .5) * 140; y += (Math.random() - .5) * 140; g.quadraticCurveTo(x + (Math.random() - .5) * 60, y + (Math.random() - .5) * 60, x, y); } g.stroke(); }
+    g.globalAlpha = .07; g.strokeStyle = '#e9c877'; g.lineWidth = 2; for (let k = 64; k < 512; k += 64) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 512); g.moveTo(0, k); g.lineTo(512, k); g.stroke(); }
+    $('#plane').style.setProperty('--tex', 'url(' + c.toDataURL('image/jpeg', .82) + ')');
+  } catch (e) { }
+})();
+
+/* ---------- 繪製 ---------- */
+function cardEl(c, zt) {
+  const known = c.i > 0, fd = !c.fu;
+  let cls = 'card', st;
+  if (zt === 'mz' && c.pos === 'def') cls += ' def';
+  if (c.i === 41 && !fd) cls += ' tok';
+  if (fd) { st = 'background-image:url(c00.webp)'; if (known) { cls += ' own-fd'; st += ';--peek:' + BG(c.i); } }
+  else st = 'background-image:' + BG(c.i);
+  let inner = '';
+  if (zt === 'mz' && c.fu && known) {
+    const b = D[c.i]; const ac = c.atk > b.atk ? 'up' : c.atk < b.atk ? 'dn' : '';
+    inner += '<div class="stat"><span class="lv">★' + b.lvl + '</span>' + (c.pos === 'def' ? '<span class="o">' + c.atk + ' / </span><b class="d">' + c.def + '</b>' : '<b class="a ' + ac + '">' + c.atk + '</b><span class="o"> / ' + c.def + '</span>') + '</div>';
+    if (c.cnt) inner += '<span class="chip">◆' + c.cnt + '</span>';
+  }
+  if (c.sw != null) inner += '<span class="chip">剩' + c.sw + '</span>';
+  if (c.eq) inner += '<span class="chip l">連</span>';
+  return '<div class="' + cls + '" data-u="' + c.u + '" data-i="' + (c.i || 0) + '" style="' + st + '"></div>' + inner;
+}
+function idleOptsFor(u) { return PROMPT && PROMPT.req.kind === 'idle' ? PROMPT.req.opts.filter(o => o.u === u) : []; }
+function render() {
+  if (!V) return; const me = V.me;
+  const field = new Set();
+  for (let s = 0; s < 2; s++) {
+    const p = s === 0 ? me : 1 - me, pl = V.pl[p];
+    $('#n' + s).textContent = V.names[p] + '　手牌 ' + pl.hand.length; $('#av' + s).textContent = (V.names[p] || '?').slice(0, 1);
+    $('#lp' + s).textContent = pl.lp; $('#lb' + s).style.width = Math.max(0, Math.min(100, pl.lp / 80)) + '%';
+    $('#plate' + s).classList.toggle('turn', V.tp === p && !V.over);
+    for (const zt of ['mz', 'sz']) {
+      let h = ''; const idx = s === 0 ? [0, 1, 2, 3, 4] : [4, 3, 2, 1, 0];
+      for (const i of idx) { const c = pl[zt][i]; if (c) field.add(c.u); h += '<div class="zone ' + zt + '">' + (c ? cardEl(c, zt) : '<i class="glyph"></i>') + '</div>'; }
+      $('#' + (zt === 'mz' ? 'm' : 's') + s).innerHTML = h;
+    }
+    const pile = (k, lbl, arr) => { const top = arr.length ? 'background-image:' + BG(arr[arr.length - 1]) : ''; return '<div class="pile ' + k + (arr.length ? '' : ' empty') + '" data-pile="' + k + p + '" style="' + top + '"><i>' + lbl + '</i><b>' + arr.length + '</b></div>'; };
+    const deck = '<div class="pile deck' + (pl.deck ? '' : ' empty') + '"><i>牌組</i><b>' + pl.deck + '</b></div>';
+    $('#p' + s).innerHTML = s === 0 ? pile('rm', '辭退', pl.rm) + pile('gy', '休假', pl.gy) + deck : deck + pile('gy', '休假', pl.gy) + pile('rm', '辭退', pl.rm);
+    if (s === 0) $('#h0').innerHTML = pl.hand.map(c => '<div class="card' + (idleOptsFor(c.u).length ? ' can' : '') + '" data-u="' + c.u + '" data-i="' + c.i + '" data-hand="1" style="background-image:' + BG(c.i) + '"></div>').join('');
+    else $('#h1').innerHTML = pl.hand.map(() => '<div class="card" style="background-image:url(c00.webp)"></div>').join('');
+  }
+  document.querySelector('.half.opp').classList.add('side-opp');
+  // 新登場的卡片
+  if (prevField) document.querySelectorAll('#plane [data-u]').forEach(e => { if (!prevField.has(+e.dataset.u)) e.classList.add('enter'); });
+  prevField = field;
+  // 回合按鈕
+  const pb = $('#phaseBtn'); pb.classList.toggle('opp', V.tp !== me);
+  $('#turnNo').textContent = '第 ' + Math.max(1, V.turn) + ' 回合'; $('#phaseName').textContent = PH[V.phase] || '準備'; $('#phaseWho').textContent = V.over ? '決鬥結束' : V.tp === me ? '你的回合' : '對手回合';
+  const ready = !!(PROMPT && PROMPT.req.kind === 'idle' && PROMPT.req.opts.some(o => !o.u));
+  pb.classList.toggle('ready', ready); if (!ready) $('#phaseMenu').hidden = true;
+  // 高亮
+  let status = V.over ? '' : (V.tp === me ? '處理中…' : '對手行動中…'), mine = false;
+  if (PROMPT) {
+    const r = PROMPT.req;
+    if (r.kind === 'idle') {
+      mine = true; const n = r.opts.filter(o => o.u).length;
+      status = (r.battle ? '戰鬥階段：點選發光的同仁攻擊' : '你的' + r.title + (n ? '：點選發光的卡片行動' : '')) + '・右側圓鈕切換階段';
+      const us = new Set(r.opts.filter(o => o.u).map(o => o.u));
+      document.querySelectorAll('#plane [data-u]').forEach(e => { if (us.has(+e.dataset.u)) e.parentElement.classList.add('can'); });
+    } else if (PICK) {
+      status = '';
+      document.querySelectorAll('#plane [data-u]').forEach(e => { const u = +e.dataset.u; if (PICK.ids.has(u)) { const z = e.parentElement; z.classList.add('pick'); z.classList.toggle('picked', PICK.sel.has(u)); z.insertAdjacentHTML('beforeend', '<i class="reticle"></i>'); } });
+    } else {
+      status = '';
+      const us = new Set(); if (r.atkU) us.add(r.atkU); if (r.tgtU) us.add(r.tgtU); (r.sumU || []).forEach(u => us.add(u));
+      document.querySelectorAll('#plane [data-u]').forEach(e => { if (us.has(+e.dataset.u)) e.parentElement.classList.add('tgt'); });
+    }
+  }
+  const st = $('#status'); st.textContent = status; st.classList.toggle('mine', mine);
+  if (needLayout) { needLayout = false; layout(); }
+  fitHand();
+}
+function addLog(m) {
+  const l = $('#log'); const d = document.createElement('div'); if (m.indexOf('──') === 0 || m.indexOf('決鬥') === 0) d.className = 't'; d.textContent = m; l.appendChild(d);
+  while (l.children.length > 500) l.removeChild(l.firstChild); l.scrollTop = l.scrollHeight;
+}
+function findCard(u) { if (!V || !u) return null; for (const pl of V.pl) { for (const zt of ['mz', 'sz']) for (const c of pl[zt]) if (c && c.u === u) return c; for (const c of pl.hand) if (c.u === u) return c; } return null; }
+
+/* ---------- 卡片詳情 ---------- */
+function typeLine(i) {
+  const d = D[i]; if (!d) return '';
+  if (d.kind === 'm') return '【' + d.type + '／' + (d.token ? '衍生物' : (d.flip ? '反轉／' : '') + '效果') + '】';
+  return '【' + (d.kind === 's' ? '魔法卡' : '陷阱卡') + (ICON[i] ? '・' + ICON[i] : '') + '】';
+}
+function statsHTML(c, compact) {
+  const d = D[c.i]; if (!d || d.kind !== 'm') return '';
+  const atk = c.atk != null ? c.atk : d.atk; const cls = atk > d.atk ? 'up' : atk < d.atk ? 'dn' : '';
+  if (compact) return d.attr + '屬性・★' + d.lvl + '<br>ATK <b class="' + cls + '">' + atk + '</b>　DEF ' + d.def + (c.cnt ? '　計數器 ' + c.cnt : '');
+  return '<div><span>等級</span><b>★' + d.lvl + '</b></div><div><span>攻擊</span><b class="' + cls + '">' + atk + '</b></div><div><span>守備</span><b>' + d.def + '</b></div>' + (c.cnt ? '<div><span>計數</span><b>◆' + c.cnt + '</b></div>' : '');
+}
+function inspect(c) {
+  const box = $('#inspect'); if (!c) return;
+  if (!c.i) { box.className = 'n'; $('#inName').textContent = '蓋放的卡片'; $('#inAttr').textContent = ''; $('#inImg').style.backgroundImage = 'url(c00.webp)'; $('#inStats').innerHTML = ''; $('#inType').textContent = ''; $('#inText').textContent = '對手蓋放的卡片，翻開前無法得知內容。'; box.dataset.i = 0; return; }
+  const d = D[c.i]; box.className = d.kind === 'm' ? '' : d.kind; box.dataset.i = c.i;
+  $('#inName').textContent = d.name; $('#inAttr').textContent = d.kind === 'm' ? d.attr : d.kind === 's' ? '魔' : '罠';
+  $('#inImg').style.backgroundImage = BG(c.i); $('#inStats').innerHTML = statsHTML(c);
+  if (d.kind !== 'm') $('#inStats').innerHTML = '<div><span>種類</span><b style="font-size:14px">' + (d.kind === 's' ? '魔法' : '陷阱') + (ICON[c.i] ? '・' + ICON[c.i] : '') + '</b></div>' + (c.sw != null ? '<div><span>剩餘</span><b>' + c.sw + ' 回合</b></div>' : '');
+  $('#inType').textContent = typeLine(c.i); $('#inText').textContent = TXT[c.i] || '';
+}
+function zoom(i) { if (!i) return; const z = $('#zImg'); z.className = 'bigcard' + (i === 41 ? ' tok' : ''); z.style.backgroundImage = BG(i); $('#zoom').hidden = false; }
+$('#zoom').onclick = () => { $('#zoom').hidden = true; };
+$('#inImg').onclick = () => zoom(+$('#inspect').dataset.i);
+function openSheet(c, opts) {
+  if (!c.i) { inspect(c); return; }
+  const d = D[c.i];
+  const im = $('#msImg'); im.className = 'msimg' + (c.i === 41 ? ' tok' : ''); im.style.backgroundImage = BG(c.i); im.onclick = () => zoom(c.i);
+  $('#msName').textContent = d.name; $('#msType').textContent = typeLine(c.i); $('#msStats').innerHTML = statsHTML(c, true);
+  $('#msText').textContent = TXT[c.i] || '';
+  const bx = $('#msBtns'); bx.innerHTML = '';
+  (opts || []).forEach(o => { const b = document.createElement('button'); b.className = 'btn' + (o.k === 'atk' ? ' red' : o.k === 'act' || o.k === 'ign' ? ' pur' : ''); b.textContent = o.label; b.onclick = () => answer(o.id); bx.appendChild(b); });
+  $('#msheet').hidden = false;
+}
+$('#msClose').onclick = () => { $('#msheet').hidden = true; };
+$('#msheet').addEventListener('click', e => { if (e.target.id === 'msheet') $('#msheet').hidden = true; });
+
+/* ---------- 行動選單 ---------- */
+let bubbleFor = null;
+function openBubble(el, opts) {
+  const b = $('#bubble'); b.innerHTML = '';
+  opts.forEach(o => { const x = document.createElement('button'); x.className = 'btn' + (o.k === 'atk' ? ' red' : o.k === 'act' || o.k === 'ign' ? ' pur' : ''); x.textContent = o.label; x.onclick = ev => { ev.stopPropagation(); answer(o.id); }; b.appendChild(x); });
+  bubbleFor = el; document.querySelectorAll('.hand .card.sel').forEach(e => e.classList.remove('sel')); if (el.dataset.hand) el.classList.add('sel');
+  b.hidden = false; placeBubble();
+}
+function placeBubble() {
+  const b = $('#bubble'); if (b.hidden || !bubbleFor) return;
+  if (!document.body.contains(bubbleFor)) { closeBubble(); return; }
+  const r = bubbleFor.getBoundingClientRect();
+  const x = Math.max(90, Math.min(innerWidth - 90, r.left + r.width / 2));
+  b.style.left = x + 'px'; b.style.top = Math.max(b.offsetHeight + 8, r.top - 12) + 'px';
+}
+function closeBubble() { $('#bubble').hidden = true; bubbleFor = null; document.querySelectorAll('.hand .card.sel').forEach(e => e.classList.remove('sel')); }
+
+/* ---------- 特效 ---------- */
+function rectOf(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, l: r.left, t: r.top }; }
+function elOf(u) { return u ? document.querySelector('#plane [data-u="' + u + '"]') : null; }
+function node(cls, x, y, html) { const n = document.createElement('div'); n.className = cls; if (x != null) { n.style.left = x + 'px'; n.style.top = y + 'px'; } if (html != null) n.innerHTML = html; $('#fx').appendChild(n); return n; }
+function sideCenter(mine) { const r = $('#plane').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * (mine ? .72 : .3) }; }
+function shatter(el) {
+  const r = el.getBoundingClientRect(); const bg = el.style.backgroundImage; if (!bg || r.width < 4) return;
+  const cols = 3, rows = 4, w = r.width / cols, h = r.height / rows;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    const s = node('shard'); s.style.cssText += 'left:' + (r.left + i * w) + 'px;top:' + (r.top + j * h) + 'px;width:' + w + 'px;height:' + h + 'px;background-image:' + bg + ';background-size:' + r.width + 'px ' + r.height + 'px;background-position:' + (-i * w) + 'px ' + (-j * h) + 'px';
+    const dx = (i - 1) * (40 + Math.random() * 60), dy = (j - 1.5) * (30 + Math.random() * 50) + 30, rot = (Math.random() - .5) * 220;
+    s.animate([{ transform: 'none', opacity: 1, filter: 'brightness(2.2)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(' + rot + 'deg) scale(.6)', opacity: 0, filter: 'brightness(1)' }], { duration: 650, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' }).onfinish = () => s.remove();
+  }
+  el.style.visibility = 'hidden';
+}
+function countLP(el, from, to, ms) {
+  return new Promise(res => { const t0 = performance.now(); const f = t => { const k = Math.min(1, (t - t0) / ms); el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+}
+function banner(cls, big, small, ms) { const b = $('#banner'); b.className = cls; b.innerHTML = '<span><b>' + big + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</span>'; void b.offsetWidth; b.classList.add('on'); return sleep(ms); }
+async function play(e) {
+  const me = V ? V.me : 0; const T = FAST ? .4 : 1;
+  switch (e.t) {
+    case 'log': addLog(e.m); break;
+    case 'start': await banner('start', '決鬥開始', 'DUEL START', 1100 * T); break;
+    case 'turn': await banner(e.p === me ? '' : 'opp', e.p === me ? '你的回合' : '對手的回合', 'TURN ' + e.n, 950 * T); break;
+    case 'show': {
+      const w = node('showwrap' + (e.p === me ? '' : ' opp') + (e.i === 41 ? ' tok' : ''), null, null, '<div class="sr"></div><div class="sc"></div><div class="sl">' + (e.k === 'sum' ? '出勤' : e.k === 'flip' ? '反轉' : '發動') + '</div>');
+      w.querySelector('.sc').style.backgroundImage = BG(e.i);
+      await sleep(780 * T); w.remove(); break;
+    }
+    case 'draw': {
+      if (FAST) break; const dk = document.querySelector((e.p === me ? '#p0' : '#p1') + ' .deck'); if (!dk) break;
+      const a = rectOf(dk), tg = e.p === me ? { x: innerWidth / 2 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--aL')) - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--aR'))) / 2, y: innerHeight - 60 } : rectOf($('#h1'));
+      const f = node('fly', a.l, a.t); f.style.width = a.w + 'px'; f.style.height = a.h + 'px'; f.style.backgroundImage = 'url(c00.webp)';
+      await f.animate([{ transform: 'none' }, { transform: 'translate(' + (tg.x - a.x) + 'px,' + (tg.y - a.y) + 'px) scale(1.3) rotate(' + (e.p === me ? 8 : -8) + 'deg)', opacity: .2 }], { duration: 320, easing: 'ease-in' }).finished.catch(() => { });
+      f.remove(); break;
+    }
+    case 'atk': {
+      const a = elOf(e.a); if (!a) break; const b = elOf(e.b);
+      const ra = rectOf(a), rb = b ? rectOf(b) : (e.p === me ? rectOf($('#plate1')) : rectOf($('#plate0')));
+      const f = node('fly', ra.l, ra.t); f.style.width = ra.w + 'px'; f.style.height = ra.h + 'px'; f.style.backgroundImage = a.style.backgroundImage;
+      a.style.visibility = 'hidden';
+      const len = Math.hypot(rb.x - ra.x, rb.y - ra.y), ang = Math.atan2(rb.y - ra.y, rb.x - ra.x);
+      const bm = node('beam', ra.x, ra.y); bm.style.width = len + 'px'; bm.style.transform = 'translateY(-50%) rotate(' + ang + 'rad)';
+      await f.animate([{ transform: 'none' }, { transform: 'translate(' + (rb.x - ra.x) * .82 + 'px,' + (rb.y - ra.y) * .82 + 'px) scale(1.25)', offset: .55 }, { transform: 'none' }], { duration: 560 * T, easing: 'cubic-bezier(.5,0,.3,1)' }).finished.catch(() => { });
+      f.remove(); bm.remove(); a.style.visibility = ''; break;
+    }
+    case 'clash': { const b = elOf(e.b) || elOf(e.a); if (b) { const r = rectOf(b); const n = node('burst', r.x, r.y), g = node('ring2', r.x, r.y); await sleep(320 * T); n.remove(); g.remove(); } break; }
+    case 'boom': { const b = elOf(e.u); if (b) { const r = rectOf(b); const n = node('burst', r.x, r.y); shatter(b); await sleep(380 * T); n.remove(); } break; }
+    case 'dmg': case 'heal': {
+      const s = e.p === me ? 0 : 1; const el = $('#lp' + s); const pl = $('#plate' + s); const c = sideCenter(s === 0);
+      const n = node('dmgn' + (e.t === 'heal' ? ' heal' : ''), c.x, c.y, (e.t === 'dmg' ? '−' : '+') + e.n); setTimeout(() => n.remove(), 1150);
+      if (e.t === 'dmg') { pl.classList.remove('hit'); void pl.offsetWidth; pl.classList.add('hit'); }
+      const cur = +el.textContent || 0; await countLP(el, cur, Math.max(0, cur + (e.t === 'dmg' ? -e.n : e.n)), 600 * T);
+      await sleep(250 * T); break;
+    }
+    case 'link': {
+      const st = $('#chainStack'); const x = document.createElement('div'); x.className = 'cl' + (e.p === me ? '' : ' o'); x.style.backgroundImage = BG(e.i); x.innerHTML = '<b>' + e.n + '</b>'; st.appendChild(x); chainEls[e.n] = x;
+      if (e.n >= 2) { const c = sideCenter(e.p === me); const n = node('cnum', c.x, c.y, e.n); await sleep(700 * T); n.remove(); }
+      break;
+    }
+    case 'res': { const x = chainEls[e.n]; if (x) { x.classList.add('res'); await sleep(300 * T); x.remove(); delete chainEls[e.n]; } break; }
+    case 'chainEnd': $('#chainStack').innerHTML = ''; chainEls = {}; break;
+  }
+}
+/* ---------- 佇列 ---------- */
+function uiNotify(m) { Q.push({ t: 'sync', m, s: SESSION }); pump(); }
+function uiAsk(req) { return new Promise(res => { Q.push({ t: 'ask', req, res, s: SESSION }); pump(); }); }
+async function pump() {
+  if (busy) return; busy = true;
+  while (Q.length) {
+    const it = Q.shift(); if (it.s !== SESSION) continue;
+    if (it.t === 'sync') {
+      if (!V) { V = it.m.view; render(); }
+      for (const e of it.m.ev) { if (it.s !== SESSION) break; try { await play(e); } catch (err) { console.error(err); } }
+      if (it.s !== SESSION) continue;
+      V = it.m.view; render();
+      if (V.over) showResult();
+    } else {
+      const a = await prompt(it.req);
+      if (it.s === SESSION) it.res(a);
+    }
+  }
+  busy = false;
+}
+/* ---------- 提示 ---------- */
+function hideAll() { $('#modal').hidden = true; $('#pickBar').hidden = true; $('#msheet').hidden = true; $('#phaseMenu').hidden = true; closeBubble(); }
+function answer(a) { if (!PROMPT) return; const p = PROMPT; PROMPT = null; PICK = null; hideAll(); render(); p.resolve(a); }
+function fieldPick(req) { return req.kind === 'pick' && req.opts.length && req.opts.every(o => o.u && (o.loc === 'mz' || o.loc === 'sz') && elOf(o.u)); }
+const RIB = { pick: '選擇卡片', response: '連鎖確認', yesno: '效果確認', choice: '選擇效果' };
+function prompt(req) {
+  return new Promise(resolve => {
+    PROMPT = { req, resolve }; PICK = null; closeBubble();
+    if (req.kind === 'idle') { render(); return; }
+    if (fieldPick(req)) {
+      const multi = !!req.multi;
+      PICK = { req, ids: new Set(req.opts.map(o => o.id)), sel: new Set(), min: multi ? req.min : 1, max: multi ? req.max : 1, multi };
+      $('#pkTitle').textContent = req.title; render(); pickButtons(); $('#pickBar').hidden = false; return;
+    }
+    render();
+    const body = $('#mBody'), btns = $('#mBtns'); body.innerHTML = ''; btns.innerHTML = '';
+    $('#mTitle').textContent = RIB[req.kind] || '選擇'; $('#mDesc').textContent = req.title;
+    const showI = req.show || req.card || 0; const ms = $('#mShow'); ms.style.display = showI ? '' : 'none'; if (showI) { ms.style.backgroundImage = BG(showI); ms.onclick = () => zoom(showI); }
+    const mkBtn = (label, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = label; b.onclick = fn; btns.appendChild(b); return b; };
+    if (req.kind === 'yesno' || req.kind === 'choice') {
+      body.style.display = 'none';
+      req.opts.forEach(o => mkBtn(o.label, o.id === 'n' || (req.kind === 'choice' && o.n === 0) ? 'ghost' : (o.id === 'y' ? 'pur' : ''), () => answer(o.id)));
+      if (req.cancel) mkBtn('取消', 'ghost', () => answer(null));
+    } else {
+      body.style.display = '';
+      const cards = req.opts.filter(o => o.id !== 'pass'); const sel = new Set(); const multi = !!req.multi;
+      const min = multi ? req.min : 1, max = multi ? req.max : 1;
+      let ok;
+      const upd = () => { body.querySelectorAll('.th').forEach(t => t.classList.toggle('sel', sel.has(t.dataset.id))); ok.disabled = !(sel.size >= min && sel.size <= max); ok.textContent = req.kind === 'response' ? '連鎖發動' : (min === 0 && sel.size === 0 ? '不選' : multi && max > 1 ? '確定（' + sel.size + '/' + max + '）' : '確定'); };
+      cards.forEach(o => {
+        const t = document.createElement('div'); t.className = 'th'; t.dataset.id = String(o.id);
+        t.innerHTML = '<div class="card' + (o.i === 41 ? ' tok' : '') + '" style="background-image:' + BG(o.i || 0) + '"></div>' + (o.i ? '<div class="zm">＋</div>' : '') + '<span>' + (o.label || '') + (o.atk != null && o.loc === 'mz' ? '・攻 ' + o.atk : '') + '</span>';
+        t.onclick = ev => { if (ev.target.classList.contains('zm')) { zoom(o.i); return; } const k = String(o.id); if (sel.has(k)) sel.delete(k); else { if (max === 1) sel.clear(); if (sel.size < max) sel.add(k); } upd(); if (o.i && !narrow()) inspect({ i: o.i }); };
+        t.ondblclick = () => { if (max === 1) { sel.clear(); sel.add(String(o.id)); upd(); if (!ok.disabled) ok.click(); } };
+        body.appendChild(t);
+      });
+      ok = mkBtn('確定', req.kind === 'response' ? 'pur' : '', () => { const ids = cards.filter(o => sel.has(String(o.id))).map(o => o.id); answer(multi ? ids : ids[0]); });
+      if (req.kind === 'response') mkBtn('不發動', 'ghost', () => answer('pass'));
+      if (req.cancel) mkBtn('取消', 'ghost', () => answer(null));
+      if (cards.length === 1 && max === 1 && min === 1) sel.add(String(cards[0].id));
+      upd();
+    }
+    $('#modal').hidden = false;
+  });
+}
+function pickButtons() {
+  const b = $('#pkBtns'); b.innerHTML = ''; const P = PICK; if (!P) return;
+  const ok = document.createElement('button'); ok.className = 'btn'; const n = P.sel.size;
+  ok.textContent = P.min === 0 && !n ? '不選' : P.max > 1 ? '確定（' + n + '/' + P.max + '）' : '確定';
+  ok.disabled = !(n >= P.min && n <= P.max); ok.onclick = confirmPick; b.appendChild(ok);
+  if (P.req.cancel) { const c = document.createElement('button'); c.className = 'btn ghost'; c.textContent = '取消'; c.onclick = () => answer(null); b.appendChild(c); }
+}
+function togglePick(u) {
+  const P = PICK; if (!P) return;
+  if (P.sel.has(u)) { if (P.max === 1 && P.min === 1) return confirmPick(); P.sel.delete(u); }
+  else { if (P.max === 1) P.sel.clear(); if (P.sel.size < P.max) P.sel.add(u); }
+  render(); pickButtons();
+}
+function confirmPick() { const P = PICK; if (!P || P.sel.size < P.min || P.sel.size > P.max) return; const ids = [...P.sel]; answer(P.multi ? ids : ids[0]); }
+
+/* ---------- 互動 ---------- */
+$('#game').addEventListener('click', e => {
+  if (e.target.closest('#phaseBtn,#phaseMenu,#gear,#gearMenu,#rbtns,#bubble,#pickBar,#inspect,#logDrawer')) return;
+  $('#gearMenu').hidden = true; $('#phaseMenu').hidden = true;
+  const p = e.target.closest('[data-pile]');
+  if (p) { const k = p.dataset.pile, pl = V.pl[+k[2]], arr = pl[k.slice(0, 2)]; $('#lTitle').textContent = (+k[2] === V.me ? '我方' : '對方') + (k.slice(0, 2) === 'gy' ? '休假區' : '辭退區') + '（' + arr.length + '）'; $('#lBody').innerHTML = arr.length ? arr.slice().reverse().map(i => '<div class="th" data-i="' + i + '"><div class="card" style="background-image:' + BG(i) + '"></div></div>').join('') : '<p class="hint">沒有卡片</p>'; $('#list').hidden = false; return; }
+  let el = e.target.closest('[data-u]'); if (!el) { const z = e.target.closest('.zone'); if (z) el = z.querySelector('[data-u]'); }
+  if (!el || !+el.dataset.u) { closeBubble(); return; }
+  const u = +el.dataset.u;
+  if (PICK) { if (PICK.ids.has(u)) togglePick(u); else inspectOrSheet(u, el, []); return; }
+  inspectOrSheet(u, el, idleOptsFor(u));
+});
+function inspectOrSheet(u, el, opts) {
+  const c = findCard(u) || { u, i: +el.dataset.i };
+  if (narrow()) { if (c.i || opts.length) openSheet(c, opts); return; }
+  inspect(c);
+  if (opts.length) openBubble(el, opts); else closeBubble();
+}
+document.addEventListener('mouseover', e => {
+  if (narrow() || !$('#game').classList.contains('on')) return;
+  const c = e.target.closest && e.target.closest('[data-u],.th[data-i],.th');
+  if (!c) return;
+  if (c.dataset.u) { const f = findCard(+c.dataset.u); inspect(f || { i: +c.dataset.i || 0 }); }
+  else if (c.dataset.i) inspect({ i: +c.dataset.i });
+});
+$('#lBody').addEventListener('click', e => { const c = e.target.closest('[data-i]'); if (c) { if (narrow()) openSheet({ i: +c.dataset.i }, []); else zoom(+c.dataset.i); } });
+$('#phaseBtn').onclick = () => {
+  const m = $('#phaseMenu');
+  if (!(PROMPT && PROMPT.req.kind === 'idle')) { toast(V && V.tp !== V.me ? '現在是對手的回合' : '請先完成目前的選擇'); return; }
+  if (!m.hidden) { m.hidden = true; return; }
+  m.innerHTML = ''; closeBubble();
+  PROMPT.req.opts.filter(o => !o.u).forEach(o => { const b = document.createElement('button'); b.className = 'btn' + (o.k === 'bp' ? ' red' : o.k === 'ep' ? ' ghost' : ' pur'); b.textContent = o.label; b.onclick = () => answer(o.id); m.appendChild(b); });
+  m.hidden = false;
+};
+$('#gear').onclick = () => { $('#gearMenu').hidden = !$('#gearMenu').hidden; };
+$('#bSpeed').onclick = () => { FAST = !FAST; try { localStorage.setItem('fwduel-fast', FAST ? '1' : '0'); } catch (e) { } speedLabel(); };
+function speedLabel() { $('#bSpeed').textContent = '動畫：' + (FAST ? '快速' : '一般'); }
+speedLabel();
+$('#bLog').onclick = () => $('#logDrawer').classList.toggle('open');
+$('#logClose').onclick = () => $('#logDrawer').classList.remove('open');
+$('#bInfo').onclick = () => { const i = +$('#inspect').dataset.i; if (i) openSheet({ i }, []); else toast('點選卡片即可查看效果'); };
+$('#lClose').onclick = () => { $('#list').hidden = true; };
+$('#bHelp').onclick = $('#bHelp2').onclick = () => { $('#gearMenu').hidden = true; $('#help').hidden = false; };
+$('#helpClose').onclick = () => { $('#help').hidden = true; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBubble(); $('#phaseMenu').hidden = true; $('#gearMenu').hidden = true; $('#zoom').hidden = true; $('#logDrawer').classList.remove('open'); } });
+
+/* ---------- 對局流程 ---------- */
+function resetGame() { SESSION++; Q = []; busy = false; V = null; PROMPT = null; PICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); closeBubble(); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = 'url(c00.webp)'; }
+function showResult() {
+  const w = V.winner, me = V.me; const box = $('#result .resin'); box.classList.toggle('lose', w !== me && w >= 0);
+  $('#resT').textContent = w < 0 ? '平手' : w === me ? '勝利' : '敗北'; $('#resR').textContent = V.reason; $('#bAgain').disabled = false; $('#bAgain').textContent = '再戰一次';
+  setTimeout(() => { if (V && V.over) $('#result').hidden = false; }, 700);
+}
+function startLocal() {
+  resetGame(); MODE = 'ai'; show('game');
+  const ai = FWAI.makeAI(D); let av = null; const s = SESSION;
+  const io = {
+    notify(v, m) { if (s !== SESSION) return; if (v === 0) uiNotify(m); else av = m.view; },
+    ask(p, req) { if (s !== SESSION) return new Promise(() => { }); if (p === 0) return uiAsk(req); return sleep(FAST ? 120 : req.kind === 'response' ? 300 : 700).then(() => s === SESSION ? ai(req, av) : new Promise(() => { })); }
+  };
+  duel = new FW.Duel(io, { names: [nick(), '電腦'] }); duel.run().catch(e => { console.error(e); toast('發生錯誤：' + e.message, 6000); });
+}
+function startHost() {
+  resetGame(); MODE = 'host'; show('game'); const s = SESSION;
+  const io = {
+    notify(v, m) { if (s !== SESSION) return; if (v === 0) uiNotify(m); else send({ t: 'sync', m }); },
+    ask(p, req) { if (s !== SESSION) return new Promise(() => { }); if (p === 0) return uiAsk(req); return new Promise(res => { const id = ++askId; pending[id] = res; send({ t: 'ask', id, req }); }); }
+  };
+  duel = new FW.Duel(io, { names: [nick(), oppName] }); duel.run().catch(e => { console.error(e); toast('發生錯誤：' + e.message, 6000); });
+}
+/* ---------- 連線 ---------- */
+const PRE = 'fwduel-v1-';
+const POPT = (() => { const m = /[?&]ps=([\w.]+):(\d+)/.exec(location.search); return m ? { host: m[1], port: +m[2], path: '/', secure: false, debug: 0 } : { debug: 0 }; })();
+function send(m) { try { if (conn && conn.open) conn.send(m); } catch (e) { console.error(e); } }
+function netReset() { try { if (conn) conn.close(); } catch (e) { } try { if (peer) peer.destroy(); } catch (e) { } conn = null; peer = null; }
+function toLobby(msg) { netReset(); resetGame(); MODE = ''; $('#menuRoom').hidden = true; $('#menuMain').hidden = false; show('lobby'); if (msg) toast(msg, 3500); }
+function onData(m) {
+  if (!m || !m.t) return;
+  switch (m.t) {
+    case 'hello': if (MODE === 'hosting') { oppName = String(m.name || '對手').slice(0, 8); send({ t: 'start', name: nick() }); startHost(); } break;
+    case 'start': if (MODE === 'joining' || MODE === 'guest') { resetGame(); MODE = 'guest'; show('game'); } break;
+    case 'sync': if (MODE === 'guest') uiNotify(m.m); break;
+    case 'ask': if (MODE === 'guest') { const s = SESSION; uiAsk(m.req).then(a => { if (s === SESSION) send({ t: 'ans', id: m.id, a }); }); } break;
+    case 'ans': if (MODE === 'host' && pending[m.id]) { const r = pending[m.id]; delete pending[m.id]; r(m.a); } break;
+    case 'again': again.them = true; if (!again.me) toast('對手想再戰一次'); tryAgain(); break;
+    case 'bye': toLobby('對手離開了房間'); break;
+  }
+}
+function tryAgain() { if (again.me && again.them && MODE === 'host') { send({ t: 'start', name: nick() }); startHost(); } }
+function wire(c) {
+  conn = c; c.on('data', onData);
+  c.on('close', () => { if (conn === c && (MODE === 'host' || MODE === 'guest')) toLobby('與對手的連線中斷'); });
+  c.on('error', () => { if (conn === c) toLobby('連線發生錯誤'); });
+}
+function code4() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+function peerErr(e) {
+  const t = e && e.type;
+  if (t === 'peer-unavailable') toLobby('找不到這個房間，請確認房號');
+  else if (t === 'unavailable-id' && MODE === 'hosting') { netReset(); host(); }
+  else if (MODE === 'hosting' || MODE === 'joining') toLobby('連線服務暫時無法使用，請稍後再試');
+}
+function host() {
+  if (typeof Peer === 'undefined') return toast('連線元件載入失敗');
+  MODE = 'hosting'; const code = code4(); $('#menuMain').hidden = true; $('#menuRoom').hidden = false; $('#roomCode').textContent = '····'; $('#roomMsg').textContent = '正在建立房間…';
+  peer = new Peer(PRE + code, POPT);
+  peer.on('open', () => { $('#roomCode').textContent = code; $('#roomMsg').textContent = '把房號告訴朋友，等待對手加入…'; });
+  peer.on('connection', c => { if (conn) { c.close(); return; } wire(c); });
+  peer.on('error', peerErr);
+}
+function join() {
+  if (typeof Peer === 'undefined') return toast('連線元件載入失敗');
+  const code = ($('#code').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 4) return toast('請輸入 4 碼房號');
+  MODE = 'joining'; $('#menuMain').hidden = true; $('#menuRoom').hidden = false; $('#roomCode').textContent = code; $('#roomMsg').textContent = '正在加入房間…';
+  peer = new Peer(POPT);
+  peer.on('open', () => { const c = peer.connect(PRE + code, { reliable: true }); wire(c); c.on('open', () => { $('#roomMsg').textContent = '連線成功，準備開始…'; send({ t: 'hello', name: nick() }); }); });
+  peer.on('error', peerErr);
+  setTimeout(() => { if (MODE === 'joining') toLobby('加入逾時，請確認房號後再試'); }, 20000);
+}
+$('#bAI').onclick = startLocal;
+$('#bHost').onclick = host;
+$('#bJoin').onclick = join;
+$('#code').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+$('#bCancel').onclick = () => toLobby();
+let quitT = 0;
+$('#bQuit').onclick = () => {
+  if (MODE !== 'ai' && !(V && V.over)) { const n = Date.now(); if (n - quitT > 3000) { quitT = n; toast('對戰中，再按一次「離開對戰」即可退出房間'); return; } }
+  send({ t: 'bye' }); setTimeout(() => toLobby(), 60);
+};
+$('#bBack').onclick = () => { send({ t: 'bye' }); setTimeout(() => toLobby(), 60); };
+$('#bAgain').onclick = () => {
+  if (MODE === 'ai') return startLocal();
+  again.me = true; send({ t: 'again' }); $('#bAgain').disabled = true; $('#bAgain').textContent = '等待對手…'; tryAgain();
+};
+layout();
+window.__FW = { get V() { return V; }, get PROMPT() { return PROMPT; }, answer, get duel() { return duel; }, set fast(x) { FAST = x; }, get mode() { return MODE; } };
+})();
