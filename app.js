@@ -10,9 +10,11 @@ const BG = i => 'url(' + IMG(i) + ')';
 const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
 const SUB = { normal: '', quick: '速攻', equip: '裝備', cont: '永續' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let V = null, PROMPT = null, PICK = null, SESSION = 0, MODE = '', Q = [], busy = false, FAST = false, prevField = null, chainEls = {};
+let V = null, PROMPT = null, PICK = null, SESSION = 0, MODE = '', Q = [], busy = false, FAST = false, SPD = 1, prevField = null, chainEls = {};
 let peer = null, conn = null, pending = {}, askId = 0, again = { me: false, them: false }, oppName = '對手', duel = null;
-try { FAST = localStorage.getItem('fwduel-fast') === '1'; } catch (e) { }
+try { const v = localStorage.getItem('fwduel-speed'); SPD = v === 'slow' ? 1.5 : v === 'fast' ? .45 : 1; } catch (e) { }
+const SPEEDS = [['slow', 1.5, '慢速'], ['normal', 1, '一般'], ['fast', .45, '快速']];
+const TT = () => FAST ? .3 : SPD;
 
 /* ---------- 基本 ---------- */
 function toast(t, ms) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms || 2600); }
@@ -30,9 +32,10 @@ function layout() {
   const nar = !(W >= 1000 && H >= 600), land = nar && W > H;
   document.body.classList.toggle('narrow', nar); document.body.classList.toggle('land', land); document.body.classList.toggle('port', nar && !land);
   let aL, aR, aT, aB, hh, tilt;
-  if (land) { hh = Math.round(Math.max(66, Math.min(130, H * .25))); aL = 150; aR = 104; aT = 30; aB = Math.round(hh * .62 + 6); tilt = 26; }
-  else if (nar) { hh = Math.round(Math.max(92, Math.min(150, H * .16, W / 4.2))); aL = 4; aR = 4; aT = 108; aB = Math.round(hh * .66 + 66); tilt = 18; }
-  else { hh = Math.round(Math.max(118, Math.min(215, H * .22))); aL = Math.round(Math.max(250, Math.min(320, W * .21))); aR = 150; aT = 50; aB = Math.round(hh * .66 + 30); tilt = 32; }
+  if (land) { hh = Math.round(Math.max(66, Math.min(130, H * .25))); aL = 150; aR = 104; aT = Math.round(hh * .36 + 4); aB = Math.round(hh * .62 + 6); tilt = 26; }
+  else if (nar) { hh = Math.round(Math.max(92, Math.min(150, H * .16, W / 4.2))); aL = 4; aR = 4; aT = 124; aB = Math.round(hh * .66 + 66); tilt = 18; }
+  else { hh = Math.round(Math.max(118, Math.min(215, H * .22))); aL = Math.round(Math.max(250, Math.min(320, W * .21))); aR = 150; aT = Math.round(hh * .44 + 8); aB = Math.round(hh * .66 + 30); tilt = 32; }
+  setVar('--ohh', Math.round(land ? hh * .62 : nar ? hh * .58 : hh * .56) + 'px');
   setVar('--aL', aL + 'px'); setVar('--aR', aR + 'px'); setVar('--aT', aT + 'px'); setVar('--aB', aB + 'px'); setVar('--hh', hh + 'px'); setVar('--tilt', tilt + 'deg');
   const ar = $('#arena'), pl = $('#plane'); if (!ar || !$('#game').classList.contains('on')) return;
   let cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw')) || 70;
@@ -56,6 +59,12 @@ function fitHand() {
   if (n * (w + 2 * m) > avail) m = (avail / n - w) / 2;
   h.style.setProperty('--hm', m.toFixed(1) + 'px');
   cs.forEach((c, i) => { const o = i - (n - 1) / 2; c.style.setProperty('--hr', Math.max(-14, Math.min(14, o * 3)).toFixed(1) + 'deg'); c.style.setProperty('--hy', (34 + Math.min(14, Math.abs(o) * Math.abs(o) * .9)).toFixed(1) + '%'); });
+  fitOppHand();
+}
+function fitOppHand() {
+  const cs = [...$('#h1').children]; const n = cs.length; if (!n) return;
+  const step = Math.min(7, 44 / Math.max(1, n - 1));
+  cs.forEach((c, i) => { const o = i - (n - 1) / 2; c.style.transform = 'translateX(-50%) rotate(' + (-o * step).toFixed(2) + 'deg)'; c.style.zIndex = i; });
 }
 /* 石材紋理 */
 (function texture() {
@@ -109,10 +118,11 @@ function render() {
     $('#p' + s).innerHTML = s === 0 ? pile('rm', '辭退', pl.rm) + pile('gy', '休假', pl.gy) + deck : deck + pile('gy', '休假', pl.gy) + pile('rm', '辭退', pl.rm);
     if (s === 0) $('#h0').innerHTML = pl.hand.map(c => '<div class="card' + (idleOptsFor(c.u).length ? ' can' : '') + '" data-u="' + c.u + '" data-i="' + c.i + '" data-hand="1" style="background-image:' + BG(c.i) + '"></div>').join('');
     else $('#h1').innerHTML = pl.hand.map(() => '<div class="card" style="background-image:url(c00.webp)"></div>').join('');
+    if (s === 1) fitOppHand();
   }
   document.querySelector('.half.opp').classList.add('side-opp');
   // 新登場的卡片
-  if (prevField) document.querySelectorAll('#plane [data-u]').forEach(e => { if (!prevField.has(+e.dataset.u)) e.classList.add('enter'); });
+  if (prevField) { const T = TT(); document.querySelectorAll('#plane [data-u]').forEach(e => { if (!prevField.has(+e.dataset.u)) { e.classList.add('enter'); const c = findCard(+e.dataset.u); if (c && c.fu && e.closest('.zone.mz')) { const r = e.getBoundingClientRect(); vfx('pillar', r.left + r.width / 2, r.bottom, r.width * 1.8, r.height * 2.4, 'v-pillar v-up', 900 * T + 100); } } }); }
   prevField = field;
   // 回合按鈕
   const pb = $('#phaseBtn'); pb.classList.toggle('opp', V.tp !== me);
@@ -206,6 +216,13 @@ function rectOf(el) { const r = el.getBoundingClientRect(); return { x: r.left +
 function elOf(u) { return u ? document.querySelector('#plane [data-u="' + u + '"]') : null; }
 function node(cls, x, y, html) { const n = document.createElement('div'); n.className = cls; if (x != null) { n.style.left = x + 'px'; n.style.top = y + 'px'; } if (html != null) n.innerHTML = html; $('#fx').appendChild(n); return n; }
 function sideCenter(mine) { const r = $('#plane').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * (mine ? .72 : .3) }; }
+function vfx(name, x, y, w, h, cls, ms, rot, before) {
+  const n = document.createElement('div'); n.className = 'vfx ' + cls; n.style.left = x + 'px'; n.style.top = y + 'px'; n.style.width = w + 'px'; n.style.height = h + 'px';
+  n.style.backgroundImage = 'url(vfx_' + name + '.webp)'; if (rot != null) n.style.rotate = rot + 'rad';
+  const f = $('#fx'); if (before && before.parentNode === f) f.insertBefore(n, before); else f.appendChild(n);
+  n.style.animationDuration = Math.max(120, ms - 100) + 'ms';
+  setTimeout(() => n.remove(), ms); return n;
+}
 function shatter(el) {
   const r = el.getBoundingClientRect(); const bg = el.style.backgroundImage; if (!bg || r.width < 4) return;
   const cols = 3, rows = 4, w = r.width / cols, h = r.height / rows;
@@ -221,15 +238,18 @@ function countLP(el, from, to, ms) {
 }
 function banner(cls, big, small, ms) { const b = $('#banner'); b.className = cls; b.innerHTML = '<span><b>' + big + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</span>'; void b.offsetWidth; b.classList.add('on'); return sleep(ms); }
 async function play(e) {
-  const me = V ? V.me : 0; const T = FAST ? .4 : 1;
+  const me = V ? V.me : 0; const T = TT();
   switch (e.t) {
-    case 'log': addLog(e.m); break;
+    case 'log': addLog(e.m); if (V && sayable(e.m)) await say(e.m, T); break;
     case 'start': await banner('start', '決鬥開始', 'DUEL START', 1100 * T); break;
     case 'turn': await banner(e.p === me ? '' : 'opp', e.p === me ? '你的回合' : '對手的回合', 'TURN ' + e.n, 950 * T); break;
     case 'show': {
       const w = node('showwrap' + (e.p === me ? '' : ' opp') + (e.i === 41 ? ' tok' : ''), null, null, '<div class="sr"></div><div class="sc"></div><div class="sl">' + (e.k === 'sum' ? '出勤' : e.k === 'flip' ? '反轉' : '發動') + '</div>');
       w.querySelector('.sc').style.backgroundImage = BG(e.i);
-      await sleep(780 * T); w.remove(); break;
+      { const r = w.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = D[e.i] || {};
+        if (e.k === 'act') vfx(d.kind === 't' ? 'trap' : 'magic', cx, cy, r.width * 3.3, r.width * 3.3, 'v-spin', 1300 * T + 200, null, w);
+        else vfx('pillar', cx, r.bottom + r.height * .1, r.width * 1.5, r.height * 2.1, 'v-pillar', 1000 * T + 200, null, w); }
+      await sleep(820 * T); w.remove(); break;
     }
     case 'draw': {
       if (FAST) break; const dk = document.querySelector((e.p === me ? '#p0' : '#p1') + ' .deck'); if (!dk) break;
@@ -245,26 +265,45 @@ async function play(e) {
       a.style.visibility = 'hidden';
       const len = Math.hypot(rb.x - ra.x, rb.y - ra.y), ang = Math.atan2(rb.y - ra.y, rb.x - ra.x);
       const bm = node('beam', ra.x, ra.y); bm.style.width = len + 'px'; bm.style.transform = 'translateY(-50%) rotate(' + ang + 'rad)';
+      setTimeout(() => { const s = Math.max(rb.w, ra.w) * 3.2; vfx('slash', rb.x, rb.y, s, s / 2, 'v-slash', 520 * T + 100, ang - Math.PI / 6); vfx('burst', rb.x, rb.y, s * .8, s * .8, 'v-burst', 600 * T + 100); }, 300 * T);
       await f.animate([{ transform: 'none' }, { transform: 'translate(' + (rb.x - ra.x) * .82 + 'px,' + (rb.y - ra.y) * .82 + 'px) scale(1.25)', offset: .55 }, { transform: 'none' }], { duration: 560 * T, easing: 'cubic-bezier(.5,0,.3,1)' }).finished.catch(() => { });
       f.remove(); bm.remove(); a.style.visibility = ''; break;
     }
-    case 'clash': { const b = elOf(e.b) || elOf(e.a); if (b) { const r = rectOf(b); const n = node('burst', r.x, r.y), g = node('ring2', r.x, r.y); await sleep(320 * T); n.remove(); g.remove(); } break; }
-    case 'boom': { const b = elOf(e.u); if (b) { const r = rectOf(b); const n = node('burst', r.x, r.y); shatter(b); await sleep(380 * T); n.remove(); } break; }
+    case 'clash': { const b = elOf(e.b) || elOf(e.a); if (b) { const r = rectOf(b); const sz = Math.max(r.w, r.h);
+      if (e.b && e.av <= e.dv) vfx('shield', r.x, r.y, sz * 2, sz * 2, 'v-shield', 900 * T + 100);
+      const n = node('burst', r.x, r.y), g = node('ring2', r.x, r.y); await sleep(360 * T); n.remove(); g.remove(); } break; }
+    case 'boom': { const b = elOf(e.u); if (b) { const r = rectOf(b); const sz = Math.max(r.w, r.h) * 2.4; vfx('burst', r.x, r.y, sz, sz, 'v-burst', 700 * T + 100); const n = node('burst', r.x, r.y); shatter(b); await sleep(380 * T); n.remove(); } break; }
     case 'dmg': case 'heal': {
       const s = e.p === me ? 0 : 1; const el = $('#lp' + s); const pl = $('#plate' + s); const c = sideCenter(s === 0);
       const n = node('dmgn' + (e.t === 'heal' ? ' heal' : ''), c.x, c.y, (e.t === 'dmg' ? '−' : '+') + e.n); setTimeout(() => n.remove(), 1150);
-      if (e.t === 'dmg') { pl.classList.remove('hit'); void pl.offsetWidth; pl.classList.add('hit'); }
+      if (e.t === 'dmg') { pl.classList.remove('hit'); void pl.offsetWidth; pl.classList.add('hit'); const pr = rectOf(pl); vfx('burst', pr.x, pr.y, 220, 220, 'v-burst', 700 * T + 100); }
+      else { const pr = rectOf(pl); vfx('heal', pr.x, pr.y - 20, 260, 260, 'v-heal', 1200 * T + 100); }
       const cur = +el.textContent || 0; await countLP(el, cur, Math.max(0, cur + (e.t === 'dmg' ? -e.n : e.n)), 600 * T);
       await sleep(250 * T); break;
     }
     case 'link': {
       const st = $('#chainStack'); const x = document.createElement('div'); x.className = 'cl' + (e.p === me ? '' : ' o'); x.style.backgroundImage = BG(e.i); x.innerHTML = '<b>' + e.n + '</b>'; st.appendChild(x); chainEls[e.n] = x;
-      if (e.n >= 2) { const c = sideCenter(e.p === me); const n = node('cnum', c.x, c.y, e.n); await sleep(700 * T); n.remove(); }
+      if (e.n >= 2) { const c = sideCenter(e.p === me); vfx('chain', c.x, c.y + 10, Math.min(innerWidth * .8, 620), Math.min(innerWidth * .8, 620) / 4, 'v-chain', 800 * T + 100); const n = node('cnum', c.x, c.y, e.n); await sleep(700 * T); n.remove(); }
       break;
     }
     case 'res': { const x = chainEls[e.n]; if (x) { x.classList.add('res'); await sleep(300 * T); x.remove(); delete chainEls[e.n]; } break; }
     case 'chainEnd': $('#chainStack').innerHTML = ''; chainEls = {}; break;
   }
+}
+function sayable(m) {
+  if (MODE === '' || !V) return false;
+  if (/^──|^決鬥|^你抽到|抽了 1 張卡|^進入戰鬥階段/.test(m)) return false;
+  const on = V.names[1 - V.me];
+  return V.tp !== V.me || m.indexOf(on) >= 0;
+}
+let sayT = 0;
+async function say(m, T) {
+  const on = V.names[1 - V.me]; const b = $('#oppSay');
+  let t = m; if (t.indexOf(on + ' ') === 0) t = t.slice(on.length + 1);
+  $('#osName').textContent = on; $('#osText').textContent = t; $('#osAv').textContent = on.slice(0, 1);
+  b.hidden = false; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  clearTimeout(sayT); sayT = setTimeout(() => { b.hidden = true; }, 2600 * T + 600);
+  await sleep(950 * T);
 }
 /* ---------- 佇列 ---------- */
 function uiNotify(m) { Q.push({ t: 'sync', m, s: SESSION }); pump(); }
@@ -381,8 +420,8 @@ $('#phaseBtn').onclick = () => {
   m.hidden = false;
 };
 $('#gear').onclick = () => { $('#gearMenu').hidden = !$('#gearMenu').hidden; };
-$('#bSpeed').onclick = () => { FAST = !FAST; try { localStorage.setItem('fwduel-fast', FAST ? '1' : '0'); } catch (e) { } speedLabel(); };
-function speedLabel() { $('#bSpeed').textContent = '動畫：' + (FAST ? '快速' : '一般'); }
+$('#bSpeed').onclick = () => { const i = SPEEDS.findIndex(x => x[1] === SPD); const n = SPEEDS[(i + 1) % 3]; SPD = n[1]; try { localStorage.setItem('fwduel-speed', n[0]); } catch (e) { } speedLabel(); };
+function speedLabel() { const x = SPEEDS.find(x => x[1] === SPD) || SPEEDS[1]; $('#bSpeed').textContent = '動畫速度：' + x[2]; }
 speedLabel();
 $('#bLog').onclick = () => $('#logDrawer').classList.toggle('open');
 $('#logClose').onclick = () => $('#logDrawer').classList.remove('open');
@@ -404,7 +443,7 @@ function startLocal() {
   const ai = FWAI.makeAI(D); let av = null; const s = SESSION;
   const io = {
     notify(v, m) { if (s !== SESSION) return; if (v === 0) uiNotify(m); else av = m.view; },
-    ask(p, req) { if (s !== SESSION) return new Promise(() => { }); if (p === 0) return uiAsk(req); return sleep(FAST ? 120 : req.kind === 'response' ? 300 : 700).then(() => s === SESSION ? ai(req, av) : new Promise(() => { })); }
+    ask(p, req) { if (s !== SESSION) return new Promise(() => { }); if (p === 0) return uiAsk(req); return sleep(FAST ? 120 : (req.kind === 'response' ? 600 : req.kind === 'idle' ? 1100 : 800) * SPD).then(() => s === SESSION ? ai(req, av) : new Promise(() => { })); }
   };
   duel = new FW.Duel(io, { names: [nick(), '電腦'] }); duel.run().catch(e => { console.error(e); toast('發生錯誤：' + e.message, 6000); });
 }
@@ -464,9 +503,9 @@ function join() {
   peer.on('error', peerErr);
   setTimeout(() => { if (MODE === 'joining') toLobby('加入逾時，請確認房號後再試'); }, 20000);
 }
-$('#bAI').onclick = startLocal;
-$('#bHost').onclick = host;
-$('#bJoin').onclick = join;
+$('#bAI').onclick = () => whenReady(startLocal);
+$('#bHost').onclick = () => whenReady(host);
+$('#bJoin').onclick = () => whenReady(join);
 $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
 $('#bCancel').onclick = () => toLobby();
 let quitT = 0;
@@ -479,6 +518,13 @@ $('#bAgain').onclick = () => {
   if (MODE === 'ai') return startLocal();
   again.me = true; send({ t: 'again' }); $('#bAgain').disabled = true; $('#bAgain').textContent = '等待對手…'; tryAgain();
 };
+const ASSETS = []; for (let i = 0; i <= 40; i++) ASSETS.push('c' + String(i).padStart(2, '0') + '.webp');
+['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'plate', 'hex', 'medal', 'btn', 'banner', 'panel'].forEach(n => ASSETS.push('ui_' + n + '.webp'));
+const VFX = ['magic', 'trap', 'pillar', 'slash', 'burst', 'shield', 'heal', 'chain']; VFX.forEach(n => ASSETS.push('vfx_' + n + '.webp'));
+let loaded = 0; const KEEP = [];
+const READY = Promise.all(ASSETS.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { loaded++; const p = $('#loadBar'); if (p) { p.style.width = (loaded / ASSETS.length * 100) + '%'; $('#loadTxt').textContent = loaded >= ASSETS.length ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + ASSETS.length; } res(); }; im.src = u; KEEP.push(im); if (im.decode) im.decode().catch(() => { }); })));
+READY.then(() => { setTimeout(() => { const l = $('#loading'); if (l) l.classList.add('done'); }, 400); });
+async function whenReady(fn) { if (loaded < ASSETS.length) { toast('素材載入中，請稍候…'); await READY; } fn(); }
 layout();
-window.__FW = { get V() { return V; }, get PROMPT() { return PROMPT; }, answer, get duel() { return duel; }, set fast(x) { FAST = x; }, get mode() { return MODE; } };
+window.__FW = { get V() { return V; }, get PROMPT() { return PROMPT; }, answer, get duel() { return duel; }, set fast(x) { FAST = x; }, get ready() { return loaded >= ASSETS.length; }, get mode() { return MODE; } };
 })();
