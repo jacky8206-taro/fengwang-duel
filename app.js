@@ -531,6 +531,7 @@ const ASSETS = []; for (let i = 0; i <= 40; i++) ASSETS.push('c' + String(i).pad
 ['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'plate', 'hex', 'medal', 'btn', 'banner', 'panel'].forEach(n => ASSETS.push('ui_' + n + '.webp'));
 const VFX = ['magic', 'trap', 'pillar', 'slash', 'burst', 'shield', 'heal', 'chain']; VFX.forEach(n => ASSETS.push('vfx_' + n + '.webp'));
 [1, 2, 3, 4].forEach(n => ASSETS.push('tok' + n + '.webp'));
+['king', 'queen'].forEach(n => ASSETS.push('ch_' + n + '.webp'));
 let loaded = 0; const KEEP = [];
 const READY = Promise.all(ASSETS.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { loaded++; const p = $('#loadBar'); if (p) { p.style.width = (loaded / ASSETS.length * 100) + '%'; $('#loadTxt').textContent = loaded >= ASSETS.length ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + ASSETS.length; } res(); }; im.src = u; KEEP.push(im); if (im.decode) im.decode().catch(() => { }); })));
 READY.then(() => { setTimeout(() => { const l = $('#loading'); if (l) l.classList.add('done'); }, 400); });
