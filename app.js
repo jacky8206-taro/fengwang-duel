@@ -460,7 +460,7 @@ async function pump() {
     const it = Q.shift(); if (it.s !== SESSION) continue;
     if (it.t === 'sync') {
       if (!V) { V = it.m.view; if (!FAST && it.m.ev.some(e => e.t === 'start')) PRE = { on: true, dropped: [false, false], dealt: [0, 0] }; render(); }
-      for (const e of it.m.ev) { if (it.s !== SESSION) break; SKIP = false; PLAYING = true; clearTimeout(hintT); if (!FAST && e.t !== 'log') hintT = setTimeout(() => skipHint(true), 650); try { await play(e); } catch (err) { console.error(err); } clearTimeout(hintT); skipHint(false); }
+      for (const e of it.m.ev) { if (it.s !== SESSION) break; SKIP = false; PLAYING = true; clearTimeout(hintT); if (!FAST && e.t !== 'log') hintT = setTimeout(() => { if (!document.querySelector('#fx .showwrap.long')) skipHint(true); }, 650); try { await play(e); } catch (err) { console.error(err); } clearTimeout(hintT); skipHint(false); }
       PLAYING = false; SKIP = false;
       if (it.s !== SESSION) continue;
       V = it.m.view; render();

@@ -265,7 +265,7 @@ body.narrow .chv .c-word b{font-size:64px}
 #skipHint{position:fixed;left:50%;top:12px;translate:-50% 0;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:rgba(4,12,30,.82);border:1px solid rgba(233,200,119,.6);color:#ffe9a8;font-size:13px;letter-spacing:.12em;opacity:0;transition:opacity .25s}
 #skipHint.on{opacity:1;animation:shPulse 1.4s ease-in-out infinite}
 @keyframes shPulse{50%{border-color:#fff3c4;box-shadow:0 0 12px rgba(233,200,119,.6)}}
-body.port #skipHint{top:auto;bottom:calc(var(--hh)*.66 + 98px)}
+body.narrow #skipHint{top:auto;bottom:max(10px,env(safe-area-inset-bottom,0px));font-size:12px;padding:5px 14px}
 /* ===== 在遊戲廳框架裡：避開左上角「回遊戲廳」按鈕 ===== */
 body.embedded #gear{left:112px}
 body.embedded #gearMenu{left:112px}
