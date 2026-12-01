@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1201limit2">
-<link rel="stylesheet" href="duelfx.css?v=1201limit2">
-<link rel="stylesheet" href="theme.css?v=1201limit2">
+<link rel="stylesheet" href="style.css?v=1201deckm">
+<link rel="stylesheet" href="duelfx.css?v=1201deckm">
+<link rel="stylesheet" href="theme.css?v=1201deckm">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
@@ -70,9 +70,11 @@
       <div id="dkGrid" class="dkgrid"></div>
     </section>
     <section class="dkpanel dklib">
+      <div class="dklibhead">
       <div id="dkTabs" class="dktabs"><button data-k="all">全部</button><button data-k="m">同仁</button><button data-k="s">魔法</button><button data-k="t">陷阱</button></div>
       <div class="dkfind"><label class="dkq"><i class="ico ic-search"></i><input id="dkQ" placeholder="搜尋卡名或效果" autocomplete="off"></label></div>
       <div class="dkfind"><label class="dkf"><i class="ico ic-filter"></i><select id="dkType2" aria-label="派系"></select></label><button class="btn dark xs" id="dkSort"><i class="ico ic-sort"></i>種類順</button><span id="dkLibN" class="dklibn"></span></div>
+      </div>
       <div id="dkLib" class="dkgrid lib"></div>
       <p class="dktip">點卡片看效果，按「＋」或點兩下放進牌組；牌組裡的卡點兩下可拿出。同名卡最多 3 張（標「限制」的卡依標示張數，「禁止」卡不能放），牌組 40–60 張。</p>
     </section>
@@ -149,14 +151,14 @@
 <div id="skipHint">點一下畫面略過</div>
 
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1201limit2"></script>
-<script src="cards.js?v=1201limit2"></script>
-<script src="ai.js?v=1201limit2"></script>
-<script src="duelfx.js?v=1201limit2"></script>
-<script src="audio.js?v=1201limit2"></script>
-<script src="app.js?v=1201limit2"></script>
-<script src="theme.js?v=1201limit2"></script>
-<script src="deck.js?v=1201limit2"></script>
-<script src="orbit.js?v=1201limit2"></script>
+<script src="engine.js?v=1201deckm"></script>
+<script src="cards.js?v=1201deckm"></script>
+<script src="ai.js?v=1201deckm"></script>
+<script src="duelfx.js?v=1201deckm"></script>
+<script src="audio.js?v=1201deckm"></script>
+<script src="app.js?v=1201deckm"></script>
+<script src="theme.js?v=1201deckm"></script>
+<script src="deck.js?v=1201deckm"></script>
+<script src="orbit.js?v=1201deckm"></script>
 </body>
 </html>

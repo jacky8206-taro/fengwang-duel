@@ -772,3 +772,17 @@ body.port .showwrap .sfig{left:52%;height:95%}
   #deck .dkinfo2{left:auto;width:min(440px,60vw);top:8px;max-height:none}
   #deck .dkinfo2 .dkimg{width:28%}
 }
+
+/* 卡片庫標題列（分頁、搜尋、派系）：桌機維持原排版 */
+.dklibhead{display:contents}
+/* 手機直立：牌組編輯改成整頁捲動，牌組與卡片庫不再擠在半個畫面裡 */
+@media (max-width:899px) and (min-height:501px){
+  #deck.on{display:block;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  #deck .dktop{margin-bottom:8px}
+  #deck .dkbody{display:flex;flex-direction:column;gap:10px;min-height:0}
+  #deck .dkmain,#deck .dklib{flex:none;min-height:0}
+  #deck .dkgrid{flex:none;overflow:visible;min-height:0}
+  #deck .dkgrid.lib{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+  #deck .dklibhead{display:block;position:sticky;top:0;z-index:6;margin:-4px -6px 4px;padding:6px 6px 4px;border-radius:6px;background:rgba(6,18,44,.94);box-shadow:0 6px 12px rgba(0,0,0,.45)}
+  #deck .dkadd{width:26px;height:26px}
+}
