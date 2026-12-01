@@ -590,3 +590,45 @@ select option{background:#071a2c;color:#fbecc0}
 .crest h1.logo img{width:min(560px,88vw);height:auto;filter:drop-shadow(0 10px 24px rgba(0,0,0,.65)) drop-shadow(0 0 28px rgba(47,174,234,.35));animation:logoIn .9s cubic-bezier(.2,1.3,.4,1) both}
 @keyframes logoIn{from{opacity:0;transform:scale(.85) translateY(-10px)}}
 @media (max-height:700px){.crest h1.logo img{width:min(420px,80vw)}}
+/* 面板外框疊在內容上方，標題列不會蓋過雕花框 */
+#inspect,.dkpanel{position:relative}
+#inspect{position:absolute;padding:19px 17px 15px}
+#inspect::after,.dkpanel::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;border:0 solid transparent;border-image:url(ui_panel.webp) 90 / 30px stretch}
+.dkpanel::after{border-image-width:26px}
+#inspect .inhead,.dkhead{position:relative;z-index:1;margin:0 2px;border-radius:2px}
+.dkpanel{padding:18px 15px 14px}
+@media (max-width:899px){.dkpanel::after{border-image-width:20px}.dkpanel{padding:14px 12px 11px}}
+/* ================= 大廳卡片環繞 ================= */
+#lobby>*:not(#orbit){position:relative;z-index:2}
+#lobby #loading{z-index:5}
+#orbit{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;--cw2:112px;--rad:180px}
+#orbit .oside{position:absolute;top:52%;width:var(--cw2);height:calc(var(--cw2)*1.45);margin:calc(var(--cw2)*-.725) 0 0 calc(var(--cw2)*-.5);perspective:900px;perspective-origin:50% 30%}
+#orbit .oside.l{left:calc(50% - max(29vw,300px))}
+#orbit .oside.r{left:calc(50% + max(29vw,300px))}
+#orbit .tilt{position:absolute;inset:0;transform-style:preserve-3d}
+#orbit .l .tilt{transform:rotateX(-16deg) rotateZ(6deg)}
+#orbit .r .tilt{transform:rotateX(-16deg) rotateZ(-6deg)}
+#orbit .ring{position:absolute;inset:0;transform-style:preserve-3d;animation:orbitY 30s linear infinite}
+#orbit .r .ring{animation-direction:reverse;animation-duration:36s}
+#orbit .oc{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(var(--a)) translateZ(var(--rad))}
+#orbit .oc i{position:absolute;inset:0;border-radius:6px;background:center/cover;box-shadow:0 0 0 1px rgba(233,200,119,.75),0 0 18px rgba(47,174,234,.45),0 12px 22px rgba(0,0,0,.6);animation:bob 5s ease-in-out infinite;animation-delay:calc(var(--a) / 360deg * -5s);backface-visibility:hidden;overflow:hidden}
+#orbit .oc::after{content:"";position:absolute;inset:0;border-radius:6px;background:url(c00.webp) center/cover;transform:rotateY(180deg);backface-visibility:hidden;box-shadow:0 0 0 1px rgba(233,200,119,.5);filter:brightness(.55)}
+#orbit .oc i::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.5) 48%,transparent 60%);background-size:260% 100%;animation:sheen 4.5s ease-in-out infinite;animation-delay:calc(var(--a) / 360deg * -4.5s);mix-blend-mode:screen}
+#orbit .oglow{position:absolute;left:50%;top:50%;width:calc(var(--rad)*3);height:calc(var(--rad)*3);translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,rgba(47,174,234,.3),rgba(233,200,119,.1) 42%,transparent 68%);animation:pulse 6s ease-in-out infinite}
+#orbit .obase{position:absolute;left:50%;top:calc(100% + 34px);width:calc(var(--rad)*2.6);height:56px;translate:-50% 0;border-radius:50%;background:radial-gradient(ellipse,rgba(233,200,119,.45),rgba(47,174,234,.2) 45%,transparent 70%);filter:blur(3px)}
+#orbit .orain i{position:absolute;top:-30vh;left:var(--x);width:86px;height:125px;border-radius:5px;background:center/cover;opacity:0;box-shadow:0 0 0 1px rgba(233,200,119,.5),0 10px 22px rgba(0,0,0,.5);animation:fall var(--d) linear infinite;animation-delay:var(--w);scale:var(--s);filter:blur(.6px) brightness(.8)}
+@keyframes orbitY{to{transform:rotateY(360deg)}}
+@keyframes bob{50%{transform:translateY(-10px)}}
+@keyframes sheen{0%,55%{background-position:150% 0}100%{background-position:-50% 0}}
+@keyframes pulse{50%{opacity:.6;scale:1.08}}
+@keyframes fall{0%{transform:translateY(0) rotate(0) rotateY(0);opacity:0}10%{opacity:.32}85%{opacity:.32}100%{transform:translateY(140vh) rotate(var(--r)) rotateY(360deg);opacity:0}}
+@media (max-width:1100px){#orbit{--cw2:84px;--rad:132px}#orbit .oside.l{left:calc(50% - 35vw)}#orbit .oside.r{left:calc(50% + 35vw)}}
+@media (max-width:760px){#orbit .oside{display:none}#orbit .orain i{filter:none}#orbit .orain i{width:56px;height:81px}}
+@media (prefers-reduced-motion:reduce){#orbit .ring,#orbit .oc i,#orbit .orain i{animation:none}#orbit .orain{display:none}}
+.dkpanel{padding:20px 19px 16px}
+.dkmain{background:url(deck_slot.webp) center/124% 124% no-repeat}
+@media (max-width:899px){.dkpanel{padding:15px 14px 12px}}
+.dklibn{display:none}
+.dkgrid.lib{padding:10px 8px 6px 4px}
+.dktip{padding:0 6px;text-align:center}
+@media (max-width:1500px){.dktip{display:none}}
