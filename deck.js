@@ -8,7 +8,7 @@ const MIN = 40, MAX = 60, COPY = 3;
 const DEF_IDS = () => Array.from({ length: 40 }, (_, i) => i + 1);
 const POOL = [];            // 每個卡名一張代表卡
 const REP = {};             // 卡名 → 代表卡 id
-for (let i = 1; i <= 40; i++) { const n = D[i].name; if (REP[n] == null) { REP[n] = i; POOL.push(i); } }
+FW.CARD_IDS.forEach(i => { const n = D[i].name; if (REP[n] == null) { REP[n] = i; POOL.push(i); } });
 const repOf = i => REP[D[i].name];
 const KIND = { m: '同仁', s: '魔法', t: '陷阱' };
 const KORD = { m: 0, s: 1, t: 2 };
@@ -17,7 +17,7 @@ const KORD = { m: 0, s: 1, t: 2 };
 function load() {
   let st = null; try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
   if (!st || !Array.isArray(st.list) || !st.list.length) st = { active: 0, list: [{ name: '封王預設牌組', cards: DEF_IDS() }] };
-  st.list.forEach(d => { d.cards = (d.cards || []).filter(i => Number.isInteger(i) && i >= 1 && i <= 40); });
+  st.list.forEach(d => { d.cards = (d.cards || []).filter(i => FW.isCardId(i)); });
   if (!(st.active >= 0 && st.active < st.list.length)) st.active = 0;
   return st;
 }
@@ -30,32 +30,45 @@ function problem(cards) {
   return '';
 }
 /* ---------- 牌組代碼 ----------
-   每個卡片編號 1–40 各記 0–3 張（2 bit），共 80 bit，用 Crockford Base32 寫成 16 碼，再加 1 碼檢查碼。
-   格式：FW-XXXX-XXXX-XXXX-XXXX-C（不分大小寫，O 當 0、I/L 當 1，空白與 - 會忽略） */
+   第 1 版（只含 1–40 號）：每個編號各記 0–3 張（2 bit），共 80 bit，Crockford Base32 寫成 16 碼，再加 1 碼檢查碼。
+     格式：FW-XXXX-XXXX-XXXX-XXXX-C
+   第 2 版（含 45–104 號擴充卡）：依 FW.CARD_IDS 的順序記 100 張卡、共 200 bit，寫成 40 碼，再加 1 碼檢查碼。
+     格式：FW2-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-C
+   不分大小寫，O 當 0、I/L 當 1，空白與 - 會忽略。只用 1–40 號的牌組仍輸出第 1 版，舊版遊戲也能讀。 */
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-function deckCode(cards) {
-  const n = new Array(41).fill(0); cards.forEach(i => { if (i >= 1 && i <= 40) n[i] = Math.min(3, n[i] + 1); });
-  let bits = ''; for (let i = 1; i <= 40; i++) bits += n[i].toString(2).padStart(2, '0');
+function enc(ids, cards) {
+  const n = {}; cards.forEach(i => { n[i] = Math.min(3, (n[i] || 0) + 1); });
+  let bits = ''; ids.forEach(i => { bits += (n[i] || 0).toString(2).padStart(2, '0'); });
   let out = '', sum = 0;
-  for (let k = 0; k < 80; k += 5) { const v = parseInt(bits.slice(k, k + 5), 2); out += B32[v]; sum = (sum + v * (k / 5 + 1)) % 32; }
-  return 'FW-' + out.match(/.{4}/g).join('-') + '-' + B32[sum];
+  for (let k = 0; k < bits.length; k += 5) { const v = parseInt(bits.slice(k, k + 5), 2); out += B32[v]; sum = (sum + v * (k / 5 + 1)) % 32; }
+  return { out, chk: B32[sum] };
+}
+function dec(ids, t) {
+  const len = ids.length * 2 / 5; if (t.length !== len + 1) return null;
+  let bits = '', sum = 0;
+  for (let k = 0; k < len; k++) { const v = B32.indexOf(t[k]); if (v < 0) return null; bits += v.toString(2).padStart(5, '0'); sum = (sum + v * (k + 1)) % 32; }
+  if (B32[sum] !== t[len]) return null;
+  const cards = []; ids.forEach((i, x) => { const c = parseInt(bits.slice(x * 2, x * 2 + 2), 2); for (let j = 0; j < c; j++) cards.push(i); });
+  return cards;
+}
+const V1 = Array.from({ length: 40 }, (_, i) => i + 1);
+function deckCode(cards) {
+  if (cards.every(i => i >= 1 && i <= 40)) { const e = enc(V1, cards); return 'FW-' + e.out.match(/.{4}/g).join('-') + '-' + e.chk; }
+  const e = enc(FW.CARD_IDS, cards); return 'FW2-' + e.out.match(/.{5}/g).join('-') + '-' + e.chk;
 }
 function parseCode(txt) {
   let t = String(txt || '').toUpperCase().replace(/[\s\-_.，。]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
   if (t.startsWith('FW')) t = t.slice(2);
-  if (t.length !== 17) return null;
-  let bits = '', sum = 0;
-  for (let k = 0; k < 16; k++) { const v = B32.indexOf(t[k]); if (v < 0) return null; bits += v.toString(2).padStart(5, '0'); sum = (sum + v * (k + 1)) % 32; }
-  if (B32[sum] !== t[16]) return null;
-  const cards = []; for (let i = 1; i <= 40; i++) { const c = parseInt(bits.slice((i - 1) * 2, i * 2), 2); for (let j = 0; j < c; j++) cards.push(i); }
-  return cards;
+  if (t.length === 17) return dec(V1, t);
+  if (t.length === 42 && t[0] === '2') return dec(FW.CARD_IDS, t.slice(1));
+  return null;
 }
 /* 對戰使用中的牌組：不合規就退回預設 */
 window.FWDECK = {
   active() { const st = load(); const d = st.list[st.active]; return d && !problem(d.cards) ? d.cards.slice() : DEF_IDS(); },
   activeName() { const st = load(); const d = st.list[st.active]; return d && !problem(d.cards) ? d.name : '封王預設牌組'; },
   code() { const st = load(); const d = st.list[st.active]; return deckCode(d && !problem(d.cards) ? d.cards : DEF_IDS()); },
-  valid(cards) { return Array.isArray(cards) && cards.every(i => Number.isInteger(i) && i >= 1 && i <= 40) && !problem(cards); }
+  valid(cards) { return Array.isArray(cards) && cards.every(i => FW.isCardId(i)) && !problem(cards); }
 };
 
 /* ---------- 編輯畫面 ---------- */
@@ -150,12 +163,12 @@ async function copyText(t, inp) {
 }
 function showCode(cards, name) {
   const code = deckCode(cards);
-  return dlg({ title: '牌組代碼', msg: '「' + name + '」的代碼。把它存起來（例如傳到 LINE 的 Keep 或記事本），換手機、換瀏覽器或清除資料後，按「輸入代碼」貼上就能還原。', value: code, max: 40, ro: true, ok: '複製代碼',
+  return dlg({ title: '牌組代碼', msg: '「' + name + '」的代碼。把它存起來（例如傳到 LINE 的 Keep 或記事本），換手機、換瀏覽器或清除資料後，按「輸入代碼」貼上就能還原。', value: code, max: 64, ro: true, ok: '複製代碼',
     onOk: inp => { copyText(code, inp).then(ok => { if (ok) { toast('已複製牌組代碼'); $d('#dkDlgNo').click(); } else { toast('請長按上面的代碼手動複製'); inp.readOnly = false; inp.focus(); inp.select(); } }); return false; } });
 }
 /* 匯入代碼：加成新牌組（或找到相同的），並設為對戰牌組 */
 async function importCode() {
-  const txt = await dlg({ title: '輸入牌組代碼', msg: '貼上以 FW- 開頭的牌組代碼，匯入後會直接設為對戰牌組。', value: '', max: 40, ph: 'FW-XXXX-XXXX-XXXX-XXXX-X', ok: '匯入' });
+  const txt = await dlg({ title: '輸入牌組代碼', msg: '貼上以 FW- 開頭的牌組代碼，匯入後會直接設為對戰牌組。', value: '', max: 64, ph: 'FW-… 或 FW2-…', ok: '匯入' });
   if (txt == null) return false;
   const cards = parseCode(txt);
   if (!cards) { toast('代碼不正確，請確認有完整貼上'); return false; }

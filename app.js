@@ -3,11 +3,11 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
-const IS_TOK = i => i >= 41 && i <= 44;
-const IMG = i => IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp';
+const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
+const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp';
 const BG = i => 'url(' + IMG(i) + ')';
 const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
-const SUB = { normal: '', quick: '速攻', equip: '裝備', cont: '永續' };
+const SUB = { normal: '', quick: '速攻', equip: '裝備', cont: '永續', counter: '反擊' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let PRE = { on: false, dropped: [false, false], dealt: [0, 0] };
 let V = null, PROMPT = null, PICK = null, SESSION = 0, MODE = '', Q = [], busy = false, FAST = false, SPD = 1, prevField = null, chainEls = {};
@@ -264,7 +264,7 @@ function openSheet(c, opts) {
   $('#msName').textContent = d.name; $('#msType').textContent = typeLine(c.i); $('#msStats').innerHTML = statsHTML(c, true);
   $('#msText').textContent = TXT[c.i] || '';
   const bx = $('#msBtns'); bx.innerHTML = '';
-  (opts || []).forEach(o => { const b = document.createElement('button'); b.className = 'btn' + (o.k === 'atk' ? ' red' : o.k === 'act' || o.k === 'ign' ? ' pur' : ''); b.textContent = o.label; b.onclick = () => answer(o.id); bx.appendChild(b); });
+  (opts || []).forEach(o => { const b = document.createElement('button'); b.className = 'btn' + (o.k === 'atk' ? ' red' : o.k === 'act' || o.k === 'ign' || o.k === 'hign' ? ' pur' : ''); b.textContent = o.label; b.onclick = () => answer(o.id); bx.appendChild(b); });
   $('#msheet').hidden = false;
 }
 $('#msClose').onclick = () => { $('#msheet').hidden = true; };
@@ -274,7 +274,7 @@ $('#msheet').addEventListener('click', e => { if (e.target.id === 'msheet') $('#
 let bubbleFor = null;
 function openBubble(el, opts) {
   const b = $('#bubble'); b.innerHTML = '';
-  opts.forEach(o => { const x = document.createElement('button'); x.className = 'btn' + (o.k === 'atk' ? ' red' : o.k === 'act' || o.k === 'ign' ? ' pur' : ''); x.textContent = o.label; x.onclick = ev => { ev.stopPropagation(); answer(o.id); }; b.appendChild(x); });
+  opts.forEach(o => { const x = document.createElement('button'); x.className = 'btn' + (o.k === 'atk' ? ' red' : o.k === 'act' || o.k === 'ign' || o.k === 'hign' ? ' pur' : ''); x.textContent = o.label; x.onclick = ev => { ev.stopPropagation(); answer(o.id); }; b.appendChild(x); });
   bubbleFor = el; document.querySelectorAll('.hand .card.sel').forEach(e => e.classList.remove('sel')); if (el.dataset.hand) el.classList.add('sel');
   b.hidden = false; placeBubble();
 }
@@ -602,7 +602,8 @@ function startLocal() {
     notify(v, m) { if (s !== SESSION) return; if (v === 0) uiNotify(m); else av = m.view; },
     ask(p, req) { if (s !== SESSION) return new Promise(() => { }); if (p === 0) return uiAsk(req); return sleep(FAST ? 120 : (req.kind === 'response' ? 900 : req.kind === 'idle' ? 1500 : 1200) * SPD).then(() => s === SESSION ? ai(req, av) : new Promise(() => { })); }
   };
-  duel = new FW.Duel(io, { names: [nick(), '電腦'], decks: [FWDECK.active(), null] }); duel.run().catch(e => { console.error(e); toast('發生錯誤：' + e.message, 6000); });
+  const aiDeck = FW.AI_DECKS[Math.floor(Math.random() * FW.AI_DECKS.length)];
+  duel = new FW.Duel(io, { names: [nick(), '電腦'], decks: [FWDECK.active(), aiDeck] }); duel.run().catch(e => { console.error(e); toast('發生錯誤：' + e.message, 6000); });
 }
 function startHost() {
   resetGame(); MODE = 'host'; show('game'); const s = SESSION;
@@ -683,7 +684,11 @@ const VFX = ['magic', 'trap', 'pillar', 'slash', 'burst', 'shield', 'heal', 'cha
 ['king', 'queen'].forEach(n => ASSETS.push('ch_' + n + '.webp'));
 let loaded = 0; const KEEP = [];
 const READY = Promise.all(ASSETS.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { loaded++; const p = $('#loadBar'); if (p) { p.style.width = (loaded / ASSETS.length * 100) + '%'; $('#loadTxt').textContent = loaded >= ASSETS.length ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + ASSETS.length; } res(); }; im.src = u; KEEP.push(im); if (im.decode) im.decode().catch(() => { }); })));
-READY.then(() => { setTimeout(() => { const l = $('#loading'); if (l) l.classList.add('done'); }, 400); });
+READY.then(() => { setTimeout(() => { const l = $('#loading'); if (l) l.classList.add('done'); }, 400);
+  /* 擴充卡（45–104 號、西趴衍生物）在背景慢慢預載，不拖慢開場 */
+  const more = FW.CARD_IDS.filter(i => i > 44).map(IMG).concat(['tok5.webp']); let k = 0;
+  const next = () => { if (k >= more.length) return; const im = new Image(); im.onload = im.onerror = () => setTimeout(next, 30); im.src = more[k++]; KEEP.push(im); };
+  for (let j = 0; j < 4; j++) next(); });
 async function whenReady(fn) { if (loaded < ASSETS.length) { toast('素材載入中，請稍候…'); await READY; } fn(); }
 if (window.FWSND) FWSND.music('lobby');
 document.addEventListener('fwtheme', () => { if (window.FWSND && $('#game').classList.contains('on')) FWSND.music(duelTrack()); });
