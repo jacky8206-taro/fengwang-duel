@@ -31,7 +31,7 @@ function layout() {
   document.body.classList.toggle('narrow', nar); document.body.classList.toggle('land', land); document.body.classList.toggle('port', nar && !land);
   let aL, aR, aT, aB, hh, tilt;
   if (land) { hh = Math.round(Math.max(66, Math.min(130, H * .25))); aL = 150; aR = 104; aT = 30; aB = Math.round(hh * .62 + 6); tilt = 26; }
-  else if (nar) { hh = Math.round(Math.max(92, Math.min(150, H * .16, W / 4.2))); aL = 4; aR = 4; aT = 92; aB = Math.round(hh * .66 + 66); tilt = 18; }
+  else if (nar) { hh = Math.round(Math.max(92, Math.min(150, H * .16, W / 4.2))); aL = 4; aR = 4; aT = 108; aB = Math.round(hh * .66 + 66); tilt = 18; }
   else { hh = Math.round(Math.max(118, Math.min(215, H * .22))); aL = Math.round(Math.max(250, Math.min(320, W * .21))); aR = 150; aT = 50; aB = Math.round(hh * .66 + 30); tilt = 32; }
   setVar('--aL', aL + 'px'); setVar('--aR', aR + 'px'); setVar('--aT', aT + 'px'); setVar('--aB', aB + 'px'); setVar('--hh', hh + 'px'); setVar('--tilt', tilt + 'deg');
   const ar = $('#arena'), pl = $('#plane'); if (!ar || !$('#game').classList.contains('on')) return;
@@ -68,7 +68,7 @@ function fitHand() {
     g.globalAlpha = .16; g.strokeStyle = '#d9c2ff'; g.lineWidth = 1;
     for (let k = 0; k < 16; k++) { g.beginPath(); let x = Math.random() * 512, y = Math.random() * 512; g.moveTo(x, y); for (let j = 0; j < 5; j++) { x += (Math.random() - .5) * 140; y += (Math.random() - .5) * 140; g.quadraticCurveTo(x + (Math.random() - .5) * 60, y + (Math.random() - .5) * 60, x, y); } g.stroke(); }
     g.globalAlpha = .07; g.strokeStyle = '#e9c877'; g.lineWidth = 2; for (let k = 64; k < 512; k += 64) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 512); g.moveTo(0, k); g.lineTo(512, k); g.stroke(); }
-    $('#plane').style.setProperty('--tex', 'url(' + c.toDataURL('image/jpeg', .82) + ')');
+    /* 改用 ui_board.webp */
   } catch (e) { }
 })();
 
