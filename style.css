@@ -295,7 +295,7 @@ input:focus{border-color:var(--gold2);box-shadow:0 0 12px rgba(233,200,119,.4)}
 #banner.opp span{border-color:#e26aa0;background:linear-gradient(90deg,transparent,rgba(60,10,40,.95) 22%,rgba(60,10,40,.95) 78%,transparent)}
 #banner.opp b{background:linear-gradient(180deg,#ffe6f0,#ff8fbf 55%,#b3326f);-webkit-background-clip:text;background-clip:text}
 #banner.start b{font-size:clamp(40px,10vw,84px)}
-@keyframes ban{0%{opacity:0;transform:scaleY(.1)}14%{opacity:1;transform:none}82%{opacity:1}100%{opacity:0;transform:translateX(40px)}}
+@keyframes ban{0%{opacity:0;transform:scaleY(.1)}14%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:none}}
 @keyframes sweep{to{left:110%}}
 #toast{position:fixed;left:50%;bottom:28%;transform:translateX(-50%);z-index:50;background:rgba(5,14,40,.96);border:1px solid var(--gold);color:var(--gold2);padding:10px 18px;border-radius:22px;font-size:13px;letter-spacing:.08em;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}

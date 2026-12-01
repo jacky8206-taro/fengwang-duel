@@ -58,6 +58,7 @@ function setVar(k, v) { document.documentElement.style.setProperty(k, v); }
 /* ---------- 版面 ---------- */
 function layout() {
   const W = innerWidth, H = innerHeight;
+  if (W < 160 || H < 160) return; // 切到背景時的暫時尺寸，不要拿來排版
   const nar = !(W >= 1000 && H >= 600), land = nar && W > H;
   document.body.classList.toggle('narrow', nar); document.body.classList.toggle('land', land); document.body.classList.toggle('port', nar && !land);
   let aL, aR, aT, aB, hh, tilt;
@@ -80,7 +81,17 @@ function layout() {
   st.style.transform = 'translate(' + ((ra.left + ra.width / 2) - (r.left + r.width / 2)).toFixed(1) + 'px,' + ((ra.top + ra.height / 2) - (r.top + r.height / 2)).toFixed(1) + 'px)';
   fitHand(); placeBubble();
 }
-window.addEventListener('resize', () => { layout(); requestAnimationFrame(syncStands); });
+/* 重新量畫面：平板／手機切到背景再回來時，瀏覽器可能用暫時的小尺寸排版、回來後卻不再通知，所以多種時機都重新量一次 */
+let relT1 = 0, relT2 = 0, relRaf = 0;
+function relayout() { relRaf = 0; if (document.hidden || innerWidth < 160 || innerHeight < 160) return; layout(); syncStands(); }
+function relayoutSoon() { relayout(); requestAnimationFrame(relayout); clearTimeout(relT1); clearTimeout(relT2); relT1 = setTimeout(relayout, 350); relT2 = setTimeout(relayout, 1000); }
+window.addEventListener('resize', relayoutSoon);
+window.addEventListener('orientationchange', relayoutSoon);
+window.addEventListener('pageshow', relayoutSoon);
+window.addEventListener('focus', relayoutSoon);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) relayoutSoon(); });
+if (window.visualViewport) visualViewport.addEventListener('resize', relayoutSoon);
+if (window.ResizeObserver) new ResizeObserver(() => { if (!relRaf) relRaf = requestAnimationFrame(relayout); }).observe(document.documentElement);
 function fitHand() {
   const h = $('#h0'); if (!h) return; const cs = [...h.children]; const n = cs.length; if (!n) return;
   const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh')) || 160;
