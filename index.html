@@ -9,7 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1201o">
+<link rel="stylesheet" href="style.css?v=1201fx">
+<link rel="stylesheet" href="duelfx.css?v=1201fx">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
@@ -103,6 +104,7 @@
   <div id="gearMenu" class="menu" hidden>
     <button class="btn ghost" id="bHelp2">規則說明</button>
     <button class="btn ghost" id="bSpeed">動畫：一般</button>
+    <button class="btn ghost" id="bBigFx">大型演出：開</button>
     <button class="btn ghost" id="bQuit">離開對戰</button>
   </div>
   <div id="rbtns"><button class="rbtn" id="bInfo" aria-label="卡片資訊">ⓘ</button><button class="rbtn" id="bLog" aria-label="對戰紀錄">≡</button></div>
@@ -141,11 +143,12 @@
 <div id="toast"></div>
 
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1201o"></script>
-<script src="cards.js?v=1201o"></script>
-<script src="ai.js?v=1201o"></script>
-<script src="app.js?v=1201o"></script>
-<script src="deck.js?v=1201o"></script>
-<script src="orbit.js?v=1201o"></script>
+<script src="engine.js?v=1201fx"></script>
+<script src="cards.js?v=1201fx"></script>
+<script src="ai.js?v=1201fx"></script>
+<script src="duelfx.js?v=1201fx"></script>
+<script src="app.js?v=1201fx"></script>
+<script src="deck.js?v=1201fx"></script>
+<script src="orbit.js?v=1201fx"></script>
 </body>
 </html>
