@@ -675,3 +675,7 @@ select option{background:#071a2c;color:#fbecc0}
 #stage.shake{animation:shake .32s linear}
 @keyframes shake{20%{translate:0 4px}40%{translate:0 -3px}60%{translate:0 2px}80%{translate:0 -1px}}
 @media (prefers-reduced-motion:reduce){.landfx,.deckring{display:none}#stage.shake{animation:none}}
+/* 卡片角落的標籤（連、剩、◆）：從底邊立起並浮在卡片上方，不會一半陷進卡面 */
+.zone .chip{transform-origin:50% 100%;transform:translateZ(4px) rotateX(calc(-1*var(--tilt)));top:-6px}
+.zone .chip.l{left:-6px}
+.zone.mz .chip{top:calc(var(--ch)*.2)}
