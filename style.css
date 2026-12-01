@@ -679,3 +679,40 @@ select option{background:#071a2c;color:#fbecc0}
 .zone .chip{transform-origin:50% 100%;transform:translateZ(4px) rotateX(calc(-1*var(--tilt)));top:-6px}
 .zone .chip.l{left:-6px}
 .zone.mz .chip{top:calc(var(--ch)*.2)}
+/* ================= 卡片立繪：浮在場上卡片上方 ================= */
+.zone .stand{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;pointer-events:none;z-index:6}
+.zone .stand::before{content:"";position:absolute;left:0;top:0;width:calc(var(--cw)*1.5);height:calc(var(--cw)*1.5);margin:calc(var(--cw)*-.75) 0 0 calc(var(--cw)*-.75);border-radius:50%;transform:translateZ(2px);background:radial-gradient(circle,rgba(255,240,190,.55),rgba(255,120,200,.25) 40%,transparent 68%);box-shadow:0 0 0 2px rgba(255,210,240,.6),0 0 24px rgba(255,120,210,.6);animation:standRing 2.4s ease-in-out infinite;animation-delay:var(--ph)}
+.zone .stand .fig{position:absolute;left:0;top:0;transform-origin:50% 0;transform:rotateX(calc(-1*var(--tilt))) translateZ(calc(var(--cw)*.25))}
+.zone .stand img{position:absolute;left:0;bottom:calc(var(--ch)*.22);height:calc(var(--ch)*1.55);width:auto;max-width:none;translate:-50% 0;animation:standBob 4.2s ease-in-out infinite;animation-delay:var(--ph)}
+.zone .stand .aura{position:absolute;left:0;bottom:calc(var(--ch)*.3);width:calc(var(--ch)*1.25);height:calc(var(--ch)*1.4);translate:-50% 0;border-radius:50%;background:radial-gradient(ellipse at 50% 60%,rgba(255,236,170,.55),rgba(255,110,200,.3) 40%,rgba(120,200,255,.12) 60%,transparent 72%);filter:blur(4px);animation:standAura 3s ease-in-out infinite;animation-delay:var(--ph)}
+.zone .stand .beam{position:absolute;left:0;bottom:0;width:calc(var(--cw)*.55);height:calc(var(--ch)*.55);translate:-50% 0;background:linear-gradient(0deg,rgba(255,255,255,.75),rgba(255,170,230,.35) 50%,transparent);filter:blur(3px);clip-path:polygon(20% 100%,80% 100%,100% 0,0 0);animation:standAura 2.2s ease-in-out infinite}
+.zone .stand .spk{position:absolute;left:0;bottom:calc(var(--ch)*.2);width:5px;height:5px;border-radius:50%;background:#fff6d6;box-shadow:0 0 8px 2px rgba(255,200,240,.95);opacity:0;animation:standSpk 2.6s linear infinite}
+.zone .stand .s1{--x:calc(var(--cw)*-.45);animation-delay:-.4s}.zone .stand .s2{--x:calc(var(--cw)*.4);animation-delay:-1.3s}.zone .stand .s3{--x:calc(var(--cw)*-.05);animation-delay:-2.1s}
+.zone .stand.rise .fig{animation:standRise .9s cubic-bezier(.2,1.3,.4,1) both}
+.zone .stand.rise::after{content:"";position:absolute;left:0;top:0;width:calc(var(--cw)*2.4);height:calc(var(--cw)*2.4);margin:calc(var(--cw)*-1.2) 0 0 calc(var(--cw)*-1.2);border-radius:50%;transform:translateZ(3px);border:3px solid rgba(255,220,245,.95);box-shadow:0 0 20px rgba(255,140,220,.9);animation:lring .8s ease-out both}
+@keyframes standBob{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--ch)*-.12))}}
+@keyframes standAura{0%,100%{opacity:.75;scale:1}50%{opacity:1;scale:1.08}}
+@keyframes standRing{0%,100%{opacity:.6;scale:.92}50%{opacity:1;scale:1.05}}
+@keyframes standSpk{0%{transform:translate(var(--x),0);opacity:0}15%{opacity:1}100%{transform:translate(var(--x),calc(var(--ch)*-1.3));opacity:0}}
+@keyframes standRise{0%{opacity:0;scale:.2 .2;filter:brightness(3)}60%{opacity:1;filter:brightness(1.6)}100%{opacity:1;scale:1;filter:none}}
+/* 中央發動時：立繪從卡片旁升起 */
+.showwrap .sfig{position:absolute;left:62%;bottom:6%;height:118%;width:auto;pointer-events:none;filter:drop-shadow(0 0 10px rgba(255,255,255,.7)) drop-shadow(0 0 30px rgba(255,120,210,.6));animation:sfigIn .7s .1s cubic-bezier(.2,1.2,.4,1) both,standBob 4.2s 1s ease-in-out infinite;z-index:3}
+@keyframes sfigIn{from{opacity:0;transform:translateY(40px) scale(.7)}}
+body.port .showwrap .sfig{left:52%;height:95%}
+@media (prefers-reduced-motion:reduce){.zone .stand img,.zone .stand .aura,.zone .stand::before,.zone .stand .spk{animation:none}}
+/* 立繪從卡面「破卡而出」：放射光束＋閃光＋由小變大浮出（參考 Master Duel 召喚） */
+.zone .stand img{position:static;translate:none;display:block;height:calc(var(--ch)*1.55);width:auto}
+.zone .stand .pose{position:absolute;left:0;bottom:calc(var(--ch)*.22);translate:-50% 0;transform-origin:50% 100%}
+.zone .stand .rays{position:absolute;left:0;bottom:0;width:calc(var(--ch)*1.8);height:calc(var(--ch)*1.8);margin:0 0 0 calc(var(--ch)*-.9);background:url(vfx_rays.webp) center/contain no-repeat;opacity:.5;animation:raysSpin 9s linear infinite}
+.zone .stand .flash{position:absolute;left:0;bottom:0;width:calc(var(--ch)*1.2);height:calc(var(--ch)*1.2);margin:0 0 calc(var(--ch)*.1) calc(var(--ch)*-.6);border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,230,250,.9) 18%,rgba(255,120,210,.45) 40%,transparent 66%);opacity:0;pointer-events:none}
+.zone .stand .s4{--x:calc(var(--cw)*.2);animation-delay:-.9s}.zone .stand .s5{--x:calc(var(--cw)*-.25);animation-delay:-1.8s}
+.zone .stand.rise .fig{animation:none}
+.zone .stand.rise .pose{animation:emerge 1s cubic-bezier(.2,1.25,.35,1) both}
+.zone .stand.rise .rays{animation:raysBurst 1.2s ease-out both,raysSpin 9s 1.2s linear infinite}
+.zone .stand.rise .flash{animation:flashPop .7s ease-out both}
+@keyframes emerge{0%{transform:translateY(calc(var(--ch)*.3)) scale(.25,.05);opacity:0}18%{opacity:1}55%{transform:translateY(calc(var(--ch)*-.08)) scale(1.07)}75%{transform:translateY(calc(var(--ch)*.02)) scale(.98)}100%{transform:none;opacity:1}}
+@keyframes raysBurst{0%{opacity:0;scale:.3}20%{opacity:1;scale:1.5}100%{opacity:.45;scale:1}}
+@keyframes raysSpin{to{rotate:360deg}}
+@keyframes flashPop{0%{opacity:0;scale:.3}15%{opacity:1;scale:1.1}100%{opacity:0;scale:1.8}}
+/* 中央發動畫面：立繪後方也加放射光 */
+.showwrap .sfig{left:58%}

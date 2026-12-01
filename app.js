@@ -97,11 +97,18 @@ function cardEl(c, zt) {
   }
   if (c.sw != null) inner += '<span class="chip">剩' + c.sw + '</span>';
   if (c.eq) inner += '<span class="chip l">連</span>';
+  if (c.fu && known && STAND[c.i]) {
+    const isNew = !STAND_SEEN.has(c.u); STAND_NOW.add(c.u);
+    inner += '<div class="stand' + (isNew ? ' rise' : '') + '" style="--ph:-' + (Date.now() % 4200) + 'ms"><div class="fig"><i class="rays"></i><i class="aura"></i><i class="beam"></i><div class="pose"><img src="' + STAND[c.i] + '.webp" alt=""></div><i class="flash"></i><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><i class="spk s4"></i><i class="spk s5"></i></div></div>';
+  }
   return '<div class="' + cls + '" data-u="' + c.u + '" data-i="' + (c.i || 0) + '" style="' + st + '"></div>' + inner;
 }
+/* 有專屬立繪的卡：表側在場上時，立繪浮在卡片上方 */
+const STAND = { 34: 'st_34', 35: 'st_35', 36: 'st_36', 37: 'st_36', 38: 'st_38', 39: 'st_39', 40: 'st_40' };
+let STAND_SEEN = new Set(), STAND_NOW = new Set();
 function idleOptsFor(u) { return PROMPT && PROMPT.req.kind === 'idle' ? PROMPT.req.opts.filter(o => o.u === u) : []; }
 function render() {
-  if (!V) return; const me = V.me;
+  if (!V) return; const me = V.me; STAND_NOW = new Set();
   const field = new Set();
   for (let s = 0; s < 2; s++) {
     const p = s === 0 ? me : 1 - me, pl = V.pl[p];
@@ -125,7 +132,7 @@ function render() {
   document.querySelector('.half.opp').classList.add('side-opp');
   // 新登場的卡片
   if (prevField) { const T = TT(); document.querySelectorAll('#plane [data-u]').forEach(e => { if (!prevField.has(+e.dataset.u)) { e.classList.add('enter'); if (!FAST && e.closest('.zone')) landFx(e, 'land'); const c = findCard(+e.dataset.u); if (c && c.fu && e.closest('.zone.mz')) { const r = e.getBoundingClientRect(); vfx('pillar', r.left + r.width / 2, r.bottom, r.width * 1.8, r.height * 2.4, 'v-pillar v-up', 900 * T + 100); } } }); }
-  prevField = field;
+  prevField = field; STAND_SEEN = STAND_NOW;
   // 回合按鈕
   const pb = $('#phaseBtn'); pb.classList.toggle('opp', V.tp !== me);
   $('#turnNo').textContent = '第 ' + Math.max(1, V.turn) + ' 回合'; $('#phaseName').textContent = PH[V.phase] || '準備'; $('#phaseWho').textContent = V.over ? '決鬥結束' : V.tp === me ? '你的回合' : '對手回合';
@@ -291,6 +298,7 @@ async function play(e) {
       const w = node('showwrap' + (opp ? ' opp long' : '') + (IS_TOK(e.i) ? ' tok' : ''), null, null, '<div class="sr"></div><div class="sc"></div><div class="sl">' + (e.k === 'sum' ? '出勤' : e.k === 'flip' ? '反轉' : '發動') + '</div>' + cap);
       w.style.setProperty('--sd', dur + 'ms');
       w.querySelector('.sc').style.backgroundImage = BG(e.i);
+      if (STAND[e.i]) { const im = document.createElement('img'); im.className = 'sfig'; im.src = STAND[e.i] + '.webp'; im.alt = ''; w.appendChild(im); }
       { const r = w.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = D[e.i] || {};
         if (e.k === 'act') vfx(d.kind === 't' ? 'trap' : 'magic', cx, cy, r.width * 3.3, r.width * 3.3, 'v-spin', 1300 * T + 200, null, w);
         else vfx('pillar', cx, r.bottom + r.height * .1, r.width * 1.5, r.height * 2.1, 'v-pillar', 1000 * T + 200, null, w); }
@@ -572,8 +580,9 @@ $('#bAgain').onclick = () => {
 };
 const ASSETS = []; for (let i = 0; i <= 40; i++) ASSETS.push('c' + String(i).padStart(2, '0') + '.webp');
 ['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'plate', 'hex', 'medal', 'btn', 'banner', 'panel', 'panel_frame'].forEach(n => ASSETS.push('ui_' + n + '.webp'));
-const VFX = ['magic', 'trap', 'pillar', 'slash', 'burst', 'shield', 'heal', 'chain']; VFX.forEach(n => ASSETS.push('vfx_' + n + '.webp'));
+const VFX = ['magic', 'trap', 'pillar', 'slash', 'burst', 'shield', 'heal', 'chain', 'rays']; VFX.forEach(n => ASSETS.push('vfx_' + n + '.webp'));
 [1, 2, 3, 4].forEach(n => ASSETS.push('tok' + n + '.webp'));
+[34, 35, 36, 38, 39, 40].forEach(n => ASSETS.push('st_' + n + '.webp'));
 ['king', 'queen'].forEach(n => ASSETS.push('ch_' + n + '.webp'));
 let loaded = 0; const KEEP = [];
 const READY = Promise.all(ASSETS.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { loaded++; const p = $('#loadBar'); if (p) { p.style.width = (loaded / ASSETS.length * 100) + '%'; $('#loadTxt').textContent = loaded >= ASSETS.length ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + ASSETS.length; } res(); }; im.src = u; KEEP.push(im); if (im.decode) im.decode().catch(() => { }); })));
