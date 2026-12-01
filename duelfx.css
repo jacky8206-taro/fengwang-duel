@@ -159,7 +159,7 @@
 .comet{position:absolute;height:14px;transform-origin:0 50%;pointer-events:none;border-radius:8px;background:linear-gradient(90deg,transparent,rgba(255,170,90,.6) 40%,#fff7d6 85%,#ffffff);box-shadow:0 0 22px 8px rgba(255,140,60,.7);animation:comet .42s ease-out both}
 .comet.o{background:linear-gradient(90deg,transparent,rgba(255,90,170,.6) 40%,#ffe6f0 85%,#ffffff);box-shadow:0 0 22px 8px rgba(255,60,150,.7)}
 @keyframes comet{0%{clip-path:inset(0 100% 0 0)}45%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 90%);opacity:0}}
-.ghost{position:absolute;border-radius:6px;background:center/cover no-repeat;pointer-events:none;opacity:.45;filter:brightness(1.8) saturate(.4) hue-rotate(-20deg);animation:ghost .38s ease-out both}
+.fx-ghost{position:absolute;border-radius:6px;background:center/cover no-repeat;pointer-events:none;opacity:.45;filter:brightness(1.8) saturate(.4) hue-rotate(-20deg);animation:ghost .38s ease-out both}
 @keyframes ghost{to{opacity:0;transform:scale(1.15)}}
 .spdl{position:absolute;translate:-50% -50%;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.95) 0 1.2deg,transparent 1.2deg 7deg);-webkit-mask:radial-gradient(circle,transparent 18%,#000 30%,#000 50%,transparent 70%);mask:radial-gradient(circle,transparent 18%,#000 30%,#000 50%,transparent 70%);animation:spdl .46s ease-out both}
 .spdl.big{animation-duration:.8s}
@@ -249,7 +249,7 @@ body.narrow .ch-big{-webkit-text-stroke-width:2px}
 body.narrow .chv .c-word b{font-size:64px}
 
 @media (prefers-reduced-motion:reduce){
-  .gate,.mats .m-vortex,.chv .c-lines,.spdl,.fbm,.crack,.debris,.smoke,.ghost{display:none!important}
+  .gate,.mats .m-vortex,.chv .c-lines,.spdl,.fbm,.crack,.debris,.smoke,.fx-ghost{display:none!important}
   #stage.shake2,#stage.shake3,#game.jolt{animation:none}
   .zone.picked .card{animation:none}
 }
