@@ -29,10 +29,32 @@ function problem(cards) {
   const c = countBy(cards); for (const r in c) if (c[r] > COPY) return '「' + D[r].name + '」最多放 ' + COPY + ' 張';
   return '';
 }
+/* ---------- 牌組代碼 ----------
+   每個卡片編號 1–40 各記 0–3 張（2 bit），共 80 bit，用 Crockford Base32 寫成 16 碼，再加 1 碼檢查碼。
+   格式：FW-XXXX-XXXX-XXXX-XXXX-C（不分大小寫，O 當 0、I/L 當 1，空白與 - 會忽略） */
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function deckCode(cards) {
+  const n = new Array(41).fill(0); cards.forEach(i => { if (i >= 1 && i <= 40) n[i] = Math.min(3, n[i] + 1); });
+  let bits = ''; for (let i = 1; i <= 40; i++) bits += n[i].toString(2).padStart(2, '0');
+  let out = '', sum = 0;
+  for (let k = 0; k < 80; k += 5) { const v = parseInt(bits.slice(k, k + 5), 2); out += B32[v]; sum = (sum + v * (k / 5 + 1)) % 32; }
+  return 'FW-' + out.match(/.{4}/g).join('-') + '-' + B32[sum];
+}
+function parseCode(txt) {
+  let t = String(txt || '').toUpperCase().replace(/[\s\-_.，。]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  if (t.startsWith('FW')) t = t.slice(2);
+  if (t.length !== 17) return null;
+  let bits = '', sum = 0;
+  for (let k = 0; k < 16; k++) { const v = B32.indexOf(t[k]); if (v < 0) return null; bits += v.toString(2).padStart(5, '0'); sum = (sum + v * (k + 1)) % 32; }
+  if (B32[sum] !== t[16]) return null;
+  const cards = []; for (let i = 1; i <= 40; i++) { const c = parseInt(bits.slice((i - 1) * 2, i * 2), 2); for (let j = 0; j < c; j++) cards.push(i); }
+  return cards;
+}
 /* 對戰使用中的牌組：不合規就退回預設 */
 window.FWDECK = {
   active() { const st = load(); const d = st.list[st.active]; return d && !problem(d.cards) ? d.cards.slice() : DEF_IDS(); },
   activeName() { const st = load(); const d = st.list[st.active]; return d && !problem(d.cards) ? d.name : '封王預設牌組'; },
+  code() { const st = load(); const d = st.list[st.active]; return deckCode(d && !problem(d.cards) ? d.cards : DEF_IDS()); },
   valid(cards) { return Array.isArray(cards) && cards.every(i => Number.isInteger(i) && i >= 1 && i <= 40) && !problem(cards); }
 };
 
@@ -111,16 +133,51 @@ function guard(fn) { if (!dirty) return fn(); const n = Date.now(); if (n - back
 function dlg(o) {
   return new Promise(res => {
     const w = $d('#dkDlg'); $d('#dkDlgT').textContent = o.title; $d('#dkDlgM').textContent = o.msg || '';
-    const inp = $d('#dkDlgI'); inp.hidden = o.value == null; if (o.value != null) { inp.value = o.value; setTimeout(() => { inp.focus(); inp.select(); }, 50); }
+    const inp = $d('#dkDlgI'); inp.hidden = o.value == null; inp.maxLength = o.max || 12; inp.placeholder = o.ph || ''; inp.readOnly = !!o.ro; inp.classList.toggle('code', !!o.max); if (o.value != null) { inp.value = o.value; setTimeout(() => { inp.focus(); inp.select(); }, 50); }
+    let alt = $d('#dkDlgAlt'); if (!alt) { alt = document.createElement('button'); alt.id = 'dkDlgAlt'; alt.className = 'btn blue'; $d('#dkDlgOk').after(alt); } alt.hidden = !o.alt; alt.textContent = o.alt || ''; alt.onclick = () => done('alt');
+    $d('#dkDlgNo').textContent = o.no || '取消';
     $d('#dkDlgOk').textContent = o.ok || '確定'; $d('#dkDlgOk').className = 'btn ' + (o.danger ? 'red' : '');
     const done = v => { w.hidden = true; inp.onkeydown = null; res(v); };
-    $d('#dkDlgOk').onclick = () => done(o.value != null ? inp.value.trim().slice(0, 12) : true);
+    $d('#dkDlgOk').onclick = () => { if (o.onOk && o.onOk(inp) === false) return; done(o.value != null ? inp.value.trim().slice(0, o.max || 12) : true); };
     $d('#dkDlgNo').onclick = () => done(null);
     inp.onkeydown = e => { if (e.key === 'Enter') $d('#dkDlgOk').click(); if (e.key === 'Escape') done(null); };
     w.hidden = false;
   });
 }
+async function copyText(t, inp) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { }
+  try { inp.readOnly = false; inp.focus(); inp.select(); inp.setSelectionRange(0, 999); const ok = document.execCommand('copy'); inp.readOnly = true; return ok; } catch (e) { return false; }
+}
+function showCode(cards, name) {
+  const code = deckCode(cards);
+  return dlg({ title: '牌組代碼', msg: '「' + name + '」的代碼。把它存起來（例如傳到 LINE 的 Keep 或記事本），換手機、換瀏覽器或清除資料後，按「輸入代碼」貼上就能還原。', value: code, max: 40, ro: true, ok: '複製代碼',
+    onOk: inp => { copyText(code, inp).then(ok => { if (ok) { toast('已複製牌組代碼'); $d('#dkDlgNo').click(); } else { toast('請長按上面的代碼手動複製'); inp.readOnly = false; inp.focus(); inp.select(); } }); return false; } });
+}
+/* 匯入代碼：加成新牌組（或找到相同的），並設為對戰牌組 */
+async function importCode() {
+  const txt = await dlg({ title: '輸入牌組代碼', msg: '貼上以 FW- 開頭的牌組代碼，匯入後會直接設為對戰牌組。', value: '', max: 40, ph: 'FW-XXXX-XXXX-XXXX-XXXX-X', ok: '匯入' });
+  if (txt == null) return false;
+  const cards = parseCode(txt);
+  if (!cards) { toast('代碼不正確，請確認有完整貼上'); return false; }
+  const pr = problem(cards); if (pr) { toast('這組代碼的牌組不合規：' + pr); return false; }
+  const st = load(); const sig = c => c.slice().sort((a, b) => a - b).join(',');
+  let k = st.list.findIndex(d => sig(d.cards) === sig(cards));
+  if (k < 0) {
+    if (st.list.length >= 8) { toast('最多 8 副牌組，請先刪除一副再匯入'); return false; }
+    const name = await dlg({ title: '幫匯入的牌組取名', value: '匯入的牌組', ok: '完成' }); if (name == null) return false;
+    st.list.push({ name: name || '匯入的牌組', cards }); k = st.list.length - 1;
+  }
+  st.active = k; save(st); lobbyDeck(); toast('已匯入「' + st.list[k].name + '」，對戰時會使用這副牌組');
+  return k;
+}
 function wire() {
+  $d('#bDeckCode').onclick = () => whenReady(async () => {
+    const st = load(); const d = st.list[st.active]; const ok = d && !problem(d.cards);
+    const a = await dlg({ title: '牌組代碼', msg: '目前使用「' + (ok ? d.name : '封王預設牌組') + '」。可以複製它的代碼保存起來，或輸入代碼直接帶入牌組。', ok: '複製代碼', alt: '輸入代碼' });
+    if (a === 'alt') importCode(); else if (a) showCode(ok ? d.cards : DEF_IDS(), ok ? d.name : '封王預設牌組');
+  });
+  $d('#dkCodeOut').onclick = () => { const pr = problem(work); if (pr) return toast('牌組還不合規，無法產生代碼：' + pr); showCode(work, ST.list[cur].name + (dirty ? '（未儲存的版本）' : '')); };
+  $d('#dkCodeIn').onclick = () => guard(async () => { const k = await importCode(); if (k === false) return; ST = load(); pickDeck(k); draw(); });
   $d('#bDeck').onclick = () => whenReady(open);
   $d('#dkBack').onclick = () => guard(() => { show('lobby'); lobbyDeck(); });
   $d('#dkSave').onclick = doSave;

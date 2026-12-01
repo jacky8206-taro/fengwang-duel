@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1201dk">
-<link rel="stylesheet" href="duelfx.css?v=1201dk">
-<link rel="stylesheet" href="theme.css?v=1201dk">
+<link rel="stylesheet" href="style.css?v=1201code5">
+<link rel="stylesheet" href="duelfx.css?v=1201code5">
+<link rel="stylesheet" href="theme.css?v=1201code5">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
@@ -27,7 +27,7 @@
   </div>
   <div class="panel" id="menuMain">
     <label class="fld"><span>暱稱</span><input id="nick" maxlength="8" placeholder="決鬥者"></label>
-    <div class="deckrow"><i class="ico ic-deck"></i><div class="dkinfo"><small>使用牌組</small><b id="deckName">封王預設牌組</b><em id="deckN">40 張</em></div><button class="btn blue" id="bDeck">編輯牌組</button></div>
+    <div class="deckrow"><i class="ico ic-deck"></i><div class="dkinfo"><small>使用牌組</small><b id="deckName">封王預設牌組</b><em id="deckN">40 張</em></div><button class="btn blue" id="bDeck">編輯牌組</button><button class="btn dark" id="bDeckCode">代碼</button></div>
     <button class="btn big" id="bAI">電腦練習</button>
     <button class="btn big" id="bHost">建立房間</button>
     <div class="joinrow"><input id="code" maxlength="4" placeholder="房號" autocomplete="off" autocapitalize="characters"><button class="btn" id="bJoin">加入房間</button></div>
@@ -65,7 +65,7 @@
       <div class="dkpm"><button class="btn red" id="dkMinus"><i class="ico ic-minus"></i>1</button><button class="btn teal" id="dkPlus"><i class="ico ic-plus"></i>1</button></div>
     </aside>
     <section class="dkpanel dkmain">
-      <div class="dkbar"><b>主牌組</b><span id="dkCount"></span><span id="dkMix" class="dkmix"></span><span class="sp"></span><button class="btn dark xs" id="dkReset">換回預設</button><button class="btn dark xs" id="dkClear">清空</button></div>
+      <div class="dkbar"><b>主牌組</b><span id="dkCount"></span><span id="dkMix" class="dkmix"></span><span class="sp"></span><button class="btn teal xs" id="dkCodeOut">複製代碼</button><button class="btn blue xs" id="dkCodeIn">輸入代碼</button><button class="btn dark xs" id="dkReset">換回預設</button><button class="btn dark xs" id="dkClear">清空</button></div>
       <div id="dkWarn" class="dkwarn" hidden></div>
       <div id="dkGrid" class="dkgrid"></div>
     </section>
@@ -77,7 +77,6 @@
       <p class="dktip">點卡片看效果，按「＋」或點兩下放進牌組；牌組裡的卡點兩下可拿出。同名卡最多 3 張，牌組 40–60 張。</p>
     </section>
   </div>
-  <div id="dkDlg" class="ov" hidden><div class="modalin dlgin"><div class="ribbon" id="dkDlgT"></div><p id="dkDlgM"></p><input id="dkDlgI" class="dlginput" maxlength="12"><div class="mbtns"><button class="btn" id="dkDlgOk">確定</button><button class="btn dark" id="dkDlgNo">取消</button></div></div></div>
 </section>
 
 <!-- 對戰 -->
@@ -145,18 +144,19 @@
 <h3>操作</h3><p>發光的卡片代表可以行動，點一下會在卡片上方出現行動選單。右側的圓形按鈕切換回合階段（進入戰鬥、結束回合）。選擇對象時直接點戰場上發光的卡片。點休假區、辭退區可查看內容。</p>
 </div><div class="mbtns"><button class="btn" id="helpClose">了解</button></div></div></div>
 <div id="result" class="ov" hidden><div class="resin"><div class="rays"></div><div class="resorn">◆ DUEL END ◆</div><h2 id="resT">勝利</h2><p id="resR"></p><div class="mbtns"><button class="btn" id="bAgain">再戰一次</button><button class="btn ghost" id="bBack">回到大廳</button></div></div></div>
+<div id="dkDlg" class="ov" hidden><div class="modalin dlgin"><div class="ribbon" id="dkDlgT"></div><p id="dkDlgM"></p><input id="dkDlgI" class="dlginput" maxlength="12"><div class="mbtns"><button class="btn" id="dkDlgOk">確定</button><button class="btn dark" id="dkDlgNo">取消</button></div></div></div>
 <div id="toast"></div>
 <div id="skipHint">點一下畫面略過</div>
 
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1201dk"></script>
-<script src="cards.js?v=1201dk"></script>
-<script src="ai.js?v=1201dk"></script>
-<script src="duelfx.js?v=1201dk"></script>
-<script src="audio.js?v=1201dk"></script>
-<script src="app.js?v=1201dk"></script>
-<script src="theme.js?v=1201dk"></script>
-<script src="deck.js?v=1201dk"></script>
-<script src="orbit.js?v=1201dk"></script>
+<script src="engine.js?v=1201code5"></script>
+<script src="cards.js?v=1201code5"></script>
+<script src="ai.js?v=1201code5"></script>
+<script src="duelfx.js?v=1201code5"></script>
+<script src="audio.js?v=1201code5"></script>
+<script src="app.js?v=1201code5"></script>
+<script src="theme.js?v=1201code5"></script>
+<script src="deck.js?v=1201code5"></script>
+<script src="orbit.js?v=1201code5"></script>
 </body>
 </html>

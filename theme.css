@@ -30,3 +30,10 @@ body.theme-xmas #status{border-color:rgba(200,230,255,.5)}
 .sndrow span{flex:none;font-size:13px;letter-spacing:.1em;color:#d8e8f0;margin:0 4px}
 .sndrow button{flex:1;min-height:38px;border-radius:9px;border:1px solid rgba(233,200,119,.35);background:rgba(10,30,60,.7);color:#8fa3b8;font:inherit;font-size:14px;font-weight:700;letter-spacing:.08em;cursor:pointer}
 .sndrow button.on{color:#ffe9a8;border-color:rgba(255,233,168,.8);box-shadow:inset 0 0 10px rgba(233,200,119,.25)}
+
+/* ===== 牌組代碼 ===== */
+.deckrow #bDeckCode{min-width:0;padding-left:6px;padding-right:6px}
+.dlginput.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;letter-spacing:.06em;text-align:center;min-height:46px}
+.dlgin .mbtns{flex-wrap:wrap}
+#dkDlgAlt[hidden]{display:none}
+.deckrow{flex-wrap:wrap;row-gap:8px}.deckrow .dkinfo{flex:1 1 calc(100% - 60px)}.deckrow .btn{flex:1 1 0;min-width:0}.deckrow #bDeckCode{flex:.7 1 0}
