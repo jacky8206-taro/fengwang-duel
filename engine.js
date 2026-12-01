@@ -46,8 +46,15 @@ T(37, '緊急停止', 'normal', 'sakuretsu');
 T(38, '一片接一片・真香', 'normal', 'dust');
 T(39, '吧檯機王', 'normal', 'ring');
 T(40, '發薪日', 'cont', 'call');
-D[41] = { img: 41, name: '牙寶衍生物', kind: 'm', attr: '地', lvl: 1, type: '獸族', atk: 0, def: 0, fx: 'token', token: true };
+/* 牙寶衍生物：黃、藍、紅、綠四色，規則完全相同 */
+for (let k = 41; k <= 44; k++) D[k] = { img: k, name: '牙寶衍生物', kind: 'm', attr: '地', lvl: 1, type: '獸族', atk: 0, def: 0, fx: 'token', token: true };
 
+const DEFAULT_DECK = Array.from({ length: 40 }, (_, i) => i + 1);
+function validDeck(dk) {
+  if (!Array.isArray(dk) || dk.length < 40 || dk.length > 60) return false;
+  const c = {}; for (const i of dk) { if (!Number.isInteger(i) || i < 1 || i > 40) return false; const n = D[i].name; c[n] = (c[n] || 0) + 1; if (c[n] > 3) return false; }
+  return true;
+}
 class GameOver extends Error { }
 const ZORD = [2, 1, 3, 0, 4];
 const nm = c => '「' + c.d.name + '」';
@@ -63,7 +70,8 @@ class Duel {
     this.nsUsed = false; this.noSum = [-1, -1]; this.sumFlag = [-1, -1];
     this.pendingSS = []; this.pendingFlips = []; this.inChain = false;
     for (let p = 0; p < 2; p++) {
-      for (let i = 1; i <= 40; i++) this.P[p].deck.push(this.mk(i, p));
+      const dk = opt.decks && validDeck(opt.decks[p]) ? opt.decks[p] : DEFAULT_DECK;
+      dk.forEach(i => this.P[p].deck.push(this.mk(i, p)));
       this.shuffle(this.P[p].deck);
     }
   }
@@ -698,7 +706,7 @@ const FX = {
       async cost() { G.noSum[p] = G.turn; },
       async resolve() {
         if (G.freeMCount(p) < 4) return;
-        for (let i = 0; i < 4; i++) { const c = G.mk(41, p); c.loc = 'none'; G.place(c, p, 'mz', G.freeM(p)); c.fu = true; c.pos = 'def'; c.sumTurn = G.turn; G.pendingSS.push(c); }
+        for (let i = 0; i < 4; i++) { const c = G.mk(41 + i, p); c.loc = 'none'; G.place(c, p, 'mz', G.freeM(p)); c.fu = true; c.pos = 'def'; c.sumTurn = G.turn; G.pendingSS.push(c); }
         G.log(G.who(p) + ' 特殊召喚了 4 體「牙寶衍生物」');
       }
     })
@@ -766,8 +774,9 @@ const IGN = {
     cond: (G, p) => G.P[p].hand.length > 0,
     act: async (G, p, c) => {
       const t = await G.pick(p, '選擇 1 張手牌捨棄作為代價', G.P[p].hand, 1, 1, true, { tag: 'cost' }); if (!t) return null;
-      const present = {}; G.allMon().forEach(m => { if (m.fu) present[m.d.type] = (present[m.d.type] || 0) + 1; });
-      const ty = await G.ask(p, { kind: 'choice', title: '宣言 1 個派系（場上該派系的表側同仁全部破壞）', card: c.img, tag: 'tivtype', cancel: true, opts: TYPES.map(x => ({ id: x, label: x + (present[x] ? '（場上 ' + present[x] + '）' : ''), n: present[x] || 0 })) });
+      const mine = {}, theirs = {}; G.allMon().forEach(m => { if (m.fu) { const o = m.ctl === p ? mine : theirs; o[m.d.type] = (o[m.d.type] || 0) + 1; } });
+      const sub = x => (mine[x] || theirs[x]) ? [mine[x] ? '我方場上 ' + mine[x] + ' 位' : '', theirs[x] ? '對方場上 ' + theirs[x] + ' 位' : ''].filter(Boolean).join('・') : '雙方場上都沒有';
+      const ty = await G.ask(p, { kind: 'choice', title: '宣言 1 個派系（雙方場上該派系的表側同仁全部破壞）', card: c.img, tag: 'tivtype', cancel: true, opts: TYPES.map(x => ({ id: x, label: x, sub: sub(x), n: (mine[x] || 0) + (theirs[x] || 0), mine: mine[x] || 0, theirs: theirs[x] || 0 })) });
       if (!ty) return null;
       return { async cost() { G.log(G.who(p) + ' 捨棄了 ' + nm(t[0]) + '，宣言「' + ty + '」'); G.sendGY(t[0]); }, async resolve() { G.allMon().filter(m => m.fu && m.d.type === ty).forEach(m => G.destroy(m)); } };
     }
@@ -790,6 +799,6 @@ const IGN = {
   }
 };
 
-const api = { Duel, D, TYPES, GameOver };
+const api = { Duel, D, TYPES, GameOver, validDeck, DEFAULT_DECK };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FW = api;
 })(typeof window !== 'undefined' ? window : globalThis);
