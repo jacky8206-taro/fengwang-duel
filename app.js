@@ -528,7 +528,7 @@ $('#bAgain').onclick = () => {
   again.me = true; send({ t: 'again' }); $('#bAgain').disabled = true; $('#bAgain').textContent = '等待對手…'; tryAgain();
 };
 const ASSETS = []; for (let i = 0; i <= 40; i++) ASSETS.push('c' + String(i).padStart(2, '0') + '.webp');
-['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'plate', 'hex', 'medal', 'btn', 'banner', 'panel'].forEach(n => ASSETS.push('ui_' + n + '.webp'));
+['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'plate', 'hex', 'medal', 'btn', 'banner', 'panel', 'panel_frame'].forEach(n => ASSETS.push('ui_' + n + '.webp'));
 const VFX = ['magic', 'trap', 'pillar', 'slash', 'burst', 'shield', 'heal', 'chain']; VFX.forEach(n => ASSETS.push('vfx_' + n + '.webp'));
 [1, 2, 3, 4].forEach(n => ASSETS.push('tok' + n + '.webp'));
 ['king', 'queen'].forEach(n => ASSETS.push('ch_' + n + '.webp'));

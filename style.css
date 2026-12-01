@@ -593,7 +593,7 @@ select option{background:#071a2c;color:#fbecc0}
 /* 面板外框疊在內容上方，標題列不會蓋過雕花框 */
 #inspect,.dkpanel{position:relative}
 #inspect{position:absolute;padding:19px 17px 15px}
-#inspect::after,.dkpanel::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;border:0 solid transparent;border-image:url(ui_panel.webp) 90 / 30px stretch}
+#inspect::after,.dkpanel::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;border:0 solid transparent;border-image:url(ui_panel_frame.webp) 90 / 30px stretch}
 .dkpanel::after{border-image-width:26px}
 #inspect .inhead,.dkhead{position:relative;z-index:1;margin:0 2px;border-radius:2px}
 .dkpanel{padding:18px 15px 14px}
