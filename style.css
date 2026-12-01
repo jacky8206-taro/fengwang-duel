@@ -554,7 +554,7 @@ select option{background:#071a2c;color:#fbecc0}
 .dko{position:absolute;left:3px;bottom:3px;font-style:normal;font-size:11px;font-weight:900;padding:0 5px;border-radius:7px;background:rgba(3,8,22,.85);color:#fff3c4;border:1px solid rgba(233,200,119,.6)}
 .dkadd{position:absolute;right:-4px;top:-4px;width:30px;height:30px;border:0;padding:0;font-size:0;cursor:pointer;background:url(ic_plus.webp) center/contain no-repeat;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
 .dkc.full .dkadd{display:none}
-.dklim{position:absolute;right:3px;top:3px;font-style:normal;font-size:10px;font-weight:900;padding:0 5px;border-radius:7px;background:rgba(120,70,0,.92);color:#fff3c4;border:1px solid #ffd76a;line-height:16px;pointer-events:none}
+.dklim{position:absolute;left:3px;top:3px;font-style:normal;font-size:10px;font-weight:900;padding:0 5px;border-radius:7px;background:rgba(120,70,0,.92);color:#fff3c4;border:1px solid #ffd76a;line-height:16px;pointer-events:none}
 .dklim.l0{background:rgba(150,10,20,.95);border-color:#ff8a8a;color:#fff}
 .dkc.ban .dki{filter:grayscale(1) brightness(.45)}
 .dkempty{grid-column:1/-1;text-align:center;color:#a9c4d8;font-size:14px;line-height:1.8;padding:30px 10px}
