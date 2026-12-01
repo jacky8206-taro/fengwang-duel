@@ -9,6 +9,7 @@ const BG = i => 'url(' + IMG(i) + ')';
 const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
 const SUB = { normal: '', quick: '速攻', equip: '裝備', cont: '永續' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+let PRE = { on: false, dropped: [false, false], dealt: [0, 0] };
 let V = null, PROMPT = null, PICK = null, SESSION = 0, MODE = '', Q = [], busy = false, FAST = false, SPD = 1, prevField = null, chainEls = {};
 let peer = null, conn = null, pending = {}, askId = 0, again = { me: false, them: false }, oppName = '對手', oppDeck = null, duel = null;
 try { const v = localStorage.getItem('fwduel-speed'); SPD = v === 'slow' ? 1.5 : v === 'fast' ? .45 : 1; } catch (e) { }
@@ -113,15 +114,17 @@ function render() {
       $('#' + (zt === 'mz' ? 'm' : 's') + s).innerHTML = h;
     }
     const pile = (k, lbl, arr) => { const top = arr.length ? 'background-image:' + BG(arr[arr.length - 1]) : ''; return '<div class="pile ' + k + (arr.length ? '' : ' empty') + '" data-pile="' + k + p + '" style="' + top + '"><i>' + lbl + '</i><b>' + arr.length + '</b></div>'; };
-    const deck = '<div class="pile deck' + (pl.deck ? '' : ' empty') + '"><i>牌組</i><b>' + pl.deck + '</b></div>';
+    const pre = PRE.on, dn = pre ? pl.deck + pl.hand.length - (PRE.dealt[s] || 0) : pl.deck;
+    const deck = '<div class="pile deck' + (dn ? '' : ' empty') + (pre && !PRE.dropped[s] ? ' dk-hide' : '') + '"><i>牌組</i><b>' + dn + '</b></div>';
     $('#p' + s).innerHTML = s === 0 ? pile('rm', '辭退', pl.rm) + pile('gy', '休假', pl.gy) + deck : deck + pile('gy', '休假', pl.gy) + pile('rm', '辭退', pl.rm);
-    if (s === 0) $('#h0').innerHTML = pl.hand.map(c => '<div class="card' + (idleOptsFor(c.u).length ? ' can' : '') + '" data-u="' + c.u + '" data-i="' + c.i + '" data-hand="1" style="background-image:' + BG(c.i) + '"></div>').join('');
-    else $('#h1').innerHTML = pl.hand.map(() => '<div class="card" style="background-image:url(c00.webp)"></div>').join('');
+    const hand = pre ? pl.hand.slice(0, PRE.dealt[s] || 0) : pl.hand;
+    if (s === 0) $('#h0').innerHTML = hand.map(c => '<div class="card' + (idleOptsFor(c.u).length ? ' can' : '') + '" data-u="' + c.u + '" data-i="' + c.i + '" data-hand="1" style="background-image:' + BG(c.i) + '"></div>').join('');
+    else $('#h1').innerHTML = hand.map(() => '<div class="card" style="background-image:url(c00.webp)"></div>').join('');
     if (s === 1) fitOppHand();
   }
   document.querySelector('.half.opp').classList.add('side-opp');
   // 新登場的卡片
-  if (prevField) { const T = TT(); document.querySelectorAll('#plane [data-u]').forEach(e => { if (!prevField.has(+e.dataset.u)) { e.classList.add('enter'); const c = findCard(+e.dataset.u); if (c && c.fu && e.closest('.zone.mz')) { const r = e.getBoundingClientRect(); vfx('pillar', r.left + r.width / 2, r.bottom, r.width * 1.8, r.height * 2.4, 'v-pillar v-up', 900 * T + 100); } } }); }
+  if (prevField) { const T = TT(); document.querySelectorAll('#plane [data-u]').forEach(e => { if (!prevField.has(+e.dataset.u)) { e.classList.add('enter'); if (!FAST && e.closest('.zone')) landFx(e, 'land'); const c = findCard(+e.dataset.u); if (c && c.fu && e.closest('.zone.mz')) { const r = e.getBoundingClientRect(); vfx('pillar', r.left + r.width / 2, r.bottom, r.width * 1.8, r.height * 2.4, 'v-pillar v-up', 900 * T + 100); } } }); }
   prevField = field;
   // 回合按鈕
   const pb = $('#phaseBtn'); pb.classList.toggle('opp', V.tp !== me);
@@ -211,6 +214,44 @@ function placeBubble() {
 function closeBubble() { $('#bubble').hidden = true; bubbleFor = null; document.querySelectorAll('.hand .card.sel').forEach(e => e.classList.remove('sel')); }
 
 /* ---------- 特效 ---------- */
+/* 卡片落到戰場：衝擊波、光環與塵土（畫在卡片所在的格子裡，跟著棋盤透視） */
+function landFx(card, kind) {
+  const z = card.closest('.zone') || card.closest('.pile'); if (!z) return;
+  const f = document.createElement('div'); f.className = 'landfx ' + kind; f.innerHTML = '<div class="lr"></div><div class="lr lr2"></div><div class="lf"></div>';
+  for (let k = 0; k < 10; k++) { const d = document.createElement('div'); d.className = 'ld'; d.style.setProperty('--a', (k * 36 + Math.random() * 20) + 'deg'); d.style.setProperty('--r', (0.9 + Math.random() * 0.7).toFixed(2)); f.appendChild(d); }
+  z.appendChild(f); setTimeout(() => f.remove(), 1100);
+}
+/* 起手 5 張：雙方輪流從牌組發到手上 */
+async function dealOpening(T) {
+  for (let k = 0; k < 5; k++) for (const s of [0, 1]) {
+    const dk = document.querySelector('#p' + s + ' .deck'); if (!dk) continue;
+    const a = rectOf(dk), tg = s === 0 ? { x: innerWidth / 2, y: innerHeight - 60 } : rectOf($('#h1'));
+    const f = node('fly', a.l, a.t); f.style.width = a.w + 'px'; f.style.height = a.h + 'px'; f.style.backgroundImage = 'url(c00.webp)';
+    const an = f.animate([{ transform: 'none' }, { transform: 'translate(' + (tg.x - a.x) + 'px,' + (tg.y - a.y) + 'px) scale(1.3) rotate(' + (s === 0 ? 8 : -8) + 'deg)', opacity: .25 }], { duration: 260 * T + 60, easing: 'ease-in' });
+    an.finished.then(() => { f.remove(); PRE.dealt[s]++; render(); }).catch(() => f.remove());
+    await sleep(90 * T + 20);
+  }
+  await sleep(320 * T);
+}
+/* 決鬥開始：牌組從空中落到牌組區 */
+async function deckDrop(side, T) {
+  const pile = document.querySelector('#p' + side + ' .deck'); if (!pile) return;
+  const a = rectOf(pile);
+  const f = node('deckfly' + (side ? ' opp' : ''), a.l, a.t); f.style.width = a.w + 'px'; f.style.height = a.h + 'px';
+  f.innerHTML = '<div></div><div></div><div></div><div></div><div></div><div></div>';
+  const up = side ? 1 : -1, dist = Math.min(innerHeight * .5, 420);
+  await f.animate([
+    { transform: 'translate(' + (side ? -60 : 60) + 'px,' + (up * -dist) + 'px) scale(2.6) rotate(' + (side ? 160 : -200) + 'deg)', opacity: 0, filter: 'brightness(2.5)' },
+    { opacity: 1, offset: .35 },
+    { transform: 'translate(0,-6px) scale(1.08) rotate(' + (side ? 180 : 0) + 'deg)', filter: 'brightness(1.6)', offset: .86 },
+    { transform: 'rotate(' + (side ? 180 : 0) + 'deg)', filter: 'none' }
+  ], { duration: 620 * T + 120, easing: 'cubic-bezier(.55,0,.75,.55)' }).finished.catch(() => { });
+  PRE.dropped[side] = true; render(); const np = document.querySelector('#p' + side + ' .deck'); if (np) landFx(np, 'deck');
+  const st = $('#stage'); if (st) { st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+  const ring = node('deckring', a.x, a.y); ring.style.setProperty('--w', a.w * 4 + 'px'); setTimeout(() => ring.remove(), 900);
+  setTimeout(() => f.remove(), 60);
+  await sleep(380 * T);
+}
 function rectOf(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, l: r.left, t: r.top }; }
 function elOf(u) { return u ? document.querySelector('#plane [data-u="' + u + '"]') : null; }
 function node(cls, x, y, html) { const n = document.createElement('div'); n.className = cls; if (x != null) { n.style.left = x + 'px'; n.style.top = y + 'px'; } if (html != null) n.innerHTML = html; $('#fx').appendChild(n); return n; }
@@ -240,7 +281,7 @@ async function play(e) {
   const me = V ? V.me : 0; const T = TT();
   switch (e.t) {
     case 'log': addLog(e.m); if (V && sayable(e.m)) await say(e.m, T); break;
-    case 'start': await banner('start', '決鬥開始', 'DUEL START', 1100 * T); break;
+    case 'start': if (PRE.on) { await deckDrop(1, T); PRE.dropped[1] = true; await deckDrop(0, T); PRE.dropped[0] = true; await sleep(200 * T); await dealOpening(T); PRE.on = false; render(); } await banner('start', '決鬥開始', 'DUEL START', 1100 * T); break;
     case 'turn': await banner(e.p === me ? '' : 'opp', e.p === me ? '你的回合' : '對手的回合', 'TURN ' + e.n, 950 * T); break;
     case 'show': {
       const opp = e.p !== me, dd = D[e.i] || {};
@@ -256,7 +297,9 @@ async function play(e) {
       if (opp) { let done; const tap = new Promise(r => { done = r; }); const h = () => done(); setTimeout(() => addEventListener('pointerdown', h, { once: true }), 500);
         await Promise.race([sleep(dur), tap]); removeEventListener('pointerdown', h);
         w.classList.add('out'); await sleep(220); } else await sleep(dur);
-      w.remove(); break;
+      w.remove();
+      if (e.k === 'act' && !FAST) { const fe = elOf(e.u); if (fe && fe.closest('.zone.sz')) { fe.classList.remove('lift'); void fe.offsetWidth; fe.style.setProperty('--lt', (1100 * T) + 'ms'); fe.classList.add('lift'); landFx(fe, 'act'); setTimeout(() => fe.classList.remove('lift'), 1150 * T); await sleep(650 * T); } }
+      break;
     }
     case 'draw': {
       if (FAST) break; const dk = document.querySelector((e.p === me ? '#p0' : '#p1') + ' .deck'); if (!dk) break;
@@ -320,7 +363,7 @@ async function pump() {
   while (Q.length) {
     const it = Q.shift(); if (it.s !== SESSION) continue;
     if (it.t === 'sync') {
-      if (!V) { V = it.m.view; render(); }
+      if (!V) { V = it.m.view; if (!FAST && it.m.ev.some(e => e.t === 'start')) PRE = { on: true, dropped: [false, false], dealt: [0, 0] }; render(); }
       for (const e of it.m.ev) { if (it.s !== SESSION) break; try { await play(e); } catch (err) { console.error(err); } }
       if (it.s !== SESSION) continue;
       V = it.m.view; render();
@@ -441,7 +484,7 @@ $('#helpClose').onclick = () => { $('#help').hidden = true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBubble(); $('#phaseMenu').hidden = true; $('#gearMenu').hidden = true; $('#zoom').hidden = true; $('#logDrawer').classList.remove('open'); } });
 
 /* ---------- 對局流程 ---------- */
-function resetGame() { SESSION++; Q = []; busy = false; V = null; PROMPT = null; PICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); closeBubble(); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = 'url(c00.webp)'; }
+function resetGame() { PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; PROMPT = null; PICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); closeBubble(); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = 'url(c00.webp)'; }
 function showResult() {
   const w = V.winner, me = V.me; const box = $('#result .resin'); box.classList.toggle('lose', w !== me && w >= 0);
   $('#resT').textContent = w < 0 ? '平手' : w === me ? '勝利' : '敗北'; $('#resR').textContent = V.reason; $('#bAgain').disabled = false; $('#bAgain').textContent = '再戰一次';
@@ -465,7 +508,7 @@ function startHost() {
   duel = new FW.Duel(io, { names: [nick(), oppName], decks: [FWDECK.active(), oppDeck] }); duel.run().catch(e => { console.error(e); toast('發生錯誤：' + e.message, 6000); });
 }
 /* ---------- 連線 ---------- */
-const PRE = 'fwduel-v1-';
+const PEERPRE = 'fwduel-v1-';
 const POPT = (() => { const m = /[?&]ps=([\w.]+):(\d+)/.exec(location.search); return m ? { host: m[1], port: +m[2], path: '/', secure: false, debug: 0 } : { debug: 0 }; })();
 function send(m) { try { if (conn && conn.open) conn.send(m); } catch (e) { console.error(e); } }
 function netReset() { try { if (conn) conn.close(); } catch (e) { } try { if (peer) peer.destroy(); } catch (e) { } conn = null; peer = null; }
@@ -498,7 +541,7 @@ function peerErr(e) {
 function host() {
   if (typeof Peer === 'undefined') return toast('連線元件載入失敗');
   MODE = 'hosting'; const code = code4(); $('#menuMain').hidden = true; $('#menuRoom').hidden = false; $('#roomCode').textContent = '····'; $('#roomMsg').textContent = '正在建立房間…';
-  peer = new Peer(PRE + code, POPT);
+  peer = new Peer(PEERPRE + code, POPT);
   peer.on('open', () => { $('#roomCode').textContent = code; $('#roomMsg').textContent = '把房號告訴朋友，等待對手加入…'; });
   peer.on('connection', c => { if (conn) { c.close(); return; } wire(c); });
   peer.on('error', peerErr);
@@ -508,7 +551,7 @@ function join() {
   const code = ($('#code').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 4) return toast('請輸入 4 碼房號');
   MODE = 'joining'; $('#menuMain').hidden = true; $('#menuRoom').hidden = false; $('#roomCode').textContent = code; $('#roomMsg').textContent = '正在加入房間…';
   peer = new Peer(POPT);
-  peer.on('open', () => { const c = peer.connect(PRE + code, { reliable: true }); wire(c); c.on('open', () => { $('#roomMsg').textContent = '連線成功，準備開始…'; send({ t: 'hello', name: nick(), deck: FWDECK.active() }); }); });
+  peer.on('open', () => { const c = peer.connect(PEERPRE + code, { reliable: true }); wire(c); c.on('open', () => { $('#roomMsg').textContent = '連線成功，準備開始…'; send({ t: 'hello', name: nick(), deck: FWDECK.active() }); }); });
   peer.on('error', peerErr);
   setTimeout(() => { if (MODE === 'joining') toLobby('加入逾時，請確認房號後再試'); }, 20000);
 }
