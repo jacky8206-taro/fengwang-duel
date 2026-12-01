@@ -122,13 +122,11 @@ const HANDFX = new Set(['ash', 'maxx', 'veiler', 'droll', 'crow']);
 
 /* 禁止・限制卡表：卡名 → 最多張數（0＝禁止）；沒列出的卡最多 3 張 */
 const LIMIT = {};
-[[0, [11]],
- [1, [1, 22, 25, 26, 20, 24, 30, 27, 33, 40, 7, 18, 45, 46, 48, 53, 54, 55, 56, 57, 60, 61, 70, 72, 75, 82, 86, 90, 94, 95, 98, 101]],
+[[1, [11, 1, 22, 25, 26, 20, 24, 30, 27, 33, 40, 7, 18, 45, 46, 48, 53, 54, 55, 56, 57, 60, 61, 70, 72, 75, 82, 86, 90, 94, 95, 98, 101]],
  [2, [29, 28, 50, 51, 52, 59, 62, 63, 68, 76, 80, 81, 91, 92, 93, 100, 104]]
 ].forEach(([n, ids]) => ids.forEach(i => { LIMIT[D[i].name] = n; }));
 const maxCopies = i => (D[i] && LIMIT[D[i].name] != null) ? LIMIT[D[i].name] : 3;
-/* 預設牌組：原本 40 張，禁止卡「西趴仔」換成第 3 張「緊急停止」 */
-const DEFAULT_DECK = Array.from({ length: 40 }, (_, i) => i + 1).map(i => i === 11 ? 36 : i);
+const DEFAULT_DECK = Array.from({ length: 40 }, (_, i) => i + 1);
 function deckProblem(dk) {
   if (!Array.isArray(dk) || dk.length < 40 || dk.length > 60) return 'size';
   const c = {}; for (const i of dk) { if (!isCardId(i)) return 'id'; const n = D[i].name; c[n] = (c[n] || 0) + 1; if (c[n] > maxCopies(i)) return n; }

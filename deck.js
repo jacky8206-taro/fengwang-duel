@@ -7,7 +7,6 @@ const KEY = 'fwduel-decks';
 const MIN = 40, MAX = 60;
 const lim = i => FW.maxCopies(i);          // 依禁止・限制卡表的上限（沒列出的卡 3 張）
 const LIMTAG = { 0: '禁止', 1: '限制 1', 2: '限制 2' };
-const OLD_DEF = Array.from({ length: 40 }, (_, i) => i + 1).join(',');
 const DEF_IDS = () => FW.DEFAULT_DECK.slice();
 const POOL = [];            // 每個卡名一張代表卡
 const REP = {};             // 卡名 → 代表卡 id
@@ -20,7 +19,7 @@ const KORD = { m: 0, s: 1, t: 2 };
 function load() {
   let st = null; try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
   if (!st || !Array.isArray(st.list) || !st.list.length) st = { active: 0, list: [{ name: '封王預設牌組', cards: DEF_IDS() }] };
-  st.list.forEach(d => { d.cards = (d.cards || []).filter(i => FW.isCardId(i)); if (d.cards.slice().sort((a, b) => a - b).join(',') === OLD_DEF) d.cards = DEF_IDS(); }); // 舊版預設牌組含禁止卡，自動換成新版預設
+  st.list.forEach(d => { d.cards = (d.cards || []).filter(i => FW.isCardId(i)); });
   if (!(st.active >= 0 && st.active < st.list.length)) st.active = 0;
   return st;
 }
@@ -211,7 +210,7 @@ function wire() {
     ST.list.splice(cur, 1); if (ST.active >= ST.list.length || ST.active === cur) ST.active = 0; else if (ST.active > cur) ST.active--;
     save(ST); pickDeck(ST.active); draw(); lobbyDeck();
   };
-  $d('#dkReset').onclick = () => { work = DEF_IDS(); dirty = true; sel = work[0]; draw(); toast('已換成預設的 40 張（「西趴仔」已換成第 3 張「緊急停止」），記得儲存'); };
+  $d('#dkReset').onclick = () => { work = DEF_IDS(); dirty = true; sel = work[0]; draw(); toast('已換成預設的 40 張，記得儲存'); };
   $d('#dkClear').onclick = async () => { if (!work.length) return; if (!await dlg({ title: '清空牌組', msg: '把目前牌組的卡片全部移除？（按儲存前都還能放棄）', ok: '清空', danger: true })) return; work = []; dirty = true; draw(); };
   $d('#dkPlus').onclick = () => add(sel);
   $d('#dkMinus').onclick = () => remove(sel);
