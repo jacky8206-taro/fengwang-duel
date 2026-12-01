@@ -139,6 +139,7 @@ class Duel {
   revivable(p) { return this.P[p].gy.filter(c => c.d.kind === 'm' && (c.d.fx !== 'bls' || c.proper)); }
   swordsOn(p) { return this.st(1 - p).some(c => c.fu && c.d.fx === 'swords'); } // p 的同仁不能攻擊
   zoneName(c, v) {
+    if (c.loc === 'deck') return c.ctl === v ? '我方牌組' : '對方牌組';
     const side = c.ctl === v ? '我方' : '對方';
     return side + (c.loc === 'mz' ? '工作區' : c.loc === 'sz' ? '魔陷區' : c.loc === 'gy' ? '休假區' : c.loc === 'hand' ? '手牌' : '');
   }

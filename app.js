@@ -317,7 +317,7 @@ function prompt(req) {
       const upd = () => { body.querySelectorAll('.th').forEach(t => t.classList.toggle('sel', sel.has(t.dataset.id))); ok.disabled = !(sel.size >= min && sel.size <= max); ok.textContent = req.kind === 'response' ? '連鎖發動' : (min === 0 && sel.size === 0 ? '不選' : multi && max > 1 ? '確定（' + sel.size + '/' + max + '）' : '確定'); };
       cards.forEach(o => {
         const t = document.createElement('div'); t.className = 'th'; t.dataset.id = String(o.id);
-        t.innerHTML = '<div class="card' + (o.i === 41 ? ' tok' : '') + '" style="background-image:' + BG(o.i || 0) + '"></div>' + (o.i ? '<div class="zm">＋</div>' : '') + '<span>' + (o.label || '') + (o.atk != null && o.loc === 'mz' ? '・攻 ' + o.atk : '') + '</span>';
+        t.innerHTML = '<div class="card' + (o.i === 41 ? ' tok' : '') + '" style="background-image:' + BG(o.i || 0) + '"></div>' + '<div class="thl"><span>' + (o.label || '') + (o.atk != null && o.loc === 'mz' ? '・攻 ' + o.atk : '') + '</span>' + (o.i ? '<button class="zm" type="button">放大</button>' : '') + '</div>';
         t.onclick = ev => { if (ev.target.classList.contains('zm')) { zoom(o.i); return; } const k = String(o.id); if (sel.has(k)) sel.delete(k); else { if (max === 1) sel.clear(); if (sel.size < max) sel.add(k); } upd(); if (o.i && !narrow()) inspect({ i: o.i }); };
         t.ondblclick = () => { if (max === 1) { sel.clear(); sel.add(String(o.id)); upd(); if (!ok.disabled) ok.click(); } };
         body.appendChild(t);

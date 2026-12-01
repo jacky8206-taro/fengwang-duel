@@ -230,12 +230,16 @@ input:focus{border-color:var(--gold2);box-shadow:0 0 12px rgba(233,200,119,.4)}
 .th .card.tok{aspect-ratio:1}
 .th.sel .card{box-shadow:0 0 0 3px var(--gold2),0 0 22px 6px rgba(233,200,119,.9);transform:translateY(-5px)}
 .th span{display:block;font-size:11px;color:#cdbdf0;margin-top:5px;letter-spacing:.04em;font-family:var(--text)}
-.th .zm{position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;background:rgba(10,4,24,.85);border:1px solid var(--gold);color:var(--gold2);font-size:13px;line-height:22px;z-index:3}
+.th .thl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 6px;margin-top:6px}
+.th .thl span{margin:0}
+.th .zm{cursor:zoom-in;flex:none;padding:2px 9px;border-radius:10px;background:rgba(10,4,24,.85);border:1px solid var(--gold);color:var(--gold2);font-size:11px;letter-spacing:.1em;font-family:var(--text);line-height:1.5}
+.th .zm:hover{background:#3a1d78}
 #mBtns,.mbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #mBtns .btn{min-width:110px}
 .bigcard{height:min(86vh,760px);aspect-ratio:560/812;border-radius:16px;background:center/cover no-repeat;box-shadow:0 0 0 1px var(--gold),0 0 60px rgba(170,110,255,.7),0 20px 60px #000;animation:min .2s ease-out}
 .bigcard.tok{aspect-ratio:1;height:min(60vh,420px)}
-#zoom{cursor:zoom-out}
+#zoom{cursor:zoom-out;z-index:60}
+#msheet{z-index:55}
 .helpin{width:min(620px,96vw)}
 .helpbody{overflow:auto;font-family:var(--text);font-size:13.5px;line-height:1.85;color:#e2d8f7}.helpbody h3{margin:12px 0 2px;color:var(--gold);font-size:14px;letter-spacing:.2em}.helpbody p{margin:0}
 /* 手機卡片詳情 */
