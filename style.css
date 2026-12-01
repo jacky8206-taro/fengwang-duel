@@ -754,3 +754,18 @@ body.port .showwrap .sfig{left:52%;height:95%}
 @keyframes standSpk2{0%{transform:translate(var(--x),0);opacity:0}15%{opacity:1}100%{transform:translate(var(--x),calc(var(--sh)*-.9));opacity:0}}
 @keyframes emerge2{0%{transform:translateY(40%) scale(.3,.05);opacity:0}18%{opacity:1}55%{transform:translateY(-4%) scale(1.05)}75%{transform:translateY(1%) scale(.98)}100%{transform:none;opacity:1}}
 .showwrap .sfig{display:none}
+/* 小螢幕（手機、直立平板）：卡片資訊固定為底部浮出面板。
+   前面的 .dkpanel{position:relative} 會蓋掉原本的 fixed，導致面板被擠進版面、和牌組格子重疊。 */
+@media (max-width:899px){
+  #deck .dkinfo2{position:fixed;left:8px;right:8px;top:auto;bottom:8px;z-index:40;max-height:min(80vh,720px);overflow:hidden}
+  #deck .dkinfo2 .dkib{flex:none;align-items:flex-start}
+  #deck .dkinfo2 .dkimg{width:min(34%,210px)}
+  #deck .dkinfo2 .instats{flex:1;min-width:0}
+  #deck .dkinfo2 .intext{flex:1 1 auto;min-height:3em;overflow:auto}
+  #deck .dkinfo2 .dkhave,#deck .dkinfo2 .dkpm{flex:none}
+  #deck.info::before{content:"";position:fixed;inset:0;z-index:39;background:rgba(0,4,14,.5);pointer-events:none}
+}
+@media (max-width:899px) and (max-height:500px){
+  #deck .dkinfo2{left:auto;width:min(440px,60vw);top:8px;max-height:none}
+  #deck .dkinfo2 .dkimg{width:28%}
+}
