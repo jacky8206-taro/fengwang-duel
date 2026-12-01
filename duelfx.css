@@ -253,3 +253,23 @@ body.narrow .chv .c-word b{font-size:64px}
   #stage.shake2,#stage.shake3,#game.jolt{animation:none}
   .zone.picked .card{animation:none}
 }
+
+/* ===== 對手展示秒數 ===== */
+.oprow{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(10,30,60,.85);border:1px solid rgba(233,200,119,.5);color:#fbecc0;font-weight:700;letter-spacing:.08em;white-space:nowrap}
+.oprow span{flex:1;font-size:14px}
+.oprow b{min-width:54px;text-align:center;font-size:15px;color:#ffe9a8;font-variant-numeric:tabular-nums}
+.opb{width:36px;height:36px;border-radius:50%;border:1px solid #e9c877;background:radial-gradient(circle at 50% 35%,#2a6bc4,#0a1c44 72%);color:#fff3c4;font-size:20px;font-weight:900;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.opb:active{filter:brightness(1.4)}
+.opb:disabled{opacity:.35;cursor:default}
+/* ===== 點擊略過提示 ===== */
+#skipHint{position:fixed;left:50%;top:12px;translate:-50% 0;z-index:45;pointer-events:none;padding:6px 16px;border-radius:999px;background:rgba(4,12,30,.82);border:1px solid rgba(233,200,119,.6);color:#ffe9a8;font-size:13px;letter-spacing:.12em;opacity:0;transition:opacity .25s}
+#skipHint.on{opacity:1;animation:shPulse 1.4s ease-in-out infinite}
+@keyframes shPulse{50%{border-color:#fff3c4;box-shadow:0 0 12px rgba(233,200,119,.6)}}
+body.port #skipHint{top:auto;bottom:calc(var(--hh)*.66 + 98px)}
+/* ===== 在遊戲廳框架裡：避開左上角「回遊戲廳」按鈕 ===== */
+body.embedded #gear{left:112px}
+body.embedded #gearMenu{left:112px}
+body.embedded.narrow #gear{left:104px}
+body.embedded.port #rbtns{left:104px;top:56px}
+body.embedded.narrow #gearMenu{left:104px}
+body.embedded.port #gearMenu{top:104px}

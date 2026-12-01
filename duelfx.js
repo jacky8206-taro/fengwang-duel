@@ -18,7 +18,11 @@ function clampPt(p, mx, my) { return { x: Math.max(mx, Math.min(innerWidth - mx,
 function at(n, x, y) { n.style.left = x + 'px'; n.style.top = y + 'px'; return n; }
 function size(n, w, h) { n.style.width = w + 'px'; n.style.height = (h == null ? w : h) + 'px'; return n; }
 function rect(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, l: r.left, t: r.top, b: r.bottom }; }
-function anim(n, kf, o) { try { return n.animate(kf, o).finished.catch(() => { }); } catch (e) { return Promise.resolve(); } }
+function anim(n, kf, o) { try { const a = n.animate(kf, o); if (H.track) H.track(a); return a.finished.catch(() => { }); } catch (e) { return Promise.resolve(); } }
+/* 會被「點擊略過」提前結束的等待 */
+const wait = ms => H.wait ? H.wait(ms) : sleep(ms);
+/* 延遲出現的小特效：若玩家已點擊略過就不再出現 */
+const soon = (fn, ms) => setTimeout(() => { if (!(H.skipping && H.skipping())) fn(); }, ms);
 function later(n, ms) { setTimeout(() => n.remove(), ms); return n; }
 const rnd = (a, b) => a + Math.random() * (b - a);
 FX.rect = rect;
@@ -68,7 +72,7 @@ FX.enhanceShow = function (w, e, src) {
     const s = rect(src); w.style.setProperty('--dx', (s.x - r.x).toFixed(0) + 'px'); w.style.setProperty('--dy', (s.y - r.y).toFixed(0) + 'px'); w.style.setProperty('--s0', Math.max(.12, Math.min(.9, s.w / r.w)).toFixed(3));
   } else { w.style.setProperty('--dx', '0px'); w.style.setProperty('--dy', (innerHeight * .4).toFixed(0) + 'px'); w.style.setProperty('--s0', '.3'); }
   // 卡片落定瞬間的火花與衝擊環
-  const T = H.T(); setTimeout(() => { if (!w.isConnected) return; const q = rect(w); sparks(q.x, q.y, 18, e.p === H.me() ? 'gold' : 'pink', q.w * .9); ring(q.x, q.y, q.w * 1.9, e.p === H.me() ? 'gold' : 'pink', 600); }, 200 * T);
+  const T = H.T(); soon(() => { if (!w.isConnected) return; const q = rect(w); sparks(q.x, q.y, 18, e.p === H.me() ? 'gold' : 'pink', q.w * .9); ring(q.x, q.y, q.w * 1.9, e.p === H.me() ? 'gold' : 'pink', 600); }, 200 * T);
 };
 
 /* ---------- 召喚門（特殊出勤、上級出勤） ---------- */
@@ -81,13 +85,13 @@ FX.gate = async function (opp) {
   const dim = mk('gdim'); dim.style.setProperty('--gx', c.x + 'px'); dim.style.setProperty('--gy', c.y + 'px'); dim.style.setProperty('--gt', (1050 * T) + 'ms'); later(dim, 1050 * T + 100);
   const g = size(at(mk('gate' + (opp ? ' opp' : ''), null, h), c.x, c.y), S);
   g.style.setProperty('--gt', (1050 * T) + 'ms');
-  setTimeout(() => { flash('white', 220); shake(1); }, 560 * T);
-  await sleep(760 * T); later(g, 500 * T + 100);
+  soon(() => { flash('white', 220); shake(1); }, 560 * T);
+  await wait(760 * T); later(g, 500 * T + 100);
 };
 
 /* ---------- 素材展示與漩渦 ---------- */
 FX.materials = async function (e, els) {
-  const T = H.T(); if (!H.big()) { els.forEach(x => x && sparks(rect(x).x, rect(x).y, 10, 'pink', 60)); await sleep(150 * T); return; }
+  const T = H.T(); if (!H.big()) { els.forEach(x => x && sparks(rect(x).x, rect(x).y, 10, 'pink', 60)); await wait(150 * T); return; }
   const n = e.us.length, c = { x: innerWidth / 2, y: innerHeight * .46 };
   const W = Math.min(innerWidth * (n > 1 ? .3 : .38), lite() ? 150 : 200), gap = W * .18;
   const box = mk('mats' + (e.k === 'banish' ? ' v-ban' : ''));
@@ -101,7 +105,7 @@ FX.materials = async function (e, els) {
     if (els[k]) { const s = rect(els[k]); cd.style.setProperty('--fx', (s.x - tx) + 'px'); cd.style.setProperty('--fy', (s.y - c.y) + 'px'); cd.style.setProperty('--fs', (s.w / W).toFixed(3)); els[k].style.visibility = 'hidden'; }
     else { cd.style.setProperty('--fx', '0px'); cd.style.setProperty('--fy', (innerHeight * .35) + 'px'); cd.style.setProperty('--fs', '.3'); }
   }
-  await sleep(700 * T);
+  await wait(700 * T);
   box.classList.add('suck'); const vt = box.querySelector('.m-vortex'); size(at(vt, c.x, c.y), Math.min(innerWidth, innerHeight) * .9);
   await Promise.all(cards.map(({ cd, tx }, k) => anim(cd, [
     { transform: 'translate(-50%,-50%)', opacity: 1, filter: 'brightness(1)' },
@@ -109,7 +113,7 @@ FX.materials = async function (e, els) {
     { transform: 'translate(calc(-50% + ' + (c.x - tx) + 'px),-50%) rotate(' + (k % 2 ? 540 : -540) + 'deg) scale(.05)', opacity: 0, filter: 'brightness(3)' }
   ], { duration: 650 * T + 100, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' })));
   flash('white', 240); sparks(c.x, c.y, 26, 'gold', 220); ring(c.x, c.y, 360, 'gold', 700);
-  await sleep(180 * T); later(box, 420);
+  await wait(180 * T); later(box, 420);
   els.forEach(x => { if (x) x.style.visibility = ''; });
 };
 
@@ -164,18 +168,18 @@ FX.chainLink = async function (n, list) {
     else anim(cd, [{ transform: 'translate(calc(-50% + ' + innerWidth * .5 + 'px),-50%) rotateY(-70deg) scale(1.5)', opacity: 0 }, { transform: 'translate(-50%,-50%) rotateY(-14deg) rotateZ(-4deg) scale(1.08)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-50%) rotateY(-12deg) rotateZ(-4deg)' }], { duration: 420 * T + 80, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
   }
   // 鎖鏈：前一張接到新的一張，逐節甩出
-  await sleep(300 * T + 60);
+  await wait(300 * T + 60);
   for (let k = L.first; k < n; k++) {
     if (!els[k] || !els[k + 1]) continue;
     const [a, b] = chainEnds(L, k);
     const w = chainBetween(box, a, b, k === n - 1 ? 'new' : '', k === n - 1 ? 26 * T : 0); w.style.zIndex = 20;
   }
-  setTimeout(() => { const e = chainEnds(L, n - 1)[1]; sparks(e.x, e.y, 16, 'cyan', 90); ring(e.x, e.y, 120, 'cyan', 450); shake(1); }, 260 * T);
+  soon(() => { const e = chainEnds(L, n - 1)[1]; sparks(e.x, e.y, 16, 'cyan', 90); ring(e.x, e.y, 120, 'cyan', 450); shake(1); }, 260 * T);
   // 大數字
   const P = L.pos[n]; const num = at(mk('ch-big' + (list[n].p === H.me() ? '' : ' o'), box, String(n)), P.x - P.w * .42, P.y + P.w * .6);
   num.style.fontSize = Math.max(64, P.w * .78) + 'px';
-  await sleep(950 * T);
-  box.classList.add('out'); await sleep(220); box.remove(); if (CHV === box) CHV = null;
+  await wait(950 * T);
+  box.classList.add('out'); await wait(220); box.remove(); if (CHV === box) CHV = null;
   return true;
 };
 FX.chainResolve = async function (n, list, total) {
@@ -186,11 +190,11 @@ FX.chainResolve = async function (n, list, total) {
   for (let k = L.first; k <= n; k++) { const it = list[k]; if (!it) continue; els[k] = chainCard(box, H.BG(it.i), it.p, L.pos[k]); els[k].insertAdjacentHTML('beforeend', '<i class="ch-n">' + k + '</i>'); }
   for (let k = L.first; k < n; k++) { if (!els[k] || !els[k + 1]) continue; const [a, b] = chainEnds(L, k); links[k] = chainBetween(box, a, b, '', 0); links[k].style.zIndex = 20; }
   const top = els[n]; top.classList.add('resolving');
-  await sleep(380 * T);
+  await wait(380 * T);
   if (links[n - 1]) { const e = chainEnds(L, n - 1)[1]; breakChain(links[n - 1]); sparks(e.x, e.y, 16, 'cyan', 110); flash('soft', 160); }
   const P = L.pos[n]; ring(P.x, P.y, P.w * 2.2, 'cyan', 500);
   await anim(top, [{ transform: 'translate(-50%,-50%)', opacity: 1, filter: 'brightness(2)' }, { transform: 'translate(-50%,-50%) scale(1.25)', opacity: 0, filter: 'brightness(3) blur(4px)' }], { duration: 300 * T + 60, easing: 'ease-in', fill: 'forwards' });
-  box.classList.add('out'); await sleep(160); box.remove(); if (CHV === box) CHV = null;
+  box.classList.add('out'); await wait(160); box.remove(); if (CHV === box) CHV = null;
 };
 FX.clearChain = () => { if (CHV) { CHV.remove(); CHV = null; } };
 /* 側邊的小連鎖堆疊：鎖鏈斷開 */
@@ -206,8 +210,8 @@ FX.phase = async function (ph, mine) {
   const T = H.T(), big = ph === 'battle'; if (!PHN[ph]) return; if (!big && (!H.big() || T < .5)) return;
   const b = mk('phb' + (big ? ' big' : '') + (mine ? '' : ' o'), null, '<div class="ph-band"><i class="ph-lines"></i><b>' + PHN[ph][0] + '</b><small>' + PHN[ph][1] + '</small></div>');
   const ms = (big ? 1250 : 720) * T + 120; b.style.setProperty('--pd', ms + 'ms');
-  if (big) setTimeout(() => shake(1), 260 * T);
-  await sleep(ms * (big ? .9 : .75)); later(b, ms * .3 + 60);
+  if (big) soon(() => shake(1), 260 * T);
+  await wait(ms * (big ? .9 : .75)); later(b, ms * .3 + 60);
 };
 
 /* ---------- 攻擊宣言 ---------- */
@@ -223,7 +227,7 @@ FX.declare = async function (aEl, target, atkVal, mine) {
   const lk = size(at(mk('lockon' + (mine ? '' : ' o'), null, '<i></i><i></i>'), rb.x, rb.y), Math.max(70, Math.min(170, rb.w * 1.4))); lk.style.setProperty('--ad', (900 * T + 100) + 'ms');
   // 攻擊力數字
   if (atkVal != null) { const nn = at(mk('atkn' + (mine ? '' : ' o'), null, String(atkVal)), ra.x, ra.t - ra.h * .2); nn.style.setProperty('--ad', (1000 * T + 100) + 'ms'); later(nn, 1000 * T + 120); }
-  setTimeout(() => sparks(ra.x, ra.y - ra.h * .2, 12, mine ? 'gold' : 'pink', ra.w), 260 * T);
+  soon(() => sparks(ra.x, ra.y - ra.h * .2, 12, mine ? 'gold' : 'pink', ra.w), 260 * T);
   await up; f.remove(); aEl.style.visibility = ''; aim.remove(); lk.remove();
 };
 
@@ -237,7 +241,7 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
   const back = 'translate(' + (-dx * .08) + 'px,' + (-dy * .08) + 'px) scale(1.15)';
   await anim(f, [{ transform: 'none' }, { transform: back }], { duration: 160 * T + 40, easing: 'ease-out', fill: 'forwards' });
   const comet = at(mk('comet' + (info.mine ? '' : ' o')), ra.x, ra.y); comet.style.width = Math.hypot(dx, dy) + 'px'; comet.style.transform = 'translateY(-50%) rotate(' + ang + 'rad)'; later(comet, 520);
-  if (!lite()) for (let k = 1; k <= 3; k++) setTimeout(() => { const g = at(size(mk('fx-ghost'), ra.w, ra.h), ra.l + dx * k * .22, ra.t + dy * k * .22); g.style.backgroundImage = aEl.style.backgroundImage; later(g, 380); }, k * 34 * T);
+  if (!lite()) for (let k = 1; k <= 3; k++) soon(() => { const g = at(size(mk('fx-ghost'), ra.w, ra.h), ra.l + dx * k * .22, ra.t + dy * k * .22); g.style.backgroundImage = aEl.style.backgroundImage; later(g, 380); }, k * 34 * T);
   await anim(f, [{ transform: back }, { transform: 'translate(' + dx * .86 + 'px,' + dy * .86 + 'px) scale(1.3)' }], { duration: 170 * T + 40, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' });
   // 命中
   LAST_HIT = { x: rb.x, y: rb.y, t: performance.now() };
@@ -251,8 +255,8 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
   flash('white', 120); shake(info.direct ? 3 : 2);
   if (tgtEl && !blocked) { tgtEl.classList.remove('struck'); void tgtEl.offsetWidth; tgtEl.classList.add('struck'); setTimeout(() => tgtEl.classList.remove('struck'), 500); }
   if (blocked || broke) H.vfx('shield', rb.x, rb.y, S * 2.2, S * 2.2, 'v-shield', 900 * T + 100);
-  if (broke) setTimeout(() => shieldShatter(rb.x, rb.y, S * 1.1), 160 * T);
-  await sleep(90); // 命中停頓
+  if (broke) soon(() => shieldShatter(rb.x, rb.y, S * 1.1), 160 * T);
+  await wait(90); // 命中停頓
   // 收回（被擋下時彈回）
   await anim(f, [{ transform: 'translate(' + dx * .86 + 'px,' + dy * .86 + 'px) scale(1.3)' }, { transform: blocked ? 'translate(' + (-dx * .12) + 'px,' + (-dy * .12) + 'px) rotate(' + (rnd(-1, 1) > 0 ? 12 : -12) + 'deg)' : 'translate(' + dx * .4 + 'px,' + dy * .4 + 'px) scale(1.1)', offset: .45 }, { transform: 'none' }], { duration: (blocked ? 520 : 380) * T + 60, easing: 'cubic-bezier(.2,.8,.3,1)' });
   f.remove(); aEl.style.visibility = '';
@@ -315,7 +319,7 @@ FX.finalBlow = async function (pt, side) {
     const txt = '<span>' + 'FINAL BLOW ! '.repeat(12) + '</span>';
     later(mk('fbm l', null, txt), 2300 * T + 300); later(mk('fbm r', null, txt), 2300 * T + 300);
     flash('gold', 420);
-    await sleep(420 * T);
+    await wait(420 * T);
   }
   const p = clampPt(pt || { x: innerWidth / 2, y: innerHeight * .3 }, innerWidth * .2, innerHeight * .2);
   flash('white', 300); shake(3);
@@ -344,13 +348,13 @@ FX.damage = async function (side, n, lpEl, plateEl, heal) {
   await H.countLP(lpEl, cur, to, (lethal ? 1300 : 700) * T);
   setTimeout(() => lpEl.classList.remove('drain', 'gain'), 500);
   if (lethal) { plateEl.classList.add('ko'); }
-  await sleep(220 * T);
+  await wait(220 * T);
 };
 
 /* ---------- 無效封印 ---------- */
 FX.stamp = async function (txt) {
   const T = H.T(); const s = at(mk('seal', null, '<i></i><b>' + txt + '</b>'), innerWidth / 2, innerHeight * .44); later(s, 1100 * T + 200);
-  setTimeout(() => shake(1), 160 * T); await sleep(650 * T);
+  soon(() => shake(1), 160 * T); await wait(650 * T);
 };
 
 window.FWFX = FX;

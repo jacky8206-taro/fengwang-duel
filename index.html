@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1201fx2">
-<link rel="stylesheet" href="duelfx.css?v=1201fx2">
+<link rel="stylesheet" href="style.css?v=1201fx3">
+<link rel="stylesheet" href="duelfx.css?v=1201fx3">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
@@ -105,6 +105,7 @@
     <button class="btn ghost" id="bHelp2">規則說明</button>
     <button class="btn ghost" id="bSpeed">動畫：一般</button>
     <button class="btn ghost" id="bBigFx">大型演出：開</button>
+    <div class="oprow"><span>對手展示</span><button class="opb" id="bOppM" aria-label="減少秒數">−</button><b id="oppSec">3.5 秒</b><button class="opb" id="bOppP" aria-label="增加秒數">＋</button></div>
     <button class="btn ghost" id="bQuit">離開對戰</button>
   </div>
   <div id="rbtns"><button class="rbtn" id="bInfo" aria-label="卡片資訊">ⓘ</button><button class="rbtn" id="bLog" aria-label="對戰紀錄">≡</button></div>
@@ -141,14 +142,15 @@
 </div><div class="mbtns"><button class="btn" id="helpClose">了解</button></div></div></div>
 <div id="result" class="ov" hidden><div class="resin"><div class="rays"></div><div class="resorn">◆ DUEL END ◆</div><h2 id="resT">勝利</h2><p id="resR"></p><div class="mbtns"><button class="btn" id="bAgain">再戰一次</button><button class="btn ghost" id="bBack">回到大廳</button></div></div></div>
 <div id="toast"></div>
+<div id="skipHint">點一下畫面略過</div>
 
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1201fx2"></script>
-<script src="cards.js?v=1201fx2"></script>
-<script src="ai.js?v=1201fx2"></script>
-<script src="duelfx.js?v=1201fx2"></script>
-<script src="app.js?v=1201fx2"></script>
-<script src="deck.js?v=1201fx2"></script>
-<script src="orbit.js?v=1201fx2"></script>
+<script src="engine.js?v=1201fx3"></script>
+<script src="cards.js?v=1201fx3"></script>
+<script src="ai.js?v=1201fx3"></script>
+<script src="duelfx.js?v=1201fx3"></script>
+<script src="app.js?v=1201fx3"></script>
+<script src="deck.js?v=1201fx3"></script>
+<script src="orbit.js?v=1201fx3"></script>
 </body>
 </html>

@@ -19,6 +19,28 @@ let BIGFX = true; try { BIGFX = localStorage.getItem('fwduel-bigfx') !== 'off'; 
 const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const BIGON = () => !FAST && BIGFX && !RMQ.matches;
 let CHAIN_LIST = {}, CHAIN_TOP = 0, PREV_ATK = null, PREV_PILE = null, PREV_PHASE = '';
+/* 對手操作展示秒數（玩家可在選單調整） */
+let OPPSEC = 3.5; try { const v = parseFloat(localStorage.getItem('fwduel-oppsec')); if (v >= .5 && v <= 10) OPPSEC = v; } catch (e) { }
+/* ---------- 點擊略過：演出播放中點一下畫面，立刻結束目前這段演出 ---------- */
+let SKIP = false, PLAYING = false, hintT = 0; const WAITS = new Set(), ANIMS = new Set();
+function wait(ms) { if (SKIP) return Promise.resolve(); return new Promise(r => { let t = 0; const done = () => { clearTimeout(t); WAITS.delete(done); r(); }; t = setTimeout(done, ms); WAITS.add(done); }); }
+function track(a) { if (!a) return a; if (SKIP) { try { a.finish(); } catch (e) { } return a; } ANIMS.add(a); const rm = () => ANIMS.delete(a); a.finished.then(rm, rm); return a; }
+function skipNow() {
+  if (SKIP || !PLAYING) return; SKIP = true;
+  ANIMS.forEach(a => { try { a.finish(); } catch (e) { } }); ANIMS.clear();
+  [...WAITS].forEach(f => f());
+  try { FWFX.clearChain(); } catch (e) { }
+  const fx = document.getElementById('fx'); if (fx) fx.innerHTML = '';
+  const b = document.getElementById('banner'); if (b) { b.className = ''; b.innerHTML = ''; }
+  skipHint(false);
+}
+function skipHint(on) { const h = document.getElementById('skipHint'); if (h) h.classList.toggle('on', !!on); }
+document.addEventListener('pointerdown', e => {
+  const t = document.getElementById('toast'); if (t && t.classList.contains('on') && !e.target.closest('#gearMenu')) t.classList.remove('on');
+  if (e.target.closest('#gear,#gearMenu,#rbtns,#logDrawer,#phaseBtn,#phaseMenu,#bubble,#modal,#msheet,#pickBar,#list,#help,#result')) return;
+  const os = document.getElementById('oppSay'); if (os && !os.hidden && !PLAYING) { os.hidden = true; clearTimeout(sayT); }
+  if (PLAYING && !PROMPT) { if (os) { os.hidden = true; clearTimeout(sayT); } skipNow(); }
+}, true);
 
 /* ---------- 基本 ---------- */
 function toast(t, ms) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms || 2600); }
@@ -265,11 +287,11 @@ async function dealOpening(T) {
     const dk = document.querySelector('#p' + s + ' .deck'); if (!dk) continue;
     const a = rectOf(dk), tg = s === 0 ? { x: innerWidth / 2, y: innerHeight - 60 } : rectOf($('#h1'));
     const f = node('fly', a.l, a.t); f.style.width = a.w + 'px'; f.style.height = a.h + 'px'; f.style.backgroundImage = 'url(c00.webp)';
-    const an = f.animate([{ transform: 'none' }, { transform: 'translate(' + (tg.x - a.x) + 'px,' + (tg.y - a.y) + 'px) scale(1.3) rotate(' + (s === 0 ? 8 : -8) + 'deg)', opacity: .25 }], { duration: 260 * T + 60, easing: 'ease-in' });
+    const an = track(f.animate([{ transform: 'none' }, { transform: 'translate(' + (tg.x - a.x) + 'px,' + (tg.y - a.y) + 'px) scale(1.3) rotate(' + (s === 0 ? 8 : -8) + 'deg)', opacity: .25 }], { duration: 260 * T + 60, easing: 'ease-in' }));
     an.finished.then(() => { f.remove(); PRE.dealt[s]++; render(); }).catch(() => f.remove());
-    await sleep(90 * T + 20);
+    await wait(90 * T + 20);
   }
-  await sleep(320 * T);
+  await wait(320 * T);
 }
 /* 決鬥開始：牌組從空中落到牌組區 */
 async function deckDrop(side, T) {
@@ -278,17 +300,17 @@ async function deckDrop(side, T) {
   const f = node('deckfly' + (side ? ' opp' : ''), a.l, a.t); f.style.width = a.w + 'px'; f.style.height = a.h + 'px';
   f.innerHTML = '<div></div><div></div><div></div><div></div><div></div><div></div>';
   const up = side ? 1 : -1, dist = Math.min(innerHeight * .5, 420);
-  await f.animate([
+  await track(f.animate([
     { transform: 'translate(' + (side ? -60 : 60) + 'px,' + (up * -dist) + 'px) scale(2.6) rotate(' + (side ? 160 : -200) + 'deg)', opacity: 0, filter: 'brightness(2.5)' },
     { opacity: 1, offset: .35 },
     { transform: 'translate(0,-6px) scale(1.08) rotate(' + (side ? 180 : 0) + 'deg)', filter: 'brightness(1.6)', offset: .86 },
     { transform: 'rotate(' + (side ? 180 : 0) + 'deg)', filter: 'none' }
-  ], { duration: 620 * T + 120, easing: 'cubic-bezier(.55,0,.75,.55)' }).finished.catch(() => { });
+  ], { duration: 620 * T + 120, easing: 'cubic-bezier(.55,0,.75,.55)' })).finished.catch(() => { });
   PRE.dropped[side] = true; render(); const np = document.querySelector('#p' + side + ' .deck'); if (np) landFx(np, 'deck');
   const st = $('#stage'); if (st) { st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
   const ring = node('deckring', a.x, a.y); ring.style.setProperty('--w', a.w * 4 + 'px'); setTimeout(() => ring.remove(), 900);
   setTimeout(() => f.remove(), 60);
-  await sleep(380 * T);
+  await wait(380 * T);
 }
 function rectOf(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, l: r.left, t: r.top }; }
 function elOf(u) { return u ? document.querySelector('#plane [data-u="' + u + '"]') : null; }
@@ -312,7 +334,7 @@ function shatter(el) {
   el.style.visibility = 'hidden';
 }
 function countLP(el, from, to, ms) {
-  return new Promise(res => { const t0 = performance.now(); const f = t => { const k = Math.min(1, (t - t0) / ms); el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+  return new Promise(res => { const t0 = performance.now(); const f = t => { const k = SKIP ? 1 : Math.min(1, (t - t0) / ms); el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
 }
 /* 卡片放大時從哪裡飛出：場上、手牌，或對手手牌 */
 function showSource(e) {
@@ -322,19 +344,19 @@ function showSource(e) {
   if (!el && e.p === me) el = $('#h0');
   return el;
 }
-FWFX.init({ T: TT, big: BIGON, BG, me: () => V ? V.me : 0, center: sideCenter, vfx, countLP });
-function banner(cls, big, small, ms) { const b = $('#banner'); b.className = cls; b.innerHTML = '<span><b>' + big + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</span>'; void b.offsetWidth; b.classList.add('on'); return sleep(ms); }
+FWFX.init({ T: TT, big: BIGON, BG, me: () => V ? V.me : 0, center: sideCenter, vfx, countLP, wait, track, skipping: () => SKIP });
+function banner(cls, big, small, ms) { const b = $('#banner'); b.className = cls; b.innerHTML = '<span><b>' + big + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</span>'; void b.offsetWidth; b.classList.add('on'); return wait(ms); }
 async function play(e) {
   const me = V ? V.me : 0; const T = TT();
   switch (e.t) {
     case 'log': addLog(e.m); if (/無效/.test(e.m) && !FAST) await FWFX.stamp('無效'); if (V && sayable(e.m)) await say(e.m, T); break;
-    case 'start': if (PRE.on) { await deckDrop(1, T); PRE.dropped[1] = true; await deckDrop(0, T); PRE.dropped[0] = true; await sleep(200 * T); await dealOpening(T); PRE.on = false; render(); } await banner('start', '決鬥開始', 'DUEL START', 1100 * T); break;
+    case 'start': if (PRE.on) { await deckDrop(1, T); PRE.dropped[1] = true; await deckDrop(0, T); PRE.dropped[0] = true; await wait(200 * T); await dealOpening(T); PRE.on = false; render(); } await banner('start', '決鬥開始', 'DUEL START', 1100 * T); break;
     case 'turn': await banner(e.p === me ? '' : 'opp', e.p === me ? '你的回合' : '對手的回合', 'TURN ' + e.n, 950 * T); break;
     case 'show': {
       const opp = e.p !== me, dd = D[e.i] || {};
       if (e.k === 'sum' && e.big && !FAST) await FWFX.gate(opp);
       // the opponent's card stays up longer, with its effect text, so it can be read; tap anywhere to continue early
-      const dur = opp ? (FAST ? 900 : 3400 * SPD) : 820 * T;
+      const dur = opp ? (FAST ? 900 : OPPSEC * 1000) : 820 * T;
       const cap = opp && !FAST && dd.name ? '<div class="st"><b>' + dd.name + '</b>' + (TXT[e.i] ? '<span>' + TXT[e.i].replace(/\n/g, '<br>') + '</span>' : '') + '<i>點一下畫面繼續</i></div>' : '';
       const w = node('showwrap' + (opp ? ' opp long' : '') + (IS_TOK(e.i) ? ' tok' : ''), null, null, '<div class="sr"></div><div class="sc"></div><div class="sl">' + (e.k === 'sum' ? '出勤' : e.k === 'flip' ? '反轉' : '發動') + '</div>' + cap);
       w.style.setProperty('--sd', dur + 'ms');
@@ -345,17 +367,17 @@ async function play(e) {
         if (e.k === 'act') vfx(d.kind === 't' ? 'trap' : 'magic', cx, cy, r.width * 3.3, r.width * 3.3, 'v-spin', 1300 * T + 200, null, w);
         else vfx('pillar', cx, r.bottom + r.height * .1, r.width * 1.5, r.height * 2.1, 'v-pillar', 1000 * T + 200, null, w); }
       if (opp) { let done; const tap = new Promise(r => { done = r; }); const h = () => done(); setTimeout(() => addEventListener('pointerdown', h, { once: true }), 500);
-        await Promise.race([sleep(dur), tap]); removeEventListener('pointerdown', h);
-        w.classList.add('out'); await sleep(220); } else await sleep(dur);
+        await Promise.race([wait(dur), tap]); removeEventListener('pointerdown', h);
+        w.classList.add('out'); await wait(220); } else await wait(dur);
       w.remove();
-      if (e.k === 'act' && !FAST) { const fe = elOf(e.u); if (fe && fe.closest('.zone.sz')) { fe.classList.remove('lift'); void fe.offsetWidth; fe.style.setProperty('--lt', (1100 * T) + 'ms'); fe.classList.add('lift'); landFx(fe, 'act'); setTimeout(() => fe.classList.remove('lift'), 1150 * T); await sleep(650 * T); } }
+      if (e.k === 'act' && !FAST) { const fe = elOf(e.u); if (fe && fe.closest('.zone.sz')) { fe.classList.remove('lift'); void fe.offsetWidth; fe.style.setProperty('--lt', (1100 * T) + 'ms'); fe.classList.add('lift'); landFx(fe, 'act'); setTimeout(() => fe.classList.remove('lift'), 1150 * T); await wait(650 * T); } }
       break;
     }
     case 'draw': {
       if (FAST) break; const dk = document.querySelector((e.p === me ? '#p0' : '#p1') + ' .deck'); if (!dk) break;
       const a = rectOf(dk), tg = e.p === me ? { x: innerWidth / 2 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--aL')) - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--aR'))) / 2, y: innerHeight - 60 } : rectOf($('#h1'));
       const f = node('fly', a.l, a.t); f.style.width = a.w + 'px'; f.style.height = a.h + 'px'; f.style.backgroundImage = 'url(c00.webp)';
-      await f.animate([{ transform: 'none' }, { transform: 'translate(' + (tg.x - a.x) + 'px,' + (tg.y - a.y) + 'px) scale(1.3) rotate(' + (e.p === me ? 8 : -8) + 'deg)', opacity: .2 }], { duration: 320, easing: 'ease-in' }).finished.catch(() => { });
+      await track(f.animate([{ transform: 'none' }, { transform: 'translate(' + (tg.x - a.x) + 'px,' + (tg.y - a.y) + 'px) scale(1.3) rotate(' + (e.p === me ? 8 : -8) + 'deg)', opacity: .2 }], { duration: 320, easing: 'ease-in' })).finished.catch(() => { });
       f.remove(); break;
     }
     case 'mats': { const els = (e.us || []).map(u => elOf(u)); if (!FAST) await FWFX.materials(e, els); break; }
@@ -369,14 +391,14 @@ async function play(e) {
     }
     case 'clash': {
       const a = elOf(e.a), b = elOf(e.b);
-      if (!a) { if (b) { const r = rectOf(b); const n = node('burst', r.x, r.y); await sleep(300 * T); n.remove(); } break; }
+      if (!a) { if (b) { const r = rectOf(b); const n = node('burst', r.x, r.y); await wait(300 * T); n.remove(); } break; }
       const mine = !a.closest('.side-opp'), bc = findCard(e.b);
       const tr = b ? null : rectOf($(mine ? '#plate1 .hex' : '#plate0 .hex'));
-      if (FAST) { const r = b ? rectOf(b) : tr; const n = node('burst', r.x, r.y); await sleep(200); n.remove(); break; }
+      if (FAST) { const r = b ? rectOf(b) : tr; const n = node('burst', r.x, r.y); await wait(200); n.remove(); break; }
       await FWFX.strike(a, b, tr, { mine, direct: !e.b, def: !!(e.b && bc && bc.pos === 'def'), av: e.av, dv: e.dv });
       break;
     }
-    case 'boom': { const b = elOf(e.u); if (b) { const r = rectOf(b); const sz = Math.max(r.w, r.h) * 2.4; vfx('burst', r.x, r.y, sz, sz, 'v-burst', 700 * T + 100); const n = node('burst', r.x, r.y); if (!FAST) FWFX.destroy(r, document.querySelector((b.closest('.side-opp') ? '#p1' : '#p0') + ' .pile.gy')); shatter(b); await sleep(380 * T); n.remove(); } break; }
+    case 'boom': { const b = elOf(e.u); if (b) { const r = rectOf(b); const sz = Math.max(r.w, r.h) * 2.4; vfx('burst', r.x, r.y, sz, sz, 'v-burst', 700 * T + 100); const n = node('burst', r.x, r.y); if (!FAST) FWFX.destroy(r, document.querySelector((b.closest('.side-opp') ? '#p1' : '#p0') + ' .pile.gy')); shatter(b); await wait(380 * T); n.remove(); } break; }
     case 'dmg': case 'heal': {
       const s = e.p === me ? 0 : 1; const el = $('#lp' + s); const pl = $('#plate' + s);
       if (FAST) { const cur = +el.textContent || 0; await countLP(el, cur, Math.max(0, cur + (e.t === 'dmg' ? -e.n : e.n)), 250); break; }
@@ -385,13 +407,13 @@ async function play(e) {
     case 'link': {
       const st = $('#chainStack'); const x = document.createElement('div'); x.className = 'cl' + (e.p === me ? '' : ' o'); x.style.backgroundImage = BG(e.i); x.innerHTML = '<b>' + e.n + '</b>'; st.appendChild(x); chainEls[e.n] = x;
       CHAIN_LIST[e.n] = { i: e.i, p: e.p }; CHAIN_TOP = Math.max(CHAIN_TOP, e.n);
-      if (e.n >= 2 && !FAST) { const done = await FWFX.chainLink(e.n, CHAIN_LIST); if (!done) { const c = sideCenter(e.p === me); vfx('chain', c.x, c.y + 10, Math.min(innerWidth * .8, 620), Math.min(innerWidth * .8, 620) / 4, 'v-chain', 800 * T + 100); const n = node('cnum', c.x, c.y, e.n); await sleep(700 * T); n.remove(); } }
+      if (e.n >= 2 && !FAST) { const done = await FWFX.chainLink(e.n, CHAIN_LIST); if (!done) { const c = sideCenter(e.p === me); vfx('chain', c.x, c.y + 10, Math.min(innerWidth * .8, 620), Math.min(innerWidth * .8, 620) / 4, 'v-chain', 800 * T + 100); const n = node('cnum', c.x, c.y, e.n); await wait(700 * T); n.remove(); } }
       break;
     }
     case 'res': {
       if (!CHAIN_LIST[e.n] && e.i) CHAIN_LIST[e.n] = { i: e.i, p: e.p };
       if (!FAST) await FWFX.chainResolve(e.n, CHAIN_LIST, CHAIN_TOP);
-      const x = chainEls[e.n]; if (x) { if (!FAST) FWFX.miniBreak(x); x.classList.add('res'); await sleep(300 * T); x.remove(); delete chainEls[e.n]; }
+      const x = chainEls[e.n]; if (x) { if (!FAST) FWFX.miniBreak(x); x.classList.add('res'); await wait(300 * T); x.remove(); delete chainEls[e.n]; }
       delete CHAIN_LIST[e.n]; break;
     }
     case 'chainEnd': $('#chainStack').innerHTML = ''; chainEls = {}; CHAIN_LIST = {}; CHAIN_TOP = 0; FWFX.clearChain(); break;
@@ -409,8 +431,8 @@ async function say(m, T) {
   let t = m; if (t.indexOf(on + ' ') === 0) t = t.slice(on.length + 1);
   $('#osName').textContent = on; $('#osText').textContent = t; $('#osAv').textContent = on.slice(0, 1);
   b.hidden = false; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
-  clearTimeout(sayT); sayT = setTimeout(() => { b.hidden = true; }, FAST ? 1500 : 4800 * SPD + 600);
-  await sleep(FAST ? 300 : 1500 * SPD);
+  clearTimeout(sayT); sayT = setTimeout(() => { b.hidden = true; }, FAST ? 1500 : OPPSEC * 1400 + 600);
+  await wait(FAST ? 300 : Math.max(300, OPPSEC * 440));
 }
 /* ---------- 佇列 ---------- */
 function uiNotify(m) { Q.push({ t: 'sync', m, s: SESSION }); pump(); }
@@ -421,7 +443,8 @@ async function pump() {
     const it = Q.shift(); if (it.s !== SESSION) continue;
     if (it.t === 'sync') {
       if (!V) { V = it.m.view; if (!FAST && it.m.ev.some(e => e.t === 'start')) PRE = { on: true, dropped: [false, false], dealt: [0, 0] }; render(); }
-      for (const e of it.m.ev) { if (it.s !== SESSION) break; try { await play(e); } catch (err) { console.error(err); } }
+      for (const e of it.m.ev) { if (it.s !== SESSION) break; SKIP = false; PLAYING = true; clearTimeout(hintT); if (!FAST && e.t !== 'log') hintT = setTimeout(() => skipHint(true), 650); try { await play(e); } catch (err) { console.error(err); } clearTimeout(hintT); skipHint(false); }
+      PLAYING = false; SKIP = false;
       if (it.s !== SESSION) continue;
       V = it.m.view; render();
       if (V.over) showResult();
@@ -530,6 +553,10 @@ $('#phaseBtn').onclick = () => {
 };
 $('#gear').onclick = () => { $('#gearMenu').hidden = !$('#gearMenu').hidden; };
 $('#bSpeed').onclick = () => { const i = SPEEDS.findIndex(x => x[1] === SPD); const n = SPEEDS[(i + 1) % 3]; SPD = n[1]; try { localStorage.setItem('fwduel-speed', n[0]); } catch (e) { } speedLabel(); };
+function oppLabel() { $('#oppSec').textContent = (OPPSEC % 1 ? OPPSEC.toFixed(1) : OPPSEC) + ' 秒'; $('#bOppM').disabled = OPPSEC <= .5; $('#bOppP').disabled = OPPSEC >= 10; }
+function oppSet(d) { OPPSEC = Math.max(.5, Math.min(10, Math.round((OPPSEC + d) * 2) / 2)); try { localStorage.setItem('fwduel-oppsec', String(OPPSEC)); } catch (e) { } oppLabel(); }
+$('#bOppM').onclick = () => oppSet(-.5); $('#bOppP').onclick = () => oppSet(.5);
+oppLabel();
 $('#bBigFx').onclick = () => { BIGFX = !BIGFX; try { localStorage.setItem('fwduel-bigfx', BIGFX ? 'on' : 'off'); } catch (e) { } bigLabel(); };
 function bigLabel() { $('#bBigFx').textContent = '大型演出：' + (BIGFX ? '開' : '關'); }
 bigLabel();
@@ -544,7 +571,7 @@ $('#helpClose').onclick = () => { $('#help').hidden = true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBubble(); $('#phaseMenu').hidden = true; $('#gearMenu').hidden = true; $('#zoom').hidden = true; $('#logDrawer').classList.remove('open'); } });
 
 /* ---------- 對局流程 ---------- */
-function resetGame() { CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; try { FWFX.clearChain(); } catch (e) { } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; PROMPT = null; PICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); closeBubble(); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = 'url(c00.webp)'; }
+function resetGame() { SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; try { FWFX.clearChain(); } catch (e) { } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; PROMPT = null; PICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); closeBubble(); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = 'url(c00.webp)'; }
 function showResult() {
   const w = V.winner, me = V.me; const box = $('#result .resin'); box.classList.toggle('lose', w !== me && w >= 0);
   $('#resT').textContent = w < 0 ? '平手' : w === me ? '勝利' : '敗北'; $('#resR').textContent = V.reason; $('#bAgain').disabled = false; $('#bAgain').textContent = '再戰一次';
@@ -640,6 +667,7 @@ let loaded = 0; const KEEP = [];
 const READY = Promise.all(ASSETS.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { loaded++; const p = $('#loadBar'); if (p) { p.style.width = (loaded / ASSETS.length * 100) + '%'; $('#loadTxt').textContent = loaded >= ASSETS.length ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + ASSETS.length; } res(); }; im.src = u; KEEP.push(im); if (im.decode) im.decode().catch(() => { }); })));
 READY.then(() => { setTimeout(() => { const l = $('#loading'); if (l) l.classList.add('done'); }, 400); });
 async function whenReady(fn) { if (loaded < ASSETS.length) { toast('素材載入中，請稍候…'); await READY; } fn(); }
+try { if (window.self !== window.top) document.body.classList.add('embedded'); } catch (e) { document.body.classList.add('embedded'); }
 layout();
 window.FWUI = { BG, toast, typeLine, show, zoom, whenReady, syncStands };
 window.__FW = { get V() { return V; }, get PROMPT() { return PROMPT; }, answer, get duel() { return duel; }, set fast(x) { FAST = x; }, get ready() { return loaded >= ASSETS.length; }, get mode() { return MODE; } };
