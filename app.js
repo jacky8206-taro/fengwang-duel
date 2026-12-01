@@ -34,6 +34,9 @@ function skipNow() {
   const b = document.getElementById('banner'); if (b) { b.className = ''; b.innerHTML = ''; }
   skipHint(false);
 }
+/* 音效：略過中或快速模式不播 */
+function sfx(n, o) { if (!SKIP && !FAST && window.FWSND) FWSND.sfx(n, o); }
+const duelTrack = () => (window.FWTHEME && FWTHEME.get() === 'xmas') ? 'xmas' : 'duel';
 function skipHint(on) { const h = document.getElementById('skipHint'); if (h) h.classList.toggle('on', !!on); }
 document.addEventListener('pointerdown', e => {
   const t = document.getElementById('toast'); if (t && t.classList.contains('on') && !e.target.closest('#gearMenu')) t.classList.remove('on');
@@ -45,7 +48,7 @@ document.addEventListener('pointerdown', e => {
 /* ---------- 基本 ---------- */
 function toast(t, ms) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms || 2600); }
 let needLayout = true;
-function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (id === 'game') { skeleton(); needLayout = true; layout(); requestAnimationFrame(layout); } }
+function show(id) { if (window.FWSND) FWSND.music(id === 'game' ? duelTrack() : 'lobby'); document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (id === 'game') { skeleton(); needLayout = true; layout(); requestAnimationFrame(layout); } }
 function skeleton() { if (V) return; const z = t => '<div class="zone ' + t + '"><i class="glyph"></i></div>'; for (let s = 0; s < 2; s++) { $('#m' + s).innerHTML = z('mz').repeat(5); $('#s' + s).innerHTML = z('sz').repeat(5); $('#p' + s).innerHTML = '<div class="pile deck"></div><div class="pile gy empty"></div><div class="pile rm empty"></div>'; } }
 function nick() { const n = ($('#nick').value || '').trim() || '決鬥者'; try { localStorage.setItem('fwduel-nick', n); } catch (e) { } return n; }
 try { $('#nick').value = localStorage.getItem('fwduel-nick') || ''; } catch (e) { }
@@ -344,17 +347,19 @@ function showSource(e) {
   if (!el && e.p === me) el = $('#h0');
   return el;
 }
-FWFX.init({ T: TT, big: BIGON, BG, me: () => V ? V.me : 0, center: sideCenter, vfx, countLP, wait, track, skipping: () => SKIP });
+FWFX.init({ T: TT, big: BIGON, BG, me: () => V ? V.me : 0, center: sideCenter, vfx, countLP, wait, track, skipping: () => SKIP, sfx: (n, o) => { if (!FAST && window.FWSND) FWSND.sfx(n, o); }, duck: (l, s) => window.FWSND && FWSND.duck(l, s) });
 function banner(cls, big, small, ms) { const b = $('#banner'); b.className = cls; b.innerHTML = '<span><b>' + big + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</span>'; void b.offsetWidth; b.classList.add('on'); return wait(ms); }
 async function play(e) {
   const me = V ? V.me : 0; const T = TT();
   switch (e.t) {
     case 'log': addLog(e.m); if (/無效/.test(e.m) && !FAST) await FWFX.stamp('無效'); if (V && sayable(e.m)) await say(e.m, T); break;
-    case 'start': if (PRE.on) { await deckDrop(1, T); PRE.dropped[1] = true; await deckDrop(0, T); PRE.dropped[0] = true; await wait(200 * T); await dealOpening(T); PRE.on = false; render(); } await banner('start', '決鬥開始', 'DUEL START', 1100 * T); break;
-    case 'turn': await banner(e.p === me ? '' : 'opp', e.p === me ? '你的回合' : '對手的回合', 'TURN ' + e.n, 950 * T); break;
+    case 'start': sfx('start'); if (PRE.on) { await deckDrop(1, T); PRE.dropped[1] = true; await deckDrop(0, T); PRE.dropped[0] = true; await wait(200 * T); await dealOpening(T); PRE.on = false; render(); } await banner('start', '決鬥開始', 'DUEL START', 1100 * T); break;
+    case 'turn': sfx(e.p === me ? 'turn' : 'turn_opp'); await banner(e.p === me ? '' : 'opp', e.p === me ? '你的回合' : '對手的回合', 'TURN ' + e.n, 950 * T); break;
     case 'show': {
       const opp = e.p !== me, dd = D[e.i] || {};
       if (e.k === 'sum' && e.big && !FAST) await FWFX.gate(opp);
+      sfx(e.k === 'act' ? (dd.kind === 't' ? 'trap' : dd.kind === 's' ? 'spell' : 'spell') : e.k === 'flip' ? 'place' : (e.big ? 'place' : 'summon'), e.k === 'flip' ? { rate: .85 } : null);
+      if (e.k === 'flip') sfx('summon', { delay: .12 });
       // the opponent's card stays up longer, with its effect text, so it can be read; tap anywhere to continue early
       const dur = opp ? (FAST ? 900 : OPPSEC * 1000) : 820 * T;
       const cap = opp && !FAST && dd.name ? '<div class="st"><b>' + dd.name + '</b>' + (TXT[e.i] ? '<span>' + TXT[e.i].replace(/\n/g, '<br>') + '</span>' : '') + '<i>點一下畫面繼續</i></div>' : '';
@@ -374,7 +379,7 @@ async function play(e) {
       break;
     }
     case 'draw': {
-      if (FAST) break; const dk = document.querySelector((e.p === me ? '#p0' : '#p1') + ' .deck'); if (!dk) break;
+      if (FAST) break; sfx('draw'); const dk = document.querySelector((e.p === me ? '#p0' : '#p1') + ' .deck'); if (!dk) break;
       const a = rectOf(dk), tg = e.p === me ? { x: innerWidth / 2 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--aL')) - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--aR'))) / 2, y: innerHeight - 60 } : rectOf($('#h1'));
       const f = node('fly', a.l, a.t); f.style.width = a.w + 'px'; f.style.height = a.h + 'px'; f.style.backgroundImage = 'url(c00.webp)';
       await track(f.animate([{ transform: 'none' }, { transform: 'translate(' + (tg.x - a.x) + 'px,' + (tg.y - a.y) + 'px) scale(1.3) rotate(' + (e.p === me ? 8 : -8) + 'deg)', opacity: .2 }], { duration: 320, easing: 'ease-in' })).finished.catch(() => { });
@@ -382,7 +387,7 @@ async function play(e) {
     }
     case 'mats': { const els = (e.us || []).map(u => elOf(u)); if (!FAST) await FWFX.materials(e, els); break; }
     case 'phase': if (!FAST) await FWFX.phase(e.ph, e.p === me); break;
-    case 'set': break;
+    case 'set': sfx('place'); break;
     case 'atk': {
       const a = elOf(e.a); if (!a) break; const b = elOf(e.b);
       const rb = b ? rectOf(b) : rectOf($(e.p === me ? '#plate1 .hex' : '#plate0 .hex'));
@@ -407,12 +412,13 @@ async function play(e) {
     case 'link': {
       const st = $('#chainStack'); const x = document.createElement('div'); x.className = 'cl' + (e.p === me ? '' : ' o'); x.style.backgroundImage = BG(e.i); x.innerHTML = '<b>' + e.n + '</b>'; st.appendChild(x); chainEls[e.n] = x;
       CHAIN_LIST[e.n] = { i: e.i, p: e.p }; CHAIN_TOP = Math.max(CHAIN_TOP, e.n);
-      if (e.n >= 2 && !FAST) { const done = await FWFX.chainLink(e.n, CHAIN_LIST); if (!done) { const c = sideCenter(e.p === me); vfx('chain', c.x, c.y + 10, Math.min(innerWidth * .8, 620), Math.min(innerWidth * .8, 620) / 4, 'v-chain', 800 * T + 100); const n = node('cnum', c.x, c.y, e.n); await wait(700 * T); n.remove(); } }
+      if (e.n >= 2 && !FAST) { const done = await FWFX.chainLink(e.n, CHAIN_LIST); if (!done) { sfx('chain'); const c = sideCenter(e.p === me); vfx('chain', c.x, c.y + 10, Math.min(innerWidth * .8, 620), Math.min(innerWidth * .8, 620) / 4, 'v-chain', 800 * T + 100); const n = node('cnum', c.x, c.y, e.n); await wait(700 * T); n.remove(); } }
       break;
     }
     case 'res': {
       if (!CHAIN_LIST[e.n] && e.i) CHAIN_LIST[e.n] = { i: e.i, p: e.p };
       if (!FAST) await FWFX.chainResolve(e.n, CHAIN_LIST, CHAIN_TOP);
+      if (CHAIN_TOP >= 2 && !BIGON()) sfx('chain_break', { vol: .6 });
       const x = chainEls[e.n]; if (x) { if (!FAST) FWFX.miniBreak(x); x.classList.add('res'); await wait(300 * T); x.remove(); delete chainEls[e.n]; }
       delete CHAIN_LIST[e.n]; break;
     }
@@ -574,6 +580,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBubbl
 function resetGame() { SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; try { FWFX.clearChain(); } catch (e) { } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; PROMPT = null; PICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); closeBubble(); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = 'url(c00.webp)'; }
 function showResult() {
   const w = V.winner, me = V.me; const box = $('#result .resin'); box.classList.toggle('lose', w !== me && w >= 0);
+  if (window.FWSND) { FWSND.music(null); setTimeout(() => FWSND.sfx(w >= 0 && w !== me ? 'defeat' : 'victory'), 500); }
   $('#resT').textContent = w < 0 ? '平手' : w === me ? '勝利' : '敗北'; $('#resR').textContent = V.reason; $('#bAgain').disabled = false; $('#bAgain').textContent = '再戰一次';
   setTimeout(() => { if (V && V.over) $('#result').hidden = false; }, 700);
 }
@@ -667,6 +674,8 @@ let loaded = 0; const KEEP = [];
 const READY = Promise.all(ASSETS.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { loaded++; const p = $('#loadBar'); if (p) { p.style.width = (loaded / ASSETS.length * 100) + '%'; $('#loadTxt').textContent = loaded >= ASSETS.length ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + ASSETS.length; } res(); }; im.src = u; KEEP.push(im); if (im.decode) im.decode().catch(() => { }); })));
 READY.then(() => { setTimeout(() => { const l = $('#loading'); if (l) l.classList.add('done'); }, 400); });
 async function whenReady(fn) { if (loaded < ASSETS.length) { toast('素材載入中，請稍候…'); await READY; } fn(); }
+if (window.FWSND) FWSND.music('lobby');
+document.addEventListener('fwtheme', () => { if (window.FWSND && $('#game').classList.contains('on')) FWSND.music(duelTrack()); });
 try { if (window.self !== window.top) document.body.classList.add('embedded'); } catch (e) { document.body.classList.add('embedded'); }
 layout();
 window.FWUI = { BG, toast, typeLine, show, zoom, whenReady, syncStands };

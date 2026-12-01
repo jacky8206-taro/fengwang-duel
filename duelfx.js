@@ -22,6 +22,8 @@ function anim(n, kf, o) { try { const a = n.animate(kf, o); if (H.track) H.track
 /* 會被「點擊略過」提前結束的等待 */
 const wait = ms => H.wait ? H.wait(ms) : sleep(ms);
 /* 延遲出現的小特效：若玩家已點擊略過就不再出現 */
+/* 音效：略過中就不播 */
+const snd = (n, o) => { if (H.sfx && !(H.skipping && H.skipping())) H.sfx(n, o); };
 const soon = (fn, ms) => setTimeout(() => { if (!(H.skipping && H.skipping())) fn(); }, ms);
 function later(n, ms) { setTimeout(() => n.remove(), ms); return n; }
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -78,7 +80,7 @@ FX.enhanceShow = function (w, e, src) {
 /* ---------- 召喚門（特殊出勤、上級出勤） ---------- */
 FX.gate = async function (opp) {
   if (!H.big()) return; const T = H.T();
-  const c = H.center(!opp); const S = Math.min(innerWidth, innerHeight) * (lite() ? .62 : .54);
+  const c = H.center(!opp); const S = Math.min(innerWidth, innerHeight) * (lite() ? .62 : .54); snd('summon_big');
   let h = '<i class="g-ring"></i><i class="g-ring g-ring2"></i><i class="g-frame"></i><i class="g-core"></i>';
   for (let k = 0; k < 4; k++) h += '<i class="g-ar" style="--r:' + (k * 90) + 'deg"></i>';
   const nb = lite() ? 4 : 7; for (let k = 0; k < nb; k++) h += '<i class="g-bm" style="--r:' + (k * (360 / nb) + rnd(-12, 12)).toFixed(0) + 'deg;--d:' + (rnd(0, .25)).toFixed(2) + 's"></i>';
@@ -106,7 +108,7 @@ FX.materials = async function (e, els) {
     else { cd.style.setProperty('--fx', '0px'); cd.style.setProperty('--fy', (innerHeight * .35) + 'px'); cd.style.setProperty('--fs', '.3'); }
   }
   await wait(700 * T);
-  box.classList.add('suck'); const vt = box.querySelector('.m-vortex'); size(at(vt, c.x, c.y), Math.min(innerWidth, innerHeight) * .9);
+  box.classList.add('suck'); snd('absorb', { vol: 1.6 }); const vt = box.querySelector('.m-vortex'); size(at(vt, c.x, c.y), Math.min(innerWidth, innerHeight) * .9);
   await Promise.all(cards.map(({ cd, tx }, k) => anim(cd, [
     { transform: 'translate(-50%,-50%)', opacity: 1, filter: 'brightness(1)' },
     { transform: 'translate(calc(-50% + ' + (c.x - tx) * .5 + 'px),-50%) rotate(' + (k % 2 ? 200 : -200) + 'deg) scale(.6)', opacity: 1, filter: 'brightness(1.8)', offset: .55 },
@@ -174,6 +176,7 @@ FX.chainLink = async function (n, list) {
     const [a, b] = chainEnds(L, k);
     const w = chainBetween(box, a, b, k === n - 1 ? 'new' : '', k === n - 1 ? 26 * T : 0); w.style.zIndex = 20;
   }
+  snd('chain', { rate: 1 + Math.min(4, n - 2) * .05 });
   soon(() => { const e = chainEnds(L, n - 1)[1]; sparks(e.x, e.y, 16, 'cyan', 90); ring(e.x, e.y, 120, 'cyan', 450); shake(1); }, 260 * T);
   // 大數字
   const P = L.pos[n]; const num = at(mk('ch-big' + (list[n].p === H.me() ? '' : ' o'), box, String(n)), P.x - P.w * .42, P.y + P.w * .6);
@@ -191,7 +194,7 @@ FX.chainResolve = async function (n, list, total) {
   for (let k = L.first; k < n; k++) { if (!els[k] || !els[k + 1]) continue; const [a, b] = chainEnds(L, k); links[k] = chainBetween(box, a, b, '', 0); links[k].style.zIndex = 20; }
   const top = els[n]; top.classList.add('resolving');
   await wait(380 * T);
-  if (links[n - 1]) { const e = chainEnds(L, n - 1)[1]; breakChain(links[n - 1]); sparks(e.x, e.y, 16, 'cyan', 110); flash('soft', 160); }
+  if (links[n - 1]) { const e = chainEnds(L, n - 1)[1]; snd('chain_break'); breakChain(links[n - 1]); sparks(e.x, e.y, 16, 'cyan', 110); flash('soft', 160); }
   const P = L.pos[n]; ring(P.x, P.y, P.w * 2.2, 'cyan', 500);
   await anim(top, [{ transform: 'translate(-50%,-50%)', opacity: 1, filter: 'brightness(2)' }, { transform: 'translate(-50%,-50%) scale(1.25)', opacity: 0, filter: 'brightness(3) blur(4px)' }], { duration: 300 * T + 60, easing: 'ease-in', fill: 'forwards' });
   box.classList.add('out'); await wait(160); box.remove(); if (CHV === box) CHV = null;
@@ -207,6 +210,7 @@ FX.miniBreak = function (x) {
 /* ---------- 階段橫幅 ---------- */
 const PHN = { standby: ['STANDBY PHASE', '準備階段'], battle: ['BATTLE PHASE', '戰鬥階段'], main2: ['MAIN PHASE 2', '主要階段 2'], end: ['END PHASE', '結束階段'] };
 FX.phase = async function (ph, mine) {
+  if (PHN[ph] && (ph === 'battle' || (H.big() && H.T() >= .5))) snd(ph === 'battle' ? 'battle' : 'phase');
   const T = H.T(), big = ph === 'battle'; if (!PHN[ph]) return; if (!big && (!H.big() || T < .5)) return;
   const b = mk('phb' + (big ? ' big' : '') + (mine ? '' : ' o'), null, '<div class="ph-band"><i class="ph-lines"></i><b>' + PHN[ph][0] + '</b><small>' + PHN[ph][1] + '</small></div>');
   const ms = (big ? 1250 : 720) * T + 120; b.style.setProperty('--pd', ms + 'ms');
@@ -216,6 +220,7 @@ FX.phase = async function (ph, mine) {
 
 /* ---------- 攻擊宣言 ---------- */
 FX.declare = async function (aEl, target, atkVal, mine) {
+  snd('declare');
   const T = H.T(); const ra = rect(aEl), rb = target;
   const ang = Math.atan2(rb.y - ra.y, rb.x - ra.x), len = Math.hypot(rb.x - ra.x, rb.y - ra.y);
   // 攻擊者浮起並轉向目標
@@ -239,12 +244,14 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
   const f = at(size(mk('fly atkfly hitting' + (info.mine ? '' : ' o')), ra.w, ra.h), ra.l, ra.t); f.style.backgroundImage = aEl.style.backgroundImage; aEl.style.visibility = 'hidden';
   // 蓄力後衝刺，留下殘影
   const back = 'translate(' + (-dx * .08) + 'px,' + (-dy * .08) + 'px) scale(1.15)';
+  soon(() => snd('dash'), 120 * T);
   await anim(f, [{ transform: 'none' }, { transform: back }], { duration: 160 * T + 40, easing: 'ease-out', fill: 'forwards' });
   const comet = at(mk('comet' + (info.mine ? '' : ' o')), ra.x, ra.y); comet.style.width = Math.hypot(dx, dy) + 'px'; comet.style.transform = 'translateY(-50%) rotate(' + ang + 'rad)'; later(comet, 520);
   if (!lite()) for (let k = 1; k <= 3; k++) soon(() => { const g = at(size(mk('fx-ghost'), ra.w, ra.h), ra.l + dx * k * .22, ra.t + dy * k * .22); g.style.backgroundImage = aEl.style.backgroundImage; later(g, 380); }, k * 34 * T);
   await anim(f, [{ transform: back }, { transform: 'translate(' + dx * .86 + 'px,' + dy * .86 + 'px) scale(1.3)' }], { duration: 170 * T + 40, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' });
   // 命中
   LAST_HIT = { x: rb.x, y: rb.y, t: performance.now() };
+  snd('impact'); if (info.def && info.av <= info.dv) snd('block', { delay: .02 }); else if (info.def) snd('chain_break', { vol: .7, rate: .8 });
   const S = Math.max(rb.w, ra.w);
   const blocked = info.def && info.av <= info.dv, broke = info.def && info.av > info.dv;
   H.vfx('slash', rb.x, rb.y, S * 3.4, S * 1.7, 'v-slash', 560 * T + 100, ang - Math.PI / 6);
@@ -269,6 +276,7 @@ FX.lastHit = () => LAST_HIT && performance.now() - LAST_HIT.t < 2500 ? LAST_HIT 
 
 /* ---------- 破壞 ---------- */
 FX.destroy = function (r, gyEl) {
+  snd('destroy');
   const T = H.T();
   H.vfx('pillar', r.x, r.y + r.h * .55, r.w * 1.6, r.h * 2.6, 'v-pillar v-purple', 900 * T + 100);
   ring(r.x, r.y, r.w * 2.4, 'purple', 650);
@@ -283,6 +291,7 @@ FX.destroy = function (r, gyEl) {
 
 /* ---------- 送墓／辭退：牌堆吸入 ---------- */
 FX.absorb = function (pileEl, kind) {
+  snd('absorb');
   if (!pileEl) return; const r = rect(pileEl);
   const v = low(later(size(at(mk('absorb ' + kind), r.x, r.y), r.w * 2.4), 900)); v.innerHTML = '<i></i>';
   if (kind === 'rm') H.vfx('pillar', r.x, r.y + r.h * .5, r.w * 1.4, r.h * 2.4, 'v-pillar v-purple', 900);
@@ -291,6 +300,7 @@ FX.absorb = function (pileEl, kind) {
 
 /* ---------- 數值變化 ---------- */
 FX.statDelta = function (zone, delta) {
+  if (zone && delta) snd(delta > 0 ? 'stat_up' : 'stat_dn');
   if (!zone || !delta) return; const st = zone.querySelector('.stat') || zone; const r = rect(st);
   const t = low(at(mk('sdelta ' + (delta > 0 ? 'up' : 'dn'), null, (delta > 0 ? '▲ +' : '▼ ') + delta), r.x, r.t - 6)); later(t, 1300);
   st.classList.remove('chg'); void st.offsetWidth; st.classList.add('chg');
@@ -314,6 +324,7 @@ function crackAt(x, y, R) {
     anim(s, [{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * dd + 'px),calc(-50% + ' + (Math.sin(a) * dd * .7 - 60) + 'px)) rotate(' + rnd(-400, 400) + 'deg)', opacity: 1, offset: .55 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * dd * 1.2 + 'px),calc(-50% + ' + (Math.sin(a) * dd * .7 + 80) + 'px)) rotate(' + rnd(-600, 600) + 'deg)', opacity: 0 }], { duration: rnd(800, 1300), easing: 'cubic-bezier(.2,.6,.5,1)' }).then(() => s.remove()); }
 }
 FX.finalBlow = async function (pt, side) {
+  snd('final'); if (H.duck) H.duck(.25, 4);
   const T = H.T(); const big = H.big();
   if (big) {
     const txt = '<span>' + 'FINAL BLOW ! '.repeat(12) + '</span>';
@@ -334,6 +345,7 @@ FX.damage = async function (side, n, lpEl, plateEl, heal) {
   const cur = +lpEl.textContent || 0, to = Math.max(0, cur + (heal ? n : -n));
   const lethal = !heal && to <= 0 && cur > 0;
   if (lethal) await FX.finalBlow(hit || pr, side);
+  if (!lethal) snd(heal ? 'heal' : 'damage');
   const p = clampPt(hit || H.center(side === 0), Math.min(220, innerWidth * .26), Math.min(150, innerHeight * .2));
   const big = at(mk('dmgx' + (heal ? ' heal' : '') + (lethal ? ' lethal' : ''), null, '<i class="dx-ring"></i><b>' + (heal ? '+' : '') + n + '</b>'), p.x, p.y);
   big.style.setProperty('--dd', (1250 * T + 300) + 'ms'); later(big, 1250 * T + 320);
@@ -353,6 +365,7 @@ FX.damage = async function (side, n, lpEl, plateEl, heal) {
 
 /* ---------- 無效封印 ---------- */
 FX.stamp = async function (txt) {
+  snd('negate');
   const T = H.T(); const s = at(mk('seal', null, '<i></i><b>' + txt + '</b>'), innerWidth / 2, innerHeight * .44); later(s, 1100 * T + 200);
   soon(() => shake(1), 160 * T); await wait(650 * T);
 };

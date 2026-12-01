@@ -35,7 +35,7 @@ function labels() {
 }
 function apply(t, save) {
   cur = THEMES.some(x => x[0] === t) ? t : 'classic';
-  const go = () => { THEMES.forEach(([k]) => document.body.classList.toggle('theme-' + k, k === cur)); snow(cur === 'xmas'); labels(); };
+  const go = () => { THEMES.forEach(([k]) => document.body.classList.toggle('theme-' + k, k === cur)); snow(cur === 'xmas'); labels(); document.dispatchEvent(new CustomEvent('fwtheme', { detail: cur })); };
   if (save) try { localStorage.setItem(KEY, cur); } catch (e) { }
   // 先把新主題的圖載好再切換，避免畫面閃一下空白
   preload(cur).then(go);
