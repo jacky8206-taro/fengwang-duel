@@ -1,0 +1,26 @@
+/* 封王決鬥 — 場景主題 */
+/* ===== 主題選擇 ===== */
+.themerow{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:rgba(6,18,40,.75);border:1px solid rgba(233,200,119,.45)}
+.themerow span{flex:none;font-size:13px;letter-spacing:.1em;color:#d8e8f0;margin:0 4px}
+.themerow button{flex:1;min-height:38px;border-radius:9px;border:1px solid rgba(233,200,119,.35);background:rgba(10,30,60,.7);color:#d8e8f0;font:inherit;font-size:14px;font-weight:700;letter-spacing:.08em;cursor:pointer}
+.themerow button.on{background:linear-gradient(180deg,#fff3c4,#ecc96f 45%,#b98a2e);color:#2a1606;border-color:#fff3c4;box-shadow:0 0 12px rgba(233,200,119,.6)}
+
+/* ===== 聖誕雪夜 ===== */
+body.theme-xmas #bg{background-image:url(xmas_bg.webp)}
+body.theme-xmas #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(2,8,22,.68) 100%)}
+body.theme-xmas #plane{background-image:url(xmas_board.webp);box-shadow:0 0 0 3px #0e1a2e,0 0 0 7px #8fa9c4,0 0 0 9px #16243a,0 0 0 10px rgba(233,200,119,.6),0 40px 80px rgba(0,0,0,.75),0 0 40px rgba(180,220,255,.25)}
+body.theme-xmas .zone.mz::before{background-image:url(xmas_pad_m.webp)}
+body.theme-xmas .zone.sz::before{background-image:url(xmas_pad_s.webp)}
+body.theme-xmas .pile.empty{background-image:url(xmas_pad_p.webp)!important}
+body.theme-xmas #phaseBtn{background-image:url(xmas_medal.webp)}
+body.theme-xmas #banner span{background-image:url(xmas_banner.webp)}
+body.theme-xmas #status{border-color:rgba(200,230,255,.5)}
+
+/* 飄雪 */
+#snowBack,#snowFront{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#snowBack{z-index:1}
+#snowFront{position:fixed;z-index:19}
+.flk{position:absolute;top:-12px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;opacity:var(--o);background:radial-gradient(circle,#fff 0,rgba(255,255,255,.85) 35%,rgba(220,240,255,0) 70%);will-change:transform;animation:flk var(--d) linear var(--dl) infinite}
+#snowFront .flk{filter:blur(.6px)}
+@keyframes flk{0%{transform:translate(0,0)}100%{transform:translate(var(--dx),108vh)}}
+@media (prefers-reduced-motion:reduce){#snowBack,#snowFront{display:none}}
