@@ -4,8 +4,11 @@
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const { BG, toast, typeLine, show, zoom, whenReady } = FWUI;
 const KEY = 'fwduel-decks';
-const MIN = 40, MAX = 60, COPY = 3;
-const DEF_IDS = () => Array.from({ length: 40 }, (_, i) => i + 1);
+const MIN = 40, MAX = 60;
+const lim = i => FW.maxCopies(i);          // 依禁止・限制卡表的上限（沒列出的卡 3 張）
+const LIMTAG = { 0: '禁止', 1: '限制 1', 2: '限制 2' };
+const OLD_DEF = Array.from({ length: 40 }, (_, i) => i + 1).join(',');
+const DEF_IDS = () => FW.DEFAULT_DECK.slice();
 const POOL = [];            // 每個卡名一張代表卡
 const REP = {};             // 卡名 → 代表卡 id
 FW.CARD_IDS.forEach(i => { const n = D[i].name; if (REP[n] == null) { REP[n] = i; POOL.push(i); } });
@@ -17,7 +20,7 @@ const KORD = { m: 0, s: 1, t: 2 };
 function load() {
   let st = null; try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
   if (!st || !Array.isArray(st.list) || !st.list.length) st = { active: 0, list: [{ name: '封王預設牌組', cards: DEF_IDS() }] };
-  st.list.forEach(d => { d.cards = (d.cards || []).filter(i => FW.isCardId(i)); });
+  st.list.forEach(d => { d.cards = (d.cards || []).filter(i => FW.isCardId(i)); if (d.cards.slice().sort((a, b) => a - b).join(',') === OLD_DEF) d.cards = DEF_IDS(); }); // 舊版預設牌組含禁止卡，自動換成新版預設
   if (!(st.active >= 0 && st.active < st.list.length)) st.active = 0;
   return st;
 }
@@ -26,7 +29,7 @@ function countBy(cards) { const c = {}; cards.forEach(i => { const r = repOf(i);
 function problem(cards) {
   if (cards.length < MIN) return '牌組至少要 ' + MIN + ' 張（還差 ' + (MIN - cards.length) + ' 張）';
   if (cards.length > MAX) return '牌組最多 ' + MAX + ' 張';
-  const c = countBy(cards); for (const r in c) if (c[r] > COPY) return '「' + D[r].name + '」最多放 ' + COPY + ' 張';
+  const c = countBy(cards); for (const r in c) { const n = lim(+r); if (c[r] > n) return n === 0 ? '「' + D[r].name + '」是禁止卡，不能放進牌組' : '「' + D[r].name + '」' + (n < 3 ? '是限制卡，' : '') + '最多放 ' + n + ' 張'; }
   return '';
 }
 /* ---------- 牌組代碼 ----------
@@ -111,7 +114,7 @@ function drawDeck() {
 function drawLib() {
   const c = countBy(work); const qq = q.trim();
   const list = POOL.filter(i => (kind === 'all' || D[i].kind === kind) && (!ty || (D[i].kind === 'm' && D[i].type === ty)) && (!qq || D[i].name.includes(qq) || (TXT[i] || '').includes(qq))).sort(sorter);
-  $d('#dkLib').innerHTML = list.map(i => cardEl(i, null, (c[i] || 0) >= COPY ? ' full' : '').replace('</div>', '</div><em class="dko">' + (c[i] || 0) + '/' + COPY + '</em><button class="dkadd" type="button" aria-label="加入 1 張">＋</button>')).join('') || '<p class="dkempty">找不到符合條件的卡片</p>';
+  $d('#dkLib').innerHTML = list.map(i => { const n = lim(i); return cardEl(i, null, ((c[i] || 0) >= n ? ' full' : '') + (n === 0 ? ' ban' : '')).replace('</div>', '</div>' + (n < 3 ? '<em class="dklim l' + n + '">' + LIMTAG[n] + '</em>' : '') + '<em class="dko">' + (c[i] || 0) + '/' + n + '</em><button class="dkadd" type="button" aria-label="加入 1 張">＋</button>'); }).join('') || '<p class="dkempty">找不到符合條件的卡片</p>';
   $d('#dkLibN').textContent = list.length + ' 種';
   document.querySelectorAll('#dkTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
 }
@@ -124,12 +127,12 @@ function drawInfo() {
     ? '<div><span>等級</span><b>★' + d.lvl + '</b></div><div><span>攻擊</span><b>' + d.atk + '</b></div><div><span>守備</span><b>' + d.def + '</b></div>'
     : '<div><span>種類</span><b>' + (d.kind === 's' ? '魔法' : '陷阱') + (ICON[i] ? '・' + ICON[i] : '') + '</b></div>';
   $d('#dkType').textContent = typeLine(i); $d('#dkText').textContent = TXT[i] || '';
-  $d('#dkHave').textContent = '牌組中 ' + c + '／' + COPY + ' 張';
-  $d('#dkPlus').disabled = c >= COPY || work.length >= MAX; $d('#dkMinus').disabled = c <= 0;
+  const n = lim(i); $d('#dkHave').textContent = n === 0 ? '禁止卡：不能放進牌組' : '牌組中 ' + c + '／' + n + ' 張' + (n < 3 ? '（限制卡）' : '');
+  $d('#dkPlus').disabled = c >= n || work.length >= MAX; $d('#dkMinus').disabled = c <= 0;
 }
 function add(i) {
   const r = repOf(i), c = countBy(work)[r] || 0;
-  if (c >= COPY) return toast('「' + D[r].name + '」最多放 ' + COPY + ' 張');
+  const n = lim(r); if (c >= n) return toast(n === 0 ? '「' + D[r].name + '」是禁止卡，不能放進牌組' : '「' + D[r].name + '」' + (n < 3 ? '是限制卡，' : '') + '最多放 ' + n + ' 張');
   if (work.length >= MAX) return toast('牌組最多 ' + MAX + ' 張');
   work.push(r); dirty = true; sel = r; drawDeck(); drawLib(); drawInfo(); bump(r);
 }
@@ -208,7 +211,7 @@ function wire() {
     ST.list.splice(cur, 1); if (ST.active >= ST.list.length || ST.active === cur) ST.active = 0; else if (ST.active > cur) ST.active--;
     save(ST); pickDeck(ST.active); draw(); lobbyDeck();
   };
-  $d('#dkReset').onclick = () => { work = DEF_IDS(); dirty = true; sel = work[0]; draw(); toast('已換成預設的 40 張，記得儲存'); };
+  $d('#dkReset').onclick = () => { work = DEF_IDS(); dirty = true; sel = work[0]; draw(); toast('已換成預設的 40 張（「西趴仔」已換成第 3 張「緊急停止」），記得儲存'); };
   $d('#dkClear').onclick = async () => { if (!work.length) return; if (!await dlg({ title: '清空牌組', msg: '把目前牌組的卡片全部移除？（按儲存前都還能放棄）', ok: '清空', danger: true })) return; work = []; dirty = true; draw(); };
   $d('#dkPlus').onclick = () => add(sel);
   $d('#dkMinus').onclick = () => remove(sel);
@@ -226,6 +229,6 @@ function wire() {
   addEventListener('beforeunload', e => { if (dirty && $d('#deck').classList.contains('on')) { e.preventDefault(); e.returnValue = ''; } });
   lobbyDeck();
 }
-function lobbyDeck() { const st = load(); const d = st.list[st.active]; const ok = d && !problem(d.cards); $d('#deckName').textContent = ok ? d.name : '封王預設牌組'; $d('#deckN').textContent = (ok ? d.cards.length : 40) + ' 張'; }
+function lobbyDeck() { const st = load(); const d = st.list[st.active]; const ok = d && !problem(d.cards); $d('#deckName').textContent = ok ? d.name : '封王預設牌組'; $d('#deckN').textContent = ok ? d.cards.length + ' 張' : (d ? '不合規，暫用預設 40 張' : '40 張'); }
 wire();
 })();

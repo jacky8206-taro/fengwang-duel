@@ -120,12 +120,21 @@ const isCardId = i => Number.isInteger(i) && ((i >= 1 && i <= 40) || (i >= 45 &&
 /* 手牌發動的同仁效果、只在主要階段起動的手牌效果 */
 const HANDFX = new Set(['ash', 'maxx', 'veiler', 'droll', 'crow']);
 
-const DEFAULT_DECK = Array.from({ length: 40 }, (_, i) => i + 1);
-function validDeck(dk) {
-  if (!Array.isArray(dk) || dk.length < 40 || dk.length > 60) return false;
-  const c = {}; for (const i of dk) { if (!isCardId(i)) return false; const n = D[i].name; c[n] = (c[n] || 0) + 1; if (c[n] > 3) return false; }
-  return true;
+/* 禁止・限制卡表：卡名 → 最多張數（0＝禁止）；沒列出的卡最多 3 張 */
+const LIMIT = {};
+[[0, [11]],
+ [1, [1, 22, 25, 26, 20, 24, 30, 27, 33, 40, 7, 18, 45, 46, 48, 53, 54, 55, 56, 57, 60, 61, 70, 72, 75, 82, 86, 90, 94, 95, 98, 101]],
+ [2, [29, 28, 50, 51, 52, 59, 62, 63, 68, 76, 80, 81, 91, 92, 93, 100, 104]]
+].forEach(([n, ids]) => ids.forEach(i => { LIMIT[D[i].name] = n; }));
+const maxCopies = i => (D[i] && LIMIT[D[i].name] != null) ? LIMIT[D[i].name] : 3;
+/* 預設牌組：原本 40 張，禁止卡「西趴仔」換成第 3 張「緊急停止」 */
+const DEFAULT_DECK = Array.from({ length: 40 }, (_, i) => i + 1).map(i => i === 11 ? 36 : i);
+function deckProblem(dk) {
+  if (!Array.isArray(dk) || dk.length < 40 || dk.length > 60) return 'size';
+  const c = {}; for (const i of dk) { if (!isCardId(i)) return 'id'; const n = D[i].name; c[n] = (c[n] || 0) + 1; if (c[n] > maxCopies(i)) return n; }
+  return '';
 }
+function validDeck(dk) { return !deckProblem(dk); }
 class GameOver extends Error { }
 const ZORD = [2, 1, 3, 0, 4];
 const nm = c => '「' + c.d.name + '」';
@@ -1533,6 +1542,6 @@ const AI_DECKS = [
     22, 98, 55, 57, 53, 94, 96, 97, 59, 91, 93, 104,
     60, 61, 62, 64, 101, 84, 68, 39]
 ];
-const api = { Duel, D, TYPES, GameOver, validDeck, DEFAULT_DECK, CARD_IDS, TOKEN_IDS, isCardId, AI_DECKS };
+const api = { Duel, D, TYPES, GameOver, validDeck, DEFAULT_DECK, CARD_IDS, TOKEN_IDS, isCardId, AI_DECKS, LIMIT, maxCopies };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FW = api;
 })(typeof window !== 'undefined' ? window : globalThis);
