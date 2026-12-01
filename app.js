@@ -244,12 +244,20 @@ async function play(e) {
     case 'start': await banner('start', '決鬥開始', 'DUEL START', 1100 * T); break;
     case 'turn': await banner(e.p === me ? '' : 'opp', e.p === me ? '你的回合' : '對手的回合', 'TURN ' + e.n, 950 * T); break;
     case 'show': {
-      const w = node('showwrap' + (e.p === me ? '' : ' opp') + (e.i === 41 ? ' tok' : ''), null, null, '<div class="sr"></div><div class="sc"></div><div class="sl">' + (e.k === 'sum' ? '出勤' : e.k === 'flip' ? '反轉' : '發動') + '</div>');
+      const opp = e.p !== me, dd = D[e.i] || {};
+      // the opponent's card stays up longer, with its effect text, so it can be read; tap anywhere to continue early
+      const dur = opp ? (FAST ? 900 : 3400 * SPD) : 820 * T;
+      const cap = opp && !FAST && dd.name ? '<div class="st"><b>' + dd.name + '</b>' + (TXT[e.i] ? '<span>' + TXT[e.i].replace(/\n/g, '<br>') + '</span>' : '') + '<i>點一下畫面繼續</i></div>' : '';
+      const w = node('showwrap' + (opp ? ' opp long' : '') + (e.i === 41 ? ' tok' : ''), null, null, '<div class="sr"></div><div class="sc"></div><div class="sl">' + (e.k === 'sum' ? '出勤' : e.k === 'flip' ? '反轉' : '發動') + '</div>' + cap);
+      w.style.setProperty('--sd', dur + 'ms');
       w.querySelector('.sc').style.backgroundImage = BG(e.i);
       { const r = w.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = D[e.i] || {};
         if (e.k === 'act') vfx(d.kind === 't' ? 'trap' : 'magic', cx, cy, r.width * 3.3, r.width * 3.3, 'v-spin', 1300 * T + 200, null, w);
         else vfx('pillar', cx, r.bottom + r.height * .1, r.width * 1.5, r.height * 2.1, 'v-pillar', 1000 * T + 200, null, w); }
-      await sleep(820 * T); w.remove(); break;
+      if (opp) { let done; const tap = new Promise(r => { done = r; }); const h = () => done(); setTimeout(() => addEventListener('pointerdown', h, { once: true }), 500);
+        await Promise.race([sleep(dur), tap]); removeEventListener('pointerdown', h);
+        w.classList.add('out'); await sleep(220); } else await sleep(dur);
+      w.remove(); break;
     }
     case 'draw': {
       if (FAST) break; const dk = document.querySelector((e.p === me ? '#p0' : '#p1') + ' .deck'); if (!dk) break;
@@ -302,8 +310,8 @@ async function say(m, T) {
   let t = m; if (t.indexOf(on + ' ') === 0) t = t.slice(on.length + 1);
   $('#osName').textContent = on; $('#osText').textContent = t; $('#osAv').textContent = on.slice(0, 1);
   b.hidden = false; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
-  clearTimeout(sayT); sayT = setTimeout(() => { b.hidden = true; }, 2600 * T + 600);
-  await sleep(950 * T);
+  clearTimeout(sayT); sayT = setTimeout(() => { b.hidden = true; }, FAST ? 1500 : 4800 * SPD + 600);
+  await sleep(FAST ? 300 : 1500 * SPD);
 }
 /* ---------- 佇列 ---------- */
 function uiNotify(m) { Q.push({ t: 'sync', m, s: SESSION }); pump(); }
@@ -443,7 +451,7 @@ function startLocal() {
   const ai = FWAI.makeAI(D); let av = null; const s = SESSION;
   const io = {
     notify(v, m) { if (s !== SESSION) return; if (v === 0) uiNotify(m); else av = m.view; },
-    ask(p, req) { if (s !== SESSION) return new Promise(() => { }); if (p === 0) return uiAsk(req); return sleep(FAST ? 120 : (req.kind === 'response' ? 600 : req.kind === 'idle' ? 1100 : 800) * SPD).then(() => s === SESSION ? ai(req, av) : new Promise(() => { })); }
+    ask(p, req) { if (s !== SESSION) return new Promise(() => { }); if (p === 0) return uiAsk(req); return sleep(FAST ? 120 : (req.kind === 'response' ? 900 : req.kind === 'idle' ? 1500 : 1200) * SPD).then(() => s === SESSION ? ai(req, av) : new Promise(() => { })); }
   };
   duel = new FW.Duel(io, { names: [nick(), '電腦'] }); duel.run().catch(e => { console.error(e); toast('發生錯誤：' + e.message, 6000); });
 }

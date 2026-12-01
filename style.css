@@ -460,3 +460,18 @@ body.narrow .lp b{font-size:21px}
 body.port #oppSay{top:auto;bottom:calc(var(--hh)*.66 + 80px)}
 body.port #oppSay::before{display:none}
 body.land #oppSay{top:auto;right:auto;left:50%;translate:-50% 0;bottom:calc(var(--hh)*.62 + 6px);max-width:56vw}
+
+/* 對手出牌：停留較久並顯示效果文字 */
+.showwrap.long .sc{animation:showl var(--sd,3s) cubic-bezier(.2,1.2,.4,1) both}
+.showwrap.long .sr{animation:spin 3s linear infinite,fadel var(--sd,3s) ease both}
+.showwrap.long .sl{animation:fadel var(--sd,3s) ease both}
+.showwrap.long.out{transition:opacity .2s;opacity:0}
+.showwrap .st{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:58px;width:min(92vw,460px);padding:12px 16px;border-radius:12px;background:linear-gradient(180deg,rgba(14,40,64,.97),rgba(6,18,30,.98));border:1px solid #e9c877;box-shadow:0 12px 30px rgba(0,0,0,.7);color:#f3ead2;font-size:15px;line-height:1.6;text-align:left;animation:fadel var(--sd,3s) ease both}
+.showwrap .st b{display:block;font-size:18px;color:#ffe9a8;margin-bottom:4px}
+.showwrap .st span{display:block;max-height:30vh;overflow:hidden}
+.showwrap .st i{display:block;margin-top:6px;font-style:normal;font-size:12px;color:#a8c8d8;text-align:right}
+body.port .showwrap.long{top:30%}
+body.land .showwrap.long{top:34%;width:min(30vw,200px)}
+body.land .showwrap .st{margin-top:46px;font-size:13px}
+@keyframes showl{0%{opacity:0;transform:scale(.4) rotateY(70deg)}8%{opacity:1;transform:scale(1.06)}12%{transform:scale(1)}100%{opacity:1;transform:scale(1)}}
+@keyframes fadel{0%{opacity:0}8%,100%{opacity:1}}
