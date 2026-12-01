@@ -111,10 +111,12 @@ function syncStands() {
   want.forEach(({ el, i }, u) => {
     let d = box.querySelector('.sd[data-u="' + u + '"]');
     if (!d) { d = document.createElement('div'); d.className = 'sd' + (STAND_SEEN.has(u) ? '' : ' rise'); d.dataset.u = u; d.style.setProperty('--ph', '-' + (Date.now() % 4200) + 'ms');
-      d.innerHTML = '<i class="ring"></i><i class="rays"></i><i class="aura"></i><i class="beam"></i><div class="pose"><img src="' + STAND[i] + '.webp" alt=""></div><i class="flash"></i><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><i class="spk s4"></i><i class="spk s5"></i>';
+      d.innerHTML = '<i class="rays"></i><i class="aura"></i><i class="beam"></i><div class="pose"><img src="' + STAND[i] + '.webp" alt=""></div><i class="flash"></i><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><i class="spk s4"></i><i class="spk s5"></i>';
       box.appendChild(d); }
-    const r = el.getBoundingClientRect(), h = Math.max(r.height, r.width);
-    d.style.left = (r.left + r.width / 2) + 'px'; d.style.top = (r.top + r.height / 2) + 'px'; d.style.setProperty('--sh', h + 'px');
+    // 只佔卡面中間的插圖框（卡框、卡名、效果文字都不遮）
+    const r = el.getBoundingClientRect();
+    d.style.left = (r.left + r.width * .125) + 'px'; d.style.top = (r.top + r.height * .185) + 'px';
+    d.style.width = (r.width * .75) + 'px'; d.style.height = (r.height * .51) + 'px'; d.style.setProperty('--sh', (r.height * .51) + 'px');
     d.classList.toggle('opp', !!el.closest('.side-opp'));
   });
   STAND_SEEN = new Set(want.keys());
