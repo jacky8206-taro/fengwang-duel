@@ -67,7 +67,7 @@ S(59, '主管遙控器', 'quick', 'enemyctl');
 T(60, '甩鍋反射', 'normal', 'mirror');
 T(61, '董事會否決', 'counter', 'judgment');
 T(62, '打卡機反彈', 'normal', 'cylinder');
-T(63, '強制調職', 'normal', 'evac');
+T(63, '強制離職', 'normal', 'evac');
 T(64, '集體請假', 'normal', 'waboku');
 /* ---------- 第二波（65–84） ---------- */
 M(65, '蒸汽工程師', '光', 4, '蒸汽派', 1700, 1200, 'steameng');
