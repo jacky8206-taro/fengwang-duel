@@ -126,14 +126,14 @@
 #chainStack .cl:last-child::after{display:none}
 
 /* ===== 階段橫幅 ===== */
-.phb{position:absolute;left:0;right:0;top:44%;translate:0 -50%;pointer-events:none;z-index:5;overflow:hidden;height:120px;display:flex;align-items:center}
+.phb{position:absolute;left:0;right:0;top:44%;translate:0 -50%;pointer-events:none;z-index:5;overflow:hidden;height:calc(84px + 7.4vw);display:flex;align-items:center}
 .phb .ph-band{position:relative;width:100%;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(90deg,transparent,rgba(10,40,110,.92) 18%,rgba(30,90,200,.92) 50%,rgba(10,40,110,.92) 82%,transparent);border-top:2px solid rgba(200,240,255,.9);border-bottom:2px solid rgba(200,240,255,.9);transform:skewY(-4deg);animation:phband var(--pd,.8s) cubic-bezier(.2,.9,.3,1) both;overflow:hidden}
 .phb.o .ph-band{background:linear-gradient(90deg,transparent,rgba(90,10,50,.92) 18%,rgba(170,40,100,.92) 50%,rgba(90,10,50,.92) 82%,transparent);border-color:rgba(255,200,225,.9)}
 .phb b{font-family:var(--serif),serif;font-size:clamp(24px,5vw,46px);font-weight:900;font-style:italic;letter-spacing:.12em;color:#fff;text-shadow:0 0 14px rgba(150,220,255,.9),0 3px 0 rgba(0,0,0,.5);transform:skewX(-12deg);animation:phtxt var(--pd,.8s) cubic-bezier(.2,.9,.3,1) both}
 .phb small{font-size:12px;letter-spacing:.5em;color:#d8f3ff;transform:skewX(-12deg)}
 .phb .ph-lines{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 40px,rgba(255,255,255,.18) 40px 42px,transparent 42px 90px);animation:phl .5s linear infinite}
 @keyframes phl{to{background-position:-180px 0}}
-.phb.big{height:180px}
+.phb.big{height:calc(132px + 7.4vw)}
 .phb.big .ph-band{height:104px;background:linear-gradient(90deg,transparent,rgba(110,8,20,.94) 14%,rgba(200,30,40,.94) 50%,rgba(110,8,20,.94) 86%,transparent);border-top:3px solid #ffe9a6;border-bottom:3px solid #ffe9a6;box-shadow:0 0 40px rgba(255,80,60,.6)}
 .phb.big b{font-size:clamp(34px,8vw,78px);background:linear-gradient(180deg,#fff,#fff1c0 45%,#f0cc6e 60%,#ffffff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 3px 0 #4a0008) drop-shadow(0 0 14px rgba(255,200,120,.8))}
 .phb.big small{color:#ffe9a6;font-size:14px}
