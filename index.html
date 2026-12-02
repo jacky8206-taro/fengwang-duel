@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1202opp">
-<link rel="stylesheet" href="duelfx.css?v=1202opp">
-<link rel="stylesheet" href="theme.css?v=1202opp">
+<link rel="stylesheet" href="style.css?v=1202cloud">
+<link rel="stylesheet" href="duelfx.css?v=1202cloud">
+<link rel="stylesheet" href="theme.css?v=1202cloud">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
@@ -25,6 +25,7 @@
     <p class="tag">收藏只是序章，決鬥才是開始。</p>
   </div>
   <div class="panel" id="menuMain">
+    <div class="acct" id="acct"></div>
     <label class="fld"><span>暱稱</span><input id="nick" maxlength="8" placeholder="決鬥者"></label>
     <div class="deckrow"><i class="ico ic-deck"></i><div class="dkinfo"><small>使用牌組</small><b id="deckName">封王預設牌組</b><em id="deckN">40 張</em></div><button class="btn blue" id="bDeck">編輯牌組</button><button class="btn dark" id="bDeckCode">代碼</button></div>
     <button class="btn big" id="bAI">電腦練習</button>
@@ -148,15 +149,17 @@
 <div id="toast"></div>
 <div id="skipHint">點一下畫面略過</div>
 
+<script src="supabase.min.js"></script>
+<script src="cloud.js?v=1202cloud"></script>
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1202opp"></script>
-<script src="cards.js?v=1202opp"></script>
-<script src="ai.js?v=1202opp"></script>
-<script src="duelfx.js?v=1202opp"></script>
-<script src="audio.js?v=1202opp"></script>
-<script src="app.js?v=1202opp"></script>
-<script src="theme.js?v=1202opp"></script>
-<script src="deck.js?v=1202opp"></script>
-<script src="orbit.js?v=1202opp"></script>
+<script src="engine.js?v=1202cloud"></script>
+<script src="cards.js?v=1202cloud"></script>
+<script src="ai.js?v=1202cloud"></script>
+<script src="duelfx.js?v=1202cloud"></script>
+<script src="audio.js?v=1202cloud"></script>
+<script src="app.js?v=1202cloud"></script>
+<script src="theme.js?v=1202cloud"></script>
+<script src="deck.js?v=1202cloud"></script>
+<script src="orbit.js?v=1202cloud"></script>
 </body>
 </html>
