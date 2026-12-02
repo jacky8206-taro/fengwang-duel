@@ -5,13 +5,28 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0e0620">
 <title>封王決鬥 PHOENIXES DUEL</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="封王決鬥">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>/* 加入主畫面後素材存在手機裡（Service Worker） */
+window.FWSW = new Promise(function (done) {
+  if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && location.hostname !== 'localhost')) return done(false);
+  navigator.serviceWorker.register('sw.js').catch(function () { });
+  if (navigator.serviceWorker.controller) return done(true);
+  navigator.serviceWorker.addEventListener('controllerchange', function () { done(true); }, { once: true });
+  setTimeout(function () { done(!!navigator.serviceWorker.controller); }, 2500);
+});
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b0c38'/%3E%3Cpath d='M32 8l20 24-20 24-20-24z' fill='none' stroke='%23e9c877' stroke-width='4'/%3E%3Cpath d='M32 20l10 12-10 12-10-12z' fill='%237c3aed'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1202fig3">
-<link rel="stylesheet" href="duelfx.css?v=1202fig3">
-<link rel="stylesheet" href="theme.css?v=1202fig3">
+<link rel="stylesheet" href="style.css?v=1202pwa1">
+<link rel="stylesheet" href="duelfx.css?v=1202pwa1">
+<link rel="stylesheet" href="theme.css?v=1202pwa1">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
@@ -154,17 +169,17 @@
 <div id="skipHint">點一下畫面略過</div>
 
 <script src="supabase.min.js"></script>
-<script src="cloud.js?v=1202fig3"></script>
+<script src="cloud.js?v=1202pwa1"></script>
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1202fig3"></script>
-<script src="cards.js?v=1202fig3"></script>
-<script src="ai.js?v=1202fig3"></script>
-<script src="duelfx.js?v=1202fig3"></script>
-<script src="audio.js?v=1202fig3"></script>
-<script src="app.js?v=1202fig3"></script>
-<script src="theme.js?v=1202fig3"></script>
-<script src="deck.js?v=1202fig3"></script>
-<script src="tutor.js?v=1202fig3"></script>
-<script src="orbit.js?v=1202fig3"></script>
+<script src="engine.js?v=1202pwa1"></script>
+<script src="cards.js?v=1202pwa1"></script>
+<script src="ai.js?v=1202pwa1"></script>
+<script src="duelfx.js?v=1202pwa1"></script>
+<script src="audio.js?v=1202pwa1"></script>
+<script src="app.js?v=1202pwa1"></script>
+<script src="theme.js?v=1202pwa1"></script>
+<script src="deck.js?v=1202pwa1"></script>
+<script src="tutor.js?v=1202pwa1"></script>
+<script src="orbit.js?v=1202pwa1"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1202fig3';
+const CV = '?v=1202pwa1';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
@@ -732,11 +732,12 @@ const VFX = ['magic', 'trap', 'pillar', 'slash', 'burst', 'shield', 'heal', 'cha
 [...new Set(Object.values(STAND))].forEach(f => ASSETS.push(f + '.webp' + CV));
 ['king', 'queen'].forEach(n => ASSETS.push('ch_' + n + '.webp'));
 let loaded = 0; const KEEP = [];
-const READY = Promise.all(ASSETS.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { loaded++; const p = $('#loadBar'); if (p) { p.style.width = (loaded / ASSETS.length * 100) + '%'; $('#loadTxt').textContent = loaded >= ASSETS.length ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + ASSETS.length; } res(); }; im.src = u; KEEP.push(im); if (im.decode) im.decode().catch(() => { }); })));
+const READY = (window.FWSW || Promise.resolve()).then(() => Promise.all(ASSETS.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { loaded++; const p = $('#loadBar'); if (p) { p.style.width = (loaded / ASSETS.length * 100) + '%'; $('#loadTxt').textContent = loaded >= ASSETS.length ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + ASSETS.length; } res(); }; im.src = u; KEEP.push(im); if (im.decode) im.decode().catch(() => { }); }))));
 READY.then(() => { setTimeout(() => { const l = $('#loading'); if (l) l.classList.add('done'); }, 400);
   /* 擴充卡（45–104 號、西趴衍生物）在背景慢慢預載，不拖慢開場 */
   const more = FW.CARD_IDS.filter(i => i > 44).map(IMG).concat(['tok5.webp']); let k = 0;
-  const next = () => { if (k >= more.length) return; const im = new Image(); im.onload = im.onerror = () => setTimeout(next, 30); im.src = more[k++]; KEEP.push(im); };
+  let warmed = false; const warm = () => { if (warmed) return; warmed = true; try { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage({ t: 'warm' }); } catch (e) { } };
+  const next = () => { if (k >= more.length) return warm(); const im = new Image(); im.onload = im.onerror = () => setTimeout(next, 30); im.src = more[k++]; KEEP.push(im); };
   for (let j = 0; j < 4; j++) next(); });
 async function whenReady(fn) { if (loaded < ASSETS.length) { toast('素材載入中，請稍候…'); await READY; } fn(); }
 if (window.FWSND) FWSND.music('lobby');
