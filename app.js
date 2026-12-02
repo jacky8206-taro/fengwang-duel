@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1202fig2';
+const CV = '?v=1202fig3';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
@@ -141,7 +141,7 @@ function cardEl(c, zt) {
   return '<div class="' + cls + '" data-u="' + c.u + '" data-i="' + (c.i || 0) + '" style="' + st + '"></div>' + inner;
 }
 /* 同仁立繪：表側在怪獸區時，立繪站在卡片上、頭部略微超出卡片（參考 Master Duel） */
-const STAND = {}; [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19].forEach(i => { STAND[i] = 'sm' + String(i).padStart(2, '0'); }); STAND[13] = STAND[14] = 'sm12';
+const STAND = {}; [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 45, 46, 47, 48, 49, 50, 51, 52, 65, 66, 67, 69, 71, 73, 75, 76, 78, 79, 80, 81, 85, 86, 87, 88, 89, 90, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115].forEach(i => { STAND[i] = 'sm' + String(i).padStart(2, '0'); }); STAND[13] = STAND[14] = 'sm12';
 let STAND_SEEN = new Set(), STAND_NOW = new Set(), STAND_BAD = new Set();
 /* 立繪畫在棋盤上方的 2D 圖層，位置跟著場上卡片（避免 3D 排序把立繪吃掉） */
 function syncStands() {
