@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1202pwa2';
+const CV = '?v=1202say1';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
@@ -470,11 +470,24 @@ function sayable(m) {
   return V.tp !== V.me || m.indexOf(on) >= 0;
 }
 let sayT = 0;
+/* 手機直式：對手動作提示縮小，放在我方辭退區左邊的空白處，不擋場上 */
+function dockSay(b) {
+  b.classList.remove('dock'); b.style.left = b.style.top = b.style.width = '';
+  if (!document.body.classList.contains('port')) return;
+  const rm = document.querySelector('#p0 .pile'), bd = document.querySelector('#plane') || document.querySelector('#arena'), par = b.offsetParent;
+  if (!rm || !bd || !par) return;
+  const r = rm.getBoundingClientRect(), B = bd.getBoundingClientRect(), P = par.getBoundingClientRect();
+  const L = Math.max(B.left, 0) + 10, W = r.left - 10 - L;
+  if (W < 140 || !r.height) return;
+  b.classList.add('dock');
+  b.style.left = (L - P.left) + 'px'; b.style.width = W + 'px';
+  b.style.top = (r.top + r.height / 2 - b.offsetHeight / 2 - P.top) + 'px';
+}
 async function say(m, T) {
   const on = V.names[1 - V.me]; const b = $('#oppSay');
   let t = m; if (t.indexOf(on + ' ') === 0) t = t.slice(on.length + 1);
   $('#osName').textContent = on; $('#osText').textContent = t; $('#osAv').textContent = on.slice(0, 1);
-  b.hidden = false; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  b.hidden = false; dockSay(b); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
   clearTimeout(sayT); sayT = setTimeout(() => { b.hidden = true; }, FAST ? 1500 : OPPSEC * 1400 + 600);
   await wait(FAST ? 300 : Math.max(300, OPPSEC * 440));
 }
