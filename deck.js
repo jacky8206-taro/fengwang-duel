@@ -36,17 +36,19 @@ function problem(cards) {
      格式：FW-XXXX-XXXX-XXXX-XXXX-C
    第 2 版（含 45–104 號擴充卡）：依 FW.CARD_IDS 的順序記 100 張卡、共 200 bit，寫成 40 碼，再加 1 碼檢查碼。
      格式：FW2-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-C
-   不分大小寫，O 當 0、I/L 當 1，空白與 - 會忽略。只用 1–40 號的牌組仍輸出第 1 版，舊版遊戲也能讀。 */
+   第 3 版（含 106–122 號老機台）：依 FW.CARD_IDS 的順序記 117 張卡、共 234 bit（補 1 bit），寫成 47 碼，再加 1 碼檢查碼。
+     格式：FW3-XXXXX-…-XX-C
+   不分大小寫，O 當 0、I/L 當 1，空白與 - 會忽略。只用 1–40 號的牌組仍輸出第 1 版、只用 104 號以內仍輸出第 2 版，舊版遊戲也能讀。 */
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 function enc(ids, cards) {
   const n = {}; cards.forEach(i => { n[i] = Math.min(3, (n[i] || 0) + 1); });
-  let bits = ''; ids.forEach(i => { bits += (n[i] || 0).toString(2).padStart(2, '0'); });
+  let bits = ''; ids.forEach(i => { bits += (n[i] || 0).toString(2).padStart(2, '0'); }); while (bits.length % 5) bits += '0';
   let out = '', sum = 0;
   for (let k = 0; k < bits.length; k += 5) { const v = parseInt(bits.slice(k, k + 5), 2); out += B32[v]; sum = (sum + v * (k / 5 + 1)) % 32; }
   return { out, chk: B32[sum] };
 }
 function dec(ids, t) {
-  const len = ids.length * 2 / 5; if (t.length !== len + 1) return null;
+  const len = Math.ceil(ids.length * 2 / 5); if (t.length !== len + 1) return null;
   let bits = '', sum = 0;
   for (let k = 0; k < len; k++) { const v = B32.indexOf(t[k]); if (v < 0) return null; bits += v.toString(2).padStart(5, '0'); sum = (sum + v * (k + 1)) % 32; }
   if (B32[sum] !== t[len]) return null;
@@ -54,15 +56,18 @@ function dec(ids, t) {
   return cards;
 }
 const V1 = Array.from({ length: 40 }, (_, i) => i + 1);
+const V2 = FW.CARD_IDS.filter(i => i <= 104);
 function deckCode(cards) {
   if (cards.every(i => i >= 1 && i <= 40)) { const e = enc(V1, cards); return 'FW-' + e.out.match(/.{4}/g).join('-') + '-' + e.chk; }
-  const e = enc(FW.CARD_IDS, cards); return 'FW2-' + e.out.match(/.{5}/g).join('-') + '-' + e.chk;
+  if (cards.every(i => i <= 104)) { const e = enc(V2, cards); return 'FW2-' + e.out.match(/.{5}/g).join('-') + '-' + e.chk; }
+  const e = enc(FW.CARD_IDS, cards); return 'FW3-' + e.out.match(/.{1,5}/g).join('-') + '-' + e.chk;
 }
 function parseCode(txt) {
   let t = String(txt || '').toUpperCase().replace(/[\s\-_.，。]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
   if (t.startsWith('FW')) t = t.slice(2);
   if (t.length === 17) return dec(V1, t);
-  if (t.length === 42 && t[0] === '2') return dec(FW.CARD_IDS, t.slice(1));
+  if (t.length === 42 && t[0] === '2') return dec(V2, t.slice(1));
+  if (t.length === 49 && t[0] === '3') return dec(FW.CARD_IDS, t.slice(1));
   return null;
 }
 /* 對戰使用中的牌組：不合規就退回預設 */
@@ -170,7 +175,7 @@ function showCode(cards, name) {
 }
 /* 匯入代碼：加成新牌組（或找到相同的），並設為對戰牌組 */
 async function importCode() {
-  const txt = await dlg({ title: '輸入牌組代碼', msg: '貼上以 FW- 開頭的牌組代碼，匯入後會直接設為對戰牌組。', value: '', max: 64, ph: 'FW-… 或 FW2-…', ok: '匯入' });
+  const txt = await dlg({ title: '輸入牌組代碼', msg: '貼上以 FW- 開頭的牌組代碼，匯入後會直接設為對戰牌組。', value: '', max: 64, ph: 'FW-…、FW2-… 或 FW3-…', ok: '匯入' });
   if (txt == null) return false;
   const cards = parseCode(txt);
   if (!cards) { toast('代碼不正確，請確認有完整貼上'); return false; }

@@ -4,7 +4,8 @@
 const VAL = { 1: 95, 2: 80, 3: 70, 4: 55, 5: 62, 6: 58, 7: 50, 8: 45, 9: 52, 10: 52, 11: 30, 12: 60, 13: 60, 14: 60, 15: 5, 16: 54, 17: 57, 18: 66, 19: 56, 20: 78, 21: 60, 22: 90, 23: 64, 24: 66, 25: 82, 26: 88, 27: 68, 28: 58, 29: 61, 30: 59, 31: 72, 32: 63, 33: 84, 34: 70, 35: 76, 36: 65, 37: 65, 38: 60, 39: 74, 40: 80, 41: 0, 42: 0, 43: 0, 44: 0,
   45: 50, 46: 85, 47: 52, 48: 40, 49: 45, 50: 55, 51: 72, 52: 72, 53: 80, 54: 92, 55: 78, 56: 74, 57: 86, 58: 66, 59: 70, 60: 88, 61: 82, 62: 76, 63: 70, 64: 55,
   65: 58, 66: 70, 67: 50, 68: 60, 69: 48, 70: 40, 71: 54, 72: 50, 73: 30, 74: 50, 75: 20, 76: 70, 77: 45, 78: 60, 79: 56, 80: 62, 81: 50, 82: 62, 83: 52, 84: 50,
-  85: 76, 86: 66, 87: 70, 88: 64, 89: 55, 90: 72, 91: 66, 92: 64, 93: 74, 94: 78, 95: 80, 96: 72, 97: 74, 98: 72, 99: 74, 100: 80, 101: 70, 102: 40, 103: 66, 104: 74, 105: 0 };
+  85: 76, 86: 66, 87: 70, 88: 64, 89: 55, 90: 72, 91: 66, 92: 64, 93: 74, 94: 78, 95: 80, 96: 72, 97: 74, 98: 72, 99: 74, 100: 80, 101: 70, 102: 40, 103: 66, 104: 74, 105: 0,
+  106: 70, 107: 78, 108: 40, 109: 50, 110: 66, 111: 60, 112: 58, 113: 52, 114: 68, 115: 60, 116: 58, 117: 70, 118: 50, 119: 55, 120: 60, 121: 62, 122: 55 };
 const FLIPS = new Set(['faith', 'fiber', 'jar', 'vindictive', 'penguin', 'merchant']);
 function makeAI(D) {
   const S = { turn: -1, n: 0, banned: new Set(), plan: 0, lastU: 0 };
@@ -57,11 +58,15 @@ function makeAI(D) {
       let s = 0; const cd = d(o.i), f = cd.fx; const fc = c.find(o.u);
       switch (o.k) {
         case 'ss': s = 95; break;
-        case 'ts': { const stolen = c.mm.some(m => m.own !== c.me); const weak = c.mm.some(m => (m.fu ? m.atk : 0) < 1500 && d(m.i).fx !== 'token'); s = stolen ? 92 : weak ? 80 : (c.mm.length && cd.atk > c.mMax ? 40 : 0); break; }
+        case 'ts': if (/不需祭品/.test(o.label || '')) { s = 85; break; } { const stolen = c.mm.some(m => m.own !== c.me); const weak = c.mm.some(m => (m.fu ? m.atk : 0) < 1500 && d(m.i).fx !== 'token'); s = stolen ? 92 : weak ? 80 : (c.mm.length && cd.atk > c.mMax ? 40 : 0); break; }
         case 'ns': {
           const beats = cd.atk > c.oMax || !c.ofu.length;
           if (cd.flip || f === 'reaper' || f === 'serpent' || ['ash', 'maxx', 'veiler', 'droll', 'crow', 'frog', 'doublecost', 'thunder'].includes(f)) s = 0;
           else if (f === 'steameng' || f === 'partyhost') s = 66;
+          else if (f === 'agear') s = 0;
+          else if (f === 'awyvern') s = 68;
+          else if (f === 'atank') s = hand.some(h => h.u !== o.u && d(h.i).name && d(h.i).name.indexOf('老機台') >= 0 && d(h.i).kind === 'm' && d(h.i).lvl <= 4) ? 67 : 40;
+          else if (f === 'ahound') s = 62;
           else if (f === 'alchapp') s = gy.filter(i => d(i).kind === 'm').length >= 2 ? 58 : 18;
           else if (f === 'lily') s = c.my.lp > 4000 ? 62 : 0;
           else if (f === 'exiled') s = c.om.length ? 74 : 40;
@@ -77,7 +82,7 @@ function makeAI(D) {
           break;
         }
         case 'tset': s = 0; break;
-        case 'ssh': s = 94; break;
+        case 'ssh': s = f === 'agear' ? (hasNS && hand.some(h => d(h.i).lvl >= 5 && (d(h.i).name || '').indexOf('機台') >= 0) ? 75 : 30) : 94; break;
         case 'kaiju': s = c.oMax >= 2000 || c.om.length === 1 && c.oMax >= 1500 ? 88 : 0; break;
         case 'hign': if (f === 'thunder') s = 70; else if (f === 'crow') s = 0; break;
         case 'flip': if (f === 'vindictive' || f === 'penguin') s = c.om.length ? 64 : 0; else if (f === 'merchant') s = 50; else if (f === 'jar') s = hand.length <= 1 ? 55 : 0; else if (f === 'faith') s = gySpell ? 59 : 0; else if (f === 'fiber') s = behind >= 3 ? 60 : 0; else s = cd.atk > c.oMax ? 30 : 0; break;
@@ -125,6 +130,13 @@ function makeAI(D) {
             case 'twin': s = c.oST.length >= 2 && hand.length >= 3 ? 50 : 0; break;
             case 'drnm': s = c.ofu.length && c.oMax > c.mMax && c.mm.length ? 60 : 0; break;
             case 'crossout': s = 0; break;
+            case 'astreet': s = c.mST.some(x => x.fu && d(x.i).fx === 'astreet') ? 0 : 64; break;
+            case 'acatapult': s = 80; break;
+            case 'afactory': s = 50; break;
+            case 'awrench': s = c.mfu.some(m => d(m.i).type === '蒸汽派') ? 56 : 0; break;
+            case 'amarch': s = 66; break;
+            case 'areboot': s = 75; break;
+            case 'abomb': s = c.mfu.some(m => (d(m.i).name || '').indexOf('機台') >= 0 && Math.floor(d(m.i).atk / 2) >= c.op.lp) ? 99 : 0; break;
             default: s = 0;
           }
           break;
@@ -168,6 +180,8 @@ function makeAI(D) {
       case 'stoploss': return one(byMax(o, x => x.atk || 0));
       case 'evenly': { const ranked = o.slice().sort((a, b) => (VAL[a.i] || 30) - (VAL[b.i] || 30)); return ranked.slice(0, req.min).map(x => x.id); }
       case 'crossout': return one(byMax(o, x => VAL[x.i] || 0));
+      case 'equipMine': return one(byMax(mine.length ? mine : o, x => x.atk || 0));
+      case 'abomb': return one(byMax(o, x => d(x.i).atk || 0));
     }
     if (req.multi) return o.slice(0, Math.max(req.min, Math.min(req.max, 1))).map(x => x.id);
     return (foes[0] || o[0]).id;
@@ -234,6 +248,9 @@ function makeAI(D) {
         else if (f === 'cosmic' || f === 'twin') go = v.tp !== c.me && v.phase === 'end' && c.oST.length > 0 && !req.lastI;
         else if (f === 'evenly') go = req.ctx === 'bpEnd';
         else if (f === 'stoploss') go = c.op.lp <= 1000;
+        else if (f === 'adragon') go = lastOpp && !req.lastMon && req.lastI > 0;
+        else if (f === 'areboot') go = !c.mm.length;
+        else if (f === 'abomb') { const tg = req.tgtU ? c.find(req.tgtU) : null; const ak = req.atkU ? c.find(req.atkU) : null; go = c.mfu.some(m => (d(m.i).name || '').indexOf('機台') >= 0 && Math.floor(d(m.i).atk / 2) >= c.op.lp) || !!(tg && ak && tg.ctl === c.me && ak.ctl !== c.me && (d(tg.i).name || '').indexOf('機台') >= 0 && ak.atk > (tg.pos === 'atk' ? tg.atk : tg.def)); }
         else if (f === 'crow') go = v.tp !== c.me && v.phase === 'end' && c.op.gy.some(i => d(i).kind === 'm' && d(i).atk >= 1800);
       }
       if (go) { S.lastU = o.u; return o.id; }
