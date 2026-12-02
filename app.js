@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1202say1';
+const CV = '?v=1202lay1';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
@@ -70,16 +70,31 @@ function layout() {
   setVar('--aL', aL + 'px'); setVar('--aR', aR + 'px'); setVar('--aT', aT + 'px'); setVar('--aB', aB + 'px'); setVar('--hh', hh + 'px'); setVar('--tilt', tilt + 'deg');
   const ar = $('#arena'), pl = $('#plane'); if (!ar || !$('#game').classList.contains('on')) return;
   let cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw')) || 70;
-  for (let k = 0; k < 3; k++) {
+  const st = $('#stage');
+  const fit = () => {
+    for (let k = 0; k < 3; k++) {
+      setVar('--cw', cw.toFixed(2) + 'px');
+      const r = pl.getBoundingClientRect(), aw = ar.clientWidth, ah = ar.clientHeight;
+      if (!r.width || !r.height) break;
+      cw = Math.max(26, Math.min(132, cw * Math.min(aw / r.width, ah / r.height) * .985));
+    }
     setVar('--cw', cw.toFixed(2) + 'px');
-    const r = pl.getBoundingClientRect(), aw = ar.clientWidth, ah = ar.clientHeight;
-    if (!r.width || !r.height) break;
-    cw = Math.max(26, Math.min(132, cw * Math.min(aw / r.width, ah / r.height) * .985));
+  };
+  fit();
+  /* 手機直式：戰場往上靠，多出來的高度讓給手牌（手牌放大，我方名牌跟著貼近戰場底部） */
+  const TOPGAP = 24;
+  if (nar && !land) {
+    st.style.transform = '';
+    const r = pl.getBoundingClientRect(), free = ar.clientHeight - r.height - TOPGAP;
+    if (free > 6) {
+      const hh2 = Math.round(Math.min(Math.max(hh, (aB + free - 66) / .66), W / 2.5, H * .3));
+      if (hh2 > hh) { hh = hh2; aB = Math.round(hh * .66 + 66); setVar('--hh', hh + 'px'); setVar('--aB', aB + 'px'); fit(); }
+    }
   }
-  setVar('--cw', cw.toFixed(2) + 'px');
-  const st = $('#stage'); st.style.transform = '';
+  st.style.transform = '';
   const r = pl.getBoundingClientRect(), ra = ar.getBoundingClientRect();
-  st.style.transform = 'translate(' + ((ra.left + ra.width / 2) - (r.left + r.width / 2)).toFixed(1) + 'px,' + ((ra.top + ra.height / 2) - (r.top + r.height / 2)).toFixed(1) + 'px)';
+  const ty = (nar && !land) ? (ra.top + Math.min(TOPGAP, Math.max(0, ra.height - r.height))) - r.top : (ra.top + ra.height / 2) - (r.top + r.height / 2);
+  st.style.transform = 'translate(' + ((ra.left + ra.width / 2) - (r.left + r.width / 2)).toFixed(1) + 'px,' + ty.toFixed(1) + 'px)';
   fitHand(); placeBubble();
 }
 /* 重新量畫面：平板／手機切到背景再回來時，瀏覽器可能用暫時的小尺寸排版、回來後卻不再通知，所以多種時機都重新量一次 */
