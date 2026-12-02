@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1202lay1';
+const CV = '?v=1202lay2';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
@@ -64,7 +64,7 @@ function layout() {
   document.body.classList.toggle('narrow', nar); document.body.classList.toggle('land', land); document.body.classList.toggle('port', nar && !land);
   let aL, aR, aT, aB, hh, tilt;
   if (land) { hh = Math.round(Math.max(66, Math.min(130, H * .25))); aL = 150; aR = 104; aT = Math.round(hh * .36 + 4); aB = Math.round(hh * .62 + 6); tilt = 26; }
-  else if (nar) { hh = Math.round(Math.max(92, Math.min(150, H * .16, W / 4.2))); aL = 4; aR = 4; aT = 124; aB = Math.round(hh * .66 + 66); tilt = 18; }
+  else if (nar) { hh = Math.round(Math.max(92, Math.min(150, H * .16, W / 4.2))); aL = 4; aR = 4; aT = 98; aB = Math.round(hh * .66 + 66); tilt = 18; }
   else { hh = Math.round(Math.max(118, Math.min(215, H * .22))); aL = Math.round(Math.max(250, Math.min(320, W * .21))); aR = 150; aT = Math.round(hh * .44 + 8); aB = Math.round(hh * .66 + 30); tilt = 32; }
   setVar('--ohh', Math.round(land ? hh * .62 : nar ? hh * .58 : hh * .56) + 'px');
   setVar('--aL', aL + 'px'); setVar('--aR', aR + 'px'); setVar('--aT', aT + 'px'); setVar('--aB', aB + 'px'); setVar('--hh', hh + 'px'); setVar('--tilt', tilt + 'deg');
@@ -87,10 +87,13 @@ function layout() {
     st.style.transform = '';
     const r = pl.getBoundingClientRect(), free = ar.clientHeight - r.height - TOPGAP;
     if (free > 6) {
-      const hh2 = Math.round(Math.min(Math.max(hh, (aB + free - 66) / .66), W / 2.5, H * .3));
-      if (hh2 > hh) { hh = hh2; aB = Math.round(hh * .66 + 66); setVar('--hh', hh + 'px'); setVar('--aB', aB + 'px'); fit(); }
-    }
-  }
+      const hh2 = Math.round(Math.min(Math.max(hh, (aB + free - 66) / .66), W / 2.15, H * .3));
+      // 手牌放大到上限後，剩下的高度改成讓手牌多露出一些
+      const hv = Math.min(1, Math.max(.66, (aB + free - 66) / hh2));
+      HIDE = Math.round((1 - hv) * 100); setVar('--hv', hv.toFixed(3));
+      if (hh2 > hh || hv > .66) { hh = hh2; aB = Math.round(hh * hv + 66); setVar('--hh', hh + 'px'); setVar('--aB', aB + 'px'); fit(); }
+    } else { HIDE = 34; setVar('--hv', '.66'); }
+  } else { HIDE = 34; setVar('--hv', '.66'); }
   st.style.transform = '';
   const r = pl.getBoundingClientRect(), ra = ar.getBoundingClientRect();
   const ty = (nar && !land) ? (ra.top + Math.min(TOPGAP, Math.max(0, ra.height - r.height))) - r.top : (ra.top + ra.height / 2) - (r.top + r.height / 2);
@@ -108,13 +111,14 @@ window.addEventListener('focus', relayoutSoon);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) relayoutSoon(); });
 if (window.visualViewport) visualViewport.addEventListener('resize', relayoutSoon);
 if (window.ResizeObserver) new ResizeObserver(() => { if (!relRaf) relRaf = requestAnimationFrame(relayout); }).observe(document.documentElement);
+let HIDE = 34; // 手牌往下藏的比例（%）
 function fitHand() {
   const h = $('#h0'); if (!h) return; const cs = [...h.children]; const n = cs.length; if (!n) return;
   const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh')) || 160;
   const w = hh * .69, avail = h.clientWidth - 12; let m = 4;
   if (n * (w + 2 * m) > avail) m = (avail / n - w) / 2;
   h.style.setProperty('--hm', m.toFixed(1) + 'px');
-  cs.forEach((c, i) => { const o = i - (n - 1) / 2; c.style.setProperty('--hr', Math.max(-14, Math.min(14, o * 3)).toFixed(1) + 'deg'); c.style.setProperty('--hy', (34 + Math.min(14, Math.abs(o) * Math.abs(o) * .9)).toFixed(1) + '%'); });
+  cs.forEach((c, i) => { const o = i - (n - 1) / 2; c.style.setProperty('--hr', Math.max(-14, Math.min(14, o * 3)).toFixed(1) + 'deg'); c.style.setProperty('--hy', (HIDE + Math.min(14, Math.abs(o) * Math.abs(o) * .9)).toFixed(1) + '%'); });
   fitOppHand();
 }
 function fitOppHand() {

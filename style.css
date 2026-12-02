@@ -315,10 +315,10 @@ body.narrow .stat b.a::before{content:"攻 ";font-size:.8em;color:var(--gold)}bo
 body.narrow .cl{width:46px}
 /* 直向 */
 body.port .plate.opp{top:6px;right:6px}
-body.port .plate.me{left:6px;bottom:calc(var(--hh)*.66 + 6px)}
-body.port #phaseBtn{width:76px;height:76px;right:8px;top:auto;bottom:calc(var(--hh)*.66 + 6px);transform:none}
+body.port .plate.me{left:6px;bottom:calc(var(--hh)*var(--hv,.66) + 6px)}
+body.port #phaseBtn{width:76px;height:76px;right:8px;top:auto;bottom:calc(var(--hh)*var(--hv,.66) + 6px);transform:none}
 body.port #phaseBtn .pp{font-size:16px}body.port #phaseBtn .pt,body.port #phaseBtn .pw{font-size:9px}
-body.port #phaseMenu{right:94px;top:auto;bottom:calc(var(--hh)*.66 + 6px);transform:none;animation:none}
+body.port #phaseMenu{right:94px;top:auto;bottom:calc(var(--hh)*var(--hv,.66) + 6px);transform:none;animation:none}
 body.port #status{left:50%;top:calc(var(--aT) - 26px);bottom:auto;font-size:11.5px;max-width:94vw}
 body.port .ohand{display:none}
 body.port #chainStack{right:6px;top:calc(var(--aT) + 6px);transform:none;flex-direction:column}
@@ -328,7 +328,7 @@ body.port .piles{width:auto;flex-direction:row;justify-content:flex-end;height:c
 body.port .half.opp .piles{justify-content:flex-start}
 body.port .pile{flex:none;width:calc(var(--cw)*.56)}
 body.port .divider{padding:0 calc(var(--cw)*.6)}
-body.port #pickBar{left:6px;right:6px;top:auto;bottom:calc(var(--hh)*.66 + 4px);transform:none;max-width:none;min-height:56px;border-radius:16px;padding:8px 8px 8px 14px;animation:none}
+body.port #pickBar{left:6px;right:6px;top:auto;bottom:calc(var(--hh)*var(--hv,.66) + 4px);transform:none;max-width:none;min-height:56px;border-radius:16px;padding:8px 8px 8px 14px;animation:none}
 body.port #pkTitle{font-size:13px}
 /* 橫向手機 */
 body.land .plate.opp{top:4px;right:4px}
@@ -451,7 +451,7 @@ body.narrow .pbody{min-width:160px;padding:11px 36px 11px 24px}
 body.narrow .plate.opp .pbody{padding:11px 24px 11px 36px}
 body.narrow .pn{font-size:9.5px;max-width:120px}
 body.narrow .lp b{font-size:21px}
-body.port #oppSay{top:auto;bottom:calc(var(--hh)*.66 + 80px)}
+body.port #oppSay{top:auto;bottom:calc(var(--hh)*var(--hv,.66) + 80px)}
 body.port #oppSay::before{display:none}
 body.land #oppSay{top:auto;right:auto;left:50%;translate:-50% 0;bottom:calc(var(--hh)*.62 + 6px);max-width:56vw}
 
