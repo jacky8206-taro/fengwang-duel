@@ -20,7 +20,7 @@ const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') :
 const BIGON = () => !FAST && BIGFX && !RMQ.matches;
 let CHAIN_LIST = {}, CHAIN_TOP = 0, PREV_ATK = null, PREV_PILE = null, PREV_PHASE = '';
 /* 對手操作展示秒數（玩家可在選單調整） */
-let OPPSEC = 3.5; try { const v = parseFloat(localStorage.getItem('fwduel-oppsec')); if (v >= .5 && v <= 10) OPPSEC = v; } catch (e) { }
+let OPPSEC = 2.5; try { const v = parseFloat(localStorage.getItem('fwduel-oppsec')); if (v >= .5 && v <= 10) OPPSEC = v; } catch (e) { }
 /* ---------- 點擊略過：演出播放中點一下畫面，立刻結束目前這段演出 ---------- */
 let SKIP = false, PLAYING = false, hintT = 0; const WAITS = new Set(), ANIMS = new Set();
 function wait(ms) { if (SKIP) return Promise.resolve(); return new Promise(r => { let t = 0; const done = () => { clearTimeout(t); WAITS.delete(done); r(); }; t = setTimeout(done, ms); WAITS.add(done); }); }
