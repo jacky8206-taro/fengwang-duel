@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1202rd6';
+const CV = '?v=1202ops1';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
@@ -12,7 +12,7 @@ const SUB = { normal: '', quick: '速攻', equip: '裝備', cont: '永續', coun
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let PRE = { on: false, dropped: [false, false], dealt: [0, 0] };
 let V = null, PROMPT = null, PICK = null, SESSION = 0, MODE = '', Q = [], busy = false, FAST = false, SPD = 1, prevField = null, chainEls = {};
-let peer = null, conn = null, pending = {}, askId = 0, again = { me: false, them: false }, oppName = '對手', oppDeck = null, duel = null;
+let peer = null, conn = null, pending = {}, askId = 0, again = { me: false, them: false }, oppName = '對手', oppDeck = null, duel = null, oppUid = null, TUTOR = false, RECORDED = -1;
 try { const v = localStorage.getItem('fwduel-speed'); SPD = v === 'slow' ? 1.5 : v === 'fast' ? .45 : 1; } catch (e) { }
 const SPEEDS = [['slow', 1.5, '慢速'], ['normal', 1, '一般'], ['fast', .45, '快速']];
 const TT = () => FAST ? .3 : SPD;
@@ -461,10 +461,11 @@ async function pump() {
     const it = Q.shift(); if (it.s !== SESSION) continue;
     if (it.t === 'sync') {
       if (!V) { V = it.m.view; if (!FAST && it.m.ev.some(e => e.t === 'start')) PRE = { on: true, dropped: [false, false], dealt: [0, 0] }; render(); }
-      for (const e of it.m.ev) { if (it.s !== SESSION) break; SKIP = false; PLAYING = true; clearTimeout(hintT); if (!FAST && e.t !== 'log') hintT = setTimeout(() => { if (!document.querySelector('#fx .showwrap.long')) skipHint(true); }, 650); try { await play(e); } catch (err) { console.error(err); } clearTimeout(hintT); skipHint(false); }
+      for (const e of it.m.ev) { if (it.s !== SESSION) break; SKIP = false; PLAYING = true; clearTimeout(hintT); if (!FAST && e.t !== 'log') hintT = setTimeout(() => { if (!document.querySelector('#fx .showwrap.long')) skipHint(true); }, 650); try { await play(e); } catch (err) { console.error(err); if (window.FWCloud) FWCloud.reportError(err, { where: 'play', ev: e && e.t }); } clearTimeout(hintT); skipHint(false); }
       PLAYING = false; SKIP = false;
       if (it.s !== SESSION) continue;
       V = it.m.view; render();
+      if (TUTOR && window.FWTUTOR) FWTUTOR.view(V);
       if (V.over) showResult();
     } else {
       const a = await prompt(it.req);
@@ -481,6 +482,7 @@ const RIB = { pick: '選擇卡片', response: '連鎖確認', yesno: '效果確�
 function prompt(req) {
   return new Promise(resolve => {
     PROMPT = { req, resolve }; PICK = null; closeBubble();
+    if (TUTOR && window.FWTUTOR) FWTUTOR.ask(req, V);
     if (req.kind === 'idle') { render(); return; }
     if (fieldPick(req)) {
       const multi = !!req.multi;
@@ -593,22 +595,36 @@ $('#helpClose').onclick = () => { $('#help').hidden = true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBubble(); $('#phaseMenu').hidden = true; $('#gearMenu').hidden = true; $('#zoom').hidden = true; $('#logDrawer').classList.remove('open'); } });
 
 /* ---------- 對局流程 ---------- */
-function resetGame() { SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; try { FWFX.clearChain(); } catch (e) { } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; PROMPT = null; PICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); closeBubble(); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = 'url(c00.webp)'; }
+function resetGame() { TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; try { FWFX.clearChain(); } catch (e) { } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; PROMPT = null; PICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); closeBubble(); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = 'url(c00.webp)'; }
 function showResult() {
   const w = V.winner, me = V.me; const box = $('#result .resin'); box.classList.toggle('lose', w !== me && w >= 0);
   if (window.FWSND) { FWSND.music(null); setTimeout(() => FWSND.sfx(w >= 0 && w !== me ? 'defeat' : 'victory'), 500); }
   $('#resT').textContent = w < 0 ? '平手' : w === me ? '勝利' : '敗北'; $('#resR').textContent = V.reason; $('#bAgain').disabled = false; $('#bAgain').textContent = '再戰一次';
   setTimeout(() => { if (V && V.over) $('#result').hidden = false; }, 700);
+  saveResult(w < 0 ? 'draw' : w === me ? 'win' : 'lose');
 }
-function startLocal() {
-  resetGame(); MODE = 'ai'; show('game');
+/* 對戰結果記到雲端（登入才記；教學場不記；同一場只記一次） */
+function saveResult(result) {
+  const note = $('#resNote');
+  if (RECORDED === SESSION) return; RECORDED = SESSION; note.textContent = '';
+  if (TUTOR) { if (window.FWTUTOR) FWTUTOR.done(result); note.textContent = '教學場不計入排行榜'; return; }
+  const C = window.FWCloud; if (!C) return;
+  if (!C.user) { note.textContent = '用 Google 登入後，戰績會計入排行榜'; return; }
+  const s = SESSION; note.textContent = '記錄戰績中…';
+  C.recordMatch({ nick: V.names[V.me], mode: MODE === 'ai' ? 'ai' : 'pvp', result, turns: V.turn, reason: V.reason, oppNick: V.names[1 - V.me], oppUid: MODE === 'ai' ? null : oppUid, deckName: FWDECK.activeName(), deckCode: FWDECK.code() })
+    .then(r => { if (s === SESSION) note.textContent = r.ok ? '戰績已計入排行榜' : '戰績沒有記錄成功'; }, () => { if (s === SESSION) note.textContent = '戰績沒有記錄成功'; });
+}
+function duelErr(e) { console.error(e); toast('發生錯誤：' + e.message, 6000); if (window.FWCloud) FWCloud.reportError(e, { where: 'duel' }); }
+function startLocal(opt) {
+  resetGame(); MODE = 'ai'; TUTOR = !!(opt && opt.tutor); show('game');
+  if (TUTOR && window.FWTUTOR) FWTUTOR.start();
   const ai = FWAI.makeAI(D); let av = null; const s = SESSION;
   const io = {
     notify(v, m) { if (s !== SESSION) return; if (v === 0) uiNotify(m); else av = m.view; },
     ask(p, req) { if (s !== SESSION) return new Promise(() => { }); if (p === 0) return uiAsk(req); return sleep(FAST ? 120 : (req.kind === 'response' ? 900 : req.kind === 'idle' ? 1500 : 1200) * SPD).then(() => s === SESSION ? ai(req, av) : new Promise(() => { })); }
   };
   const aiDeck = FW.AI_DECKS[Math.floor(Math.random() * FW.AI_DECKS.length)];
-  duel = new FW.Duel(io, { names: [nick(), '電腦'], decks: [FWDECK.active(), aiDeck] }); duel.run().catch(e => { console.error(e); toast('發生錯誤：' + e.message, 6000); });
+  duel = new FW.Duel(io, TUTOR ? { names: [nick(), '教練'], decks: [FW.DEFAULT_DECK, FW.DEFAULT_DECK], first: 0, lp: [8000, 4000] } : { names: [nick(), '電腦'], decks: [FWDECK.active(), aiDeck] }); duel.run().catch(duelErr);
 }
 function startHost() {
   resetGame(); MODE = 'host'; show('game'); const s = SESSION;
@@ -616,19 +632,20 @@ function startHost() {
     notify(v, m) { if (s !== SESSION) return; if (v === 0) uiNotify(m); else send({ t: 'sync', m }); },
     ask(p, req) { if (s !== SESSION) return new Promise(() => { }); if (p === 0) return uiAsk(req); return new Promise(res => { const id = ++askId; pending[id] = res; send({ t: 'ask', id, req }); }); }
   };
-  duel = new FW.Duel(io, { names: [nick(), oppName], decks: [FWDECK.active(), oppDeck] }); duel.run().catch(e => { console.error(e); toast('發生錯誤：' + e.message, 6000); });
+  duel = new FW.Duel(io, { names: [nick(), oppName], decks: [FWDECK.active(), oppDeck] }); duel.run().catch(duelErr);
 }
 /* ---------- 連線 ---------- */
 const PEERPRE = 'fwduel-v1-';
 const POPT = (() => { const m = /[?&]ps=([\w.]+):(\d+)/.exec(location.search); return m ? { host: m[1], port: +m[2], path: '/', secure: false, debug: 0 } : { debug: 0 }; })();
+function myUid() { try { const u = window.FWCloud && FWCloud.user; return u ? u.id : null; } catch (e) { return null; } }
 function send(m) { try { if (conn && conn.open) conn.send(m); } catch (e) { console.error(e); } }
 function netReset() { try { if (conn) conn.close(); } catch (e) { } try { if (peer) peer.destroy(); } catch (e) { } conn = null; peer = null; }
-function toLobby(msg) { netReset(); resetGame(); MODE = ''; $('#menuRoom').hidden = true; $('#menuMain').hidden = false; show('lobby'); if (msg) toast(msg, 3500); }
+function toLobby(msg) { netReset(); resetGame(); MODE = ''; oppUid = null; $('#menuRoom').hidden = true; $('#menuMain').hidden = false; show('lobby'); if (msg) toast(msg, 3500); }
 function onData(m) {
   if (!m || !m.t) return;
   switch (m.t) {
-    case 'hello': if (MODE === 'hosting') { oppName = String(m.name || '對手').slice(0, 8); oppDeck = FW.validDeck(m.deck) ? m.deck : null; send({ t: 'start', name: nick() }); startHost(); } break;
-    case 'start': if (MODE === 'joining' || MODE === 'guest') { resetGame(); MODE = 'guest'; show('game'); } break;
+    case 'hello': if (MODE === 'hosting') { oppUid = typeof m.uid === 'string' ? m.uid.slice(0, 36) : null; oppName = String(m.name || '對手').slice(0, 8); oppDeck = FW.validDeck(m.deck) ? m.deck : null; send({ t: 'start', name: nick(), uid: myUid() }); startHost(); } break;
+    case 'start': if (MODE === 'joining' || MODE === 'guest') { if (typeof m.uid === 'string') oppUid = m.uid.slice(0, 36); resetGame(); MODE = 'guest'; show('game'); } break;
     case 'sync': if (MODE === 'guest') uiNotify(m.m); break;
     case 'ask': if (MODE === 'guest') { const s = SESSION; uiAsk(m.req).then(a => { if (s === SESSION) send({ t: 'ans', id: m.id, a }); }); } break;
     case 'ans': if (MODE === 'host' && pending[m.id]) { const r = pending[m.id]; delete pending[m.id]; r(m.a); } break;
@@ -636,7 +653,7 @@ function onData(m) {
     case 'bye': toLobby('對手離開了房間'); break;
   }
 }
-function tryAgain() { if (again.me && again.them && MODE === 'host') { send({ t: 'start', name: nick() }); startHost(); } }
+function tryAgain() { if (again.me && again.them && MODE === 'host') { send({ t: 'start', name: nick(), uid: myUid() }); startHost(); } }
 function wire(c) {
   conn = c; c.on('data', onData);
   c.on('close', () => { if (conn === c && (MODE === 'host' || MODE === 'guest')) toLobby('與對手的連線中斷'); });
@@ -662,11 +679,12 @@ function join() {
   const code = ($('#code').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 4) return toast('請輸入 4 碼房號');
   MODE = 'joining'; $('#menuMain').hidden = true; $('#menuRoom').hidden = false; $('#roomCode').textContent = code; $('#roomMsg').textContent = '正在加入房間…';
   peer = new Peer(POPT);
-  peer.on('open', () => { const c = peer.connect(PEERPRE + code, { reliable: true }); wire(c); c.on('open', () => { $('#roomMsg').textContent = '連線成功，準備開始…'; send({ t: 'hello', name: nick(), deck: FWDECK.active() }); }); });
+  peer.on('open', () => { const c = peer.connect(PEERPRE + code, { reliable: true }); wire(c); c.on('open', () => { $('#roomMsg').textContent = '連線成功，準備開始…'; send({ t: 'hello', name: nick(), deck: FWDECK.active(), uid: myUid() }); }); });
   peer.on('error', peerErr);
   setTimeout(() => { if (MODE === 'joining') toLobby('加入逾時，請確認房號後再試'); }, 20000);
 }
-$('#bAI').onclick = () => whenReady(startLocal);
+$('#bAI').onclick = () => whenReady(() => startLocal());
+$('#bTutor').onclick = () => whenReady(() => startLocal({ tutor: true }));
 $('#bHost').onclick = () => whenReady(host);
 $('#bJoin').onclick = () => whenReady(join);
 $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });

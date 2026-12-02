@@ -9,6 +9,24 @@ const PRE = 'fwduel-';
 const META_TS = 'fwcloud-ts', META_UID = 'fwcloud-uid';   // 本機最後修改時間、上次同步的帳號（不同步）
 const LS = window.localStorage;
 let sb = null, user = null, pushT = 0, applying = false, googleOn = null;
+const VER = (() => { try { const m = /[?&]v=([\w.-]+)/.exec(document.currentScript.src); return m ? m[1] : ''; } catch (e) { return ''; } })();
+
+/* ---------- 線上錯誤回報：玩家遇到程式錯誤時，自動記一筆到雲端（每次開啟最多 5 筆、同樣的錯誤只記一次） ---------- */
+const errSeen = new Set(); let errN = 0, errQ = [];
+function errCtx() { const c = { path: location.pathname.slice(-40) }; try { const f = window.__FW; if (f) { c.mode = f.mode; const v = f.V; if (v) { c.turn = v.turn; c.phase = v.phase; c.tp = v.tp; c.me = v.me; } const pr = f.PROMPT; if (pr && pr.req) c.ask = pr.req.kind; } } catch (e) { } return c; }
+function reportError(err, extra) {
+  try {
+    let msg = String(err && err.message || err || '').slice(0, 500); const stack = String(err && err.stack || '').slice(0, 4000);
+    if (!msg || /^Script error\.?$/.test(msg) || /ResizeObserver loop/.test(msg)) return;
+    const key = msg + '|' + stack.slice(0, 200); if (errSeen.has(key) || errN >= 5) return; errSeen.add(key); errN++;
+    const row = { msg, stack: stack || null, ctx: Object.assign(errCtx(), extra || {}), ua: navigator.userAgent.slice(0, 300), ver: VER || null };
+    if (user) row.uid = user.id;
+    errQ.push(row); flushErr();
+  } catch (e) { }
+}
+function flushErr() { if (!sb || !errQ.length) return; const rows = errQ; errQ = []; sb.from('fw_errors').insert(rows).then(r => { if (r.error) console.warn('[cloud] err report', r.error.message); }, () => { }); }
+window.addEventListener('error', e => { if (e && (e.error || e.message)) reportError(e.error || e.message, e.filename ? { src: String(e.filename).split('/').pop().slice(0, 40) + ':' + e.lineno } : null); });
+window.addEventListener('unhandledrejection', e => { const r = e && e.reason; if (r && r.name === 'AbortError') return; reportError(r || 'unhandledrejection', { src: 'promise' }); });
 
 function snapshot() {
   const o = {};
@@ -90,9 +108,54 @@ async function logout() {
 }
 function alertMsg(t) { const n = document.querySelector('.acct-note'); if (n) n.textContent = t; else console.warn(t); }
 
+/* ---------- 對戰紀錄與排行榜 ---------- */
+async function recordMatch(m) {
+  if (!sb || !user) return { ok: false, why: 'login' };
+  const cut = (t, n) => t == null ? null : String(t).slice(0, n) || null;
+  const row = { uid: user.id, nick: cut(m.nick, 20) || '決鬥者', mode: m.mode === 'pvp' ? 'pvp' : 'ai', result: m.result, turns: Math.max(0, Math.min(999, m.turns | 0)), reason: cut(m.reason, 80), opp_nick: cut(m.oppNick, 20), opp_uid: /^[0-9a-f-]{36}$/i.test(m.oppUid || '') ? m.oppUid : null, deck_name: cut(m.deckName, 20), deck_code: cut(m.deckCode, 120), ver: VER || null };
+  const { error } = await sb.from('fw_matches').insert(row);
+  if (error) { console.warn('[cloud] match', error.message); return { ok: false, why: 'error' }; }
+  return { ok: true };
+}
+const RES = { win: '勝', lose: '敗', draw: '平' };
+let rankTab = 'pvp';
+function fmtDay(t) { const d = new Date(t); const p = n => String(n).padStart(2, '0'); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+async function drawRank() {
+  const body = document.getElementById('rankBody'); if (!body) return;
+  document.querySelectorAll('#rankTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === rankTab));
+  if (!sb) { body.innerHTML = '<p class="rnote">排行榜暫時無法使用，請稍後再試。</p>'; return; }
+  if (!user) { body.innerHTML = '<p class="rnote">用 Google 登入後，就能看到排行榜，你的對戰結果也會開始計入。</p>'; return; }
+  body.innerHTML = '<p class="rnote">讀取中…</p>'; const tab = rankTab;
+  if (tab === 'me') {
+    const { data, error } = await sb.from('fw_matches').select('created_at,mode,result,turns,opp_nick,deck_name,reason').eq('uid', user.id).order('created_at', { ascending: false }).limit(30);
+    if (tab !== rankTab) return;
+    if (error) { body.innerHTML = '<p class="rnote">讀取失敗，請稍後再試。</p>'; return; }
+    if (!data.length) { body.innerHTML = '<p class="rnote">還沒有紀錄。打完一場「電腦練習」或連線對戰，就會出現在這裡。</p>'; return; }
+    const w = data.filter(r => r.result === 'win').length;
+    body.innerHTML = '<p class="rsum">最近 ' + data.length + ' 場：' + w + ' 勝 ' + data.filter(r => r.result === 'lose').length + ' 敗</p><div class="rlist">' + data.map(r =>
+      '<div class="rrow me-' + r.result + '"><b class="rres">' + RES[r.result] + '</b><div class="rmain"><span>對 ' + esc(r.opp_nick || '對手') + '<em>' + (r.mode === 'pvp' ? '玩家對戰' : '電腦練習') + '</em></span><small>' + esc(r.deck_name || '') + '・' + r.turns + ' 回合・' + esc(r.reason || '') + '</small></div><time>' + fmtDay(r.created_at) + '</time></div>').join('') + '</div>';
+    return;
+  }
+  const { data, error } = await sb.from('fw_leaderboard').select('uid,nick,wins,losses,draws,games,last_at').eq('mode', tab);
+  if (tab !== rankTab) return;
+  if (error) { body.innerHTML = '<p class="rnote">讀取失敗，請稍後再試。</p>'; return; }
+  if (!data.length) { body.innerHTML = '<p class="rnote">' + (tab === 'pvp' ? '還沒有人打過連線對戰。開房間找朋友打一場，搶下第一名！' : '還沒有紀錄。打一場「電腦練習」就會上榜。') + '</p>'; return; }
+  data.sort((a, b) => b.wins - a.wins || (b.wins / b.games) - (a.wins / a.games) || a.games - b.games);
+  body.innerHTML = '<div class="rlist"><div class="rrow rhead"><b class="rno">名次</b><div class="rmain">決鬥者</div><span class="rnum">勝</span><span class="rnum">敗</span><span class="rnum rw">勝率</span></div>' + data.map((r, i) =>
+    '<div class="rrow' + (r.uid === user.id ? ' mine' : '') + (i < 3 ? ' top' + (i + 1) : '') + '"><b class="rno">' + (i + 1) + '</b><div class="rmain"><span>' + esc(r.nick) + (r.uid === user.id ? '<em>你</em>' : '') + '</span></div><span class="rnum">' + r.wins + '</span><span class="rnum">' + r.losses + '</span><span class="rnum rw">' + Math.round(r.wins / r.games * 100) + '%</span></div>').join('') + '</div><p class="rfoot">依勝場排序，勝場相同比勝率。中途離開的對戰不計。</p>';
+}
+function openRank(tab) { const o = document.getElementById('rank'); if (!o) return; if (tab) rankTab = tab; o.hidden = false; drawRank(); }
+function wireRank() {
+  const b = document.getElementById('bRank'); if (b) b.onclick = () => openRank();
+  const c = document.getElementById('rankClose'); if (c) c.onclick = () => { document.getElementById('rank').hidden = true; };
+  document.querySelectorAll('#rankTabs button').forEach(t => { t.onclick = () => { rankTab = t.dataset.k; drawRank(); }; });
+}
+
 function start() {
+  wireRank();
   if (!window.supabase || !window.supabase.createClient) { render(); return; }
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'fwcloud-auth' } });
+  flushErr();
   fetch(SB_URL + '/auth/v1/settings', { headers: { apikey: SB_KEY } }).then(r => r.json()).then(j => { googleOn = !!(j && j.external && j.external.google); render(); }, () => { googleOn = null; });
   let first = true;
   sb.auth.onAuthStateChange((ev, session) => {
@@ -104,6 +167,6 @@ function start() {
   });
   window.addEventListener('pagehide', () => { if (user && pushT) { clearTimeout(pushT); push(); } });
 }
-window.FWCloud = { get user() { return user; }, push: () => push() };
+window.FWCloud = { get user() { return user; }, push: () => push(), recordMatch, reportError, openRank, ver: VER };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

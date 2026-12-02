@@ -816,3 +816,47 @@ body.port .showwrap .sfig{left:52%;height:95%}
 .lset{position:absolute;top:calc(100% + 8px);right:0;width:min(320px,calc(100vw - 28px));display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:linear-gradient(180deg,rgba(10,30,50,.97),rgba(5,14,24,.98));border:1px solid rgba(233,200,119,.6);box-shadow:0 14px 34px rgba(0,0,0,.6)}
 .lset[hidden]{display:none}
 @media (max-width:640px){#lobby{padding-top:62px}}
+
+/* ===== 排行榜、新手教學、推薦牌組 ===== */
+.airow{display:flex;gap:8px}.airow .btn{flex:1;min-width:0;padding-left:6px;padding-right:6px}
+#bTutor{position:relative}
+#bTutor.fresh::after{content:"第一次玩從這裡";position:absolute;right:-6px;top:-11px;padding:2px 8px;border-radius:10px;font-size:11px;letter-spacing:.04em;font-weight:900;color:#fff;background:#d6453d;box-shadow:0 2px 8px rgba(0,0,0,.5);animation:tutorPulse 1.6s ease-in-out infinite;pointer-events:none}
+@keyframes tutorPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.resin p.resnote{margin:-12px 0 16px;font-size:12.5px;color:#9fd8c8;min-height:1.2em}
+.rankin{width:min(560px,96vw)}
+.rtabs{grid-template-columns:repeat(3,1fr);margin-bottom:0}
+.rankbody{overflow:auto;min-height:180px;max-height:56vh;font-family:var(--text)}
+.rnote{margin:34px 10px;text-align:center;color:#d9d2bd;font-size:14px;line-height:1.8}
+.rsum{margin:2px 4px 8px;color:#fbecc0;font-size:13.5px}
+.rfoot{margin:10px 4px 0;color:#a9b4c2;font-size:12px;text-align:center}
+.rlist{display:flex;flex-direction:column;gap:4px}
+.rrow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.05);color:#e8e2d0;font-size:14.5px}
+.rrow.rhead{background:none;padding:2px 12px;font-size:12px;color:#a9b4c2}
+.rrow.mine{background:rgba(233,200,119,.16);box-shadow:0 0 0 1px rgba(233,200,119,.55) inset}
+.rno{width:34px;text-align:center;font-size:16px;color:#cfd9e6;flex:none}
+.rrow.rhead .rno{font-size:12px;color:inherit;font-weight:400}
+.rrow.top1 .rno{color:#ffd95e;font-size:20px}.rrow.top2 .rno{color:#dfe6ee;font-size:18px}.rrow.top3 .rno{color:#e0a36b;font-size:18px}
+.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rmain span{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rmain em{font-style:normal;margin-left:8px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:700;background:rgba(0,0,0,.4);color:#9fd8c8}
+.rmain small{font-size:12px;color:#a9b4c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rnum{width:38px;text-align:right;flex:none;font-variant-numeric:tabular-nums}.rnum.rw{width:50px;color:#fbecc0}
+.rres{width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;flex:none;font-size:15px;background:#56606e;color:#fff}
+.me-win .rres{background:#2e8f5b}.me-lose .rres{background:#a8433d}
+.rrow time{flex:none;font-size:12px;color:#a9b4c2}
+.prelist{display:flex;flex-direction:column;gap:8px}
+.prelist .btn.two{min-height:54px;padding:8px 10px}.prelist .btn.two small{font-weight:400;font-size:12.5px;white-space:normal;text-align:center}
+#dkPre p{margin:0;color:#e2d8f7;font-family:var(--text);font-size:13.5px;line-height:1.7}
+#coach{position:fixed;z-index:34;left:50%;top:max(58px,env(safe-area-inset-top));transform:translateX(-50%);width:min(500px,calc(100vw - 20px));display:flex;gap:10px;align-items:flex-start;padding:11px 14px 11px 11px;border-radius:14px;background:linear-gradient(180deg,rgba(16,58,52,.97),rgba(6,24,22,.98));border:1px solid #9fe0c8;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.5) inset;color:#eaf7f1}
+#coach[hidden]{display:none}
+#coach.pop{animation:coachIn .28s ease-out}
+@keyframes coachIn{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%)}}
+.coav{flex:none;width:38px;height:38px;line-height:38px;text-align:center;border-radius:50%;font-weight:900;font-size:18px;color:#06302a;background:linear-gradient(180deg,#d8fff0,#6fcfae)}
+.cobody{flex:1;min-width:0}
+.cotitle{font-weight:900;font-size:15px;color:#bff3df;letter-spacing:.06em;margin-bottom:3px}
+.cotext{font-family:var(--text);font-size:14px;line-height:1.7}
+.cobtns{display:flex;align-items:center;gap:8px;margin-top:8px;justify-content:flex-end}
+.cobtns span{margin-right:auto;font-size:12px;color:#9fd8c8;white-space:nowrap}
+.cobtns .btn{min-height:34px;padding:5px 14px;font-size:13.5px}
+@media (max-width:640px){.cotext{font-size:13px;line-height:1.6}.rrow{padding:7px 8px;gap:7px;font-size:13.5px}.rrow time{display:none}}
+@media (prefers-reduced-motion:reduce){#bTutor.fresh::after,#coach.pop{animation:none}}

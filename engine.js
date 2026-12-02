@@ -166,7 +166,7 @@ class Duel {
     opt = opt || {};
     this.io = io; this.rng = opt.rng || Math.random; this.nuid = 1; this.cards = {};
     this.names = opt.names || ['玩家一', '玩家二'];
-    this.P = [0, 1].map(() => ({ lp: 8000, deck: [], hand: [], gy: [], rm: [], mz: [null, null, null, null, null], sz: [null, null, null, null, null] }));
+    this.P = [0, 1].map((_, p) => ({ lp: opt.lp && opt.lp[p] > 0 ? opt.lp[p] : 8000, deck: [], hand: [], gy: [], rm: [], mz: [null, null, null, null, null], sz: [null, null, null, null, null] }));
     this.turn = 0; this.tp = opt.first != null ? opt.first : (this.rng() < 0.5 ? 0 : 1); this.phase = '';
     this.evq = [[], []]; this.over = false; this.winner = null; this.reason = '';
     this.nsUsed = false; this.noSum = [-1, -1]; this.sumFlag = [-1, -1];

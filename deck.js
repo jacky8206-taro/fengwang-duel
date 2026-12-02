@@ -215,6 +215,14 @@ function wire() {
     ST.list.splice(cur, 1); if (ST.active >= ST.list.length || ST.active === cur) ST.active = 0; else if (ST.active > cur) ST.active--;
     save(ST); pickDeck(ST.active); draw(); lobbyDeck();
   };
+  /* 推薦牌組：現成的 4 副，一鍵帶入 */
+  const PRESETS = [['封王預設牌組', '初版 40 張，什麼都有一點，最適合剛開始玩'], ['蒸汽智謀牌組', '用陷阱與反制拖住對手，再讓蒸汽派收尾'], ['帝王技術牌組', '高星同仁與祭品出勤為主，打點高'], ['老機台牌組', '「老機台」系列一路鋪場，後期爆發力強']];
+  $d('#dkPreBtn').onclick = () => {
+    const box = $d('#dkPreList'); box.innerHTML = '';
+    PRESETS.forEach((p, k) => { const cards = FW.AI_DECKS[k]; if (!cards || problem(cards)) return; const b = document.createElement('button'); b.className = 'btn ghost two'; b.innerHTML = '<b>' + p[0] + '</b><small>' + p[1] + '</small>'; b.onclick = () => { work = cards.slice(); dirty = true; sel = work[0]; draw(); $d('#dkPre').hidden = true; toast('已帶入「' + p[0] + '」，記得儲存'); }; box.appendChild(b); });
+    $d('#dkPre').hidden = false;
+  };
+  $d('#dkPreNo').onclick = () => { $d('#dkPre').hidden = true; };
   $d('#dkReset').onclick = () => { work = DEF_IDS(); dirty = true; sel = work[0]; draw(); toast('已換成預設的 40 張，記得儲存'); };
   $d('#dkClear').onclick = async () => { if (!work.length) return; if (!await dlg({ title: '清空牌組', msg: '把目前牌組的卡片全部移除？（按儲存前都還能放棄）', ok: '清空', danger: true })) return; work = []; dirty = true; draw(); };
   $d('#dkPlus').onclick = () => add(sel);
