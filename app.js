@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1202ops1';
+const CV = '?v=1202fig1';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
@@ -140,28 +140,60 @@ function cardEl(c, zt) {
   if (c.eq) inner += '<span class="chip l">連</span>';
   return '<div class="' + cls + '" data-u="' + c.u + '" data-i="' + (c.i || 0) + '" style="' + st + '"></div>' + inner;
 }
-/* 有專屬立繪的卡：表側在場上時，立繪浮在卡片上方 */
-const STAND = { 34: 'st_34', 35: 'st_35', 36: 'st_36', 37: 'st_36', 38: 'st_38', 39: 'st_39', 40: 'st_40' };
+/* 同仁立繪：表側在怪獸區時，立繪站在卡片上、頭部略微超出卡片（參考 Master Duel） */
+const STAND = {}; [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19].forEach(i => { STAND[i] = 'sm' + String(i).padStart(2, '0'); }); STAND[13] = STAND[14] = 'sm12';
 let STAND_SEEN = new Set(), STAND_NOW = new Set();
 /* 立繪畫在棋盤上方的 2D 圖層，位置跟著場上卡片（避免 3D 排序把立繪吃掉） */
 function syncStands() {
   const box = $('#stands'); if (!box) return;
   const want = new Map();
-  if (V && $('#game').classList.contains('on')) document.querySelectorAll('#plane .zone .card[data-u]').forEach(el => { const i = +el.dataset.i; if (STAND[i] && !el.style.backgroundImage.includes('c00')) want.set(el.dataset.u, { el, i }); });
-  box.querySelectorAll('.sd').forEach(d => { if (!want.has(d.dataset.u)) d.remove(); });
+  if (V && $('#game').classList.contains('on')) document.querySelectorAll('#plane .zone.mz .card[data-u]').forEach(el => { const i = +el.dataset.i; if (STAND[i] && !el.classList.contains('own-fd') && !el.style.backgroundImage.includes('c00')) want.set(el.dataset.u, { el, i }); });
+  box.querySelectorAll('.sd:not(.gone)').forEach(d => { if (!want.has(d.dataset.u)) { d.classList.add('gone'); setTimeout(() => d.remove(), 650); } });
+  document.querySelectorAll('#plane .zone.mz.hasfig').forEach(z => { const c = z.querySelector('.card[data-u]'); if (!c || !want.has(c.dataset.u)) z.classList.remove('hasfig'); });
   want.forEach(({ el, i }, u) => {
-    let d = box.querySelector('.sd[data-u="' + u + '"]');
-    if (!d) { d = document.createElement('div'); d.className = 'sd' + (STAND_SEEN.has(u) ? '' : ' rise'); d.dataset.u = u; d.style.setProperty('--ph', '-' + (Date.now() % 4200) + 'ms');
-      d.innerHTML = '<i class="rays"></i><i class="aura"></i><i class="beam"></i><div class="pose"><img src="' + STAND[i] + '.webp" alt=""></div><i class="flash"></i><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><i class="spk s4"></i><i class="spk s5"></i>';
-      box.appendChild(d); }
-    // 只佔卡面中間的插圖框（卡框、卡名、效果文字都不遮）
-    const r = el.getBoundingClientRect();
-    d.style.left = (r.left + r.width * .125) + 'px'; d.style.top = (r.top + r.height * .185) + 'px';
-    d.style.width = (r.width * .75) + 'px'; d.style.height = (r.height * .51) + 'px'; d.style.setProperty('--sh', (r.height * .51) + 'px');
-    d.classList.toggle('opp', !!el.closest('.side-opp'));
+    let d = box.querySelector('.sd[data-u="' + u + '"]:not(.gone)');
+    if (!d || d.dataset.i !== String(i)) {
+      if (d) d.remove();
+      d = document.createElement('div'); d.className = 'sd' + (STAND_SEEN.has(u) ? '' : ' rise'); d.dataset.u = u; d.dataset.i = i; d.style.setProperty('--ph', '-' + (Date.now() % 4200) + 'ms');
+      d.innerHTML = '<i class="aura"></i><i class="rays"></i><div class="pose"><img src="' + STAND[i] + '.webp' + CV + '" alt=""></div><i class="flash"></i><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><b class="fst"></b>';
+      box.appendChild(d);
+    }
+    const r = el.getBoundingClientRect(), def = el.classList.contains('def');
+    const L = def ? r.width : r.height, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const half = def ? r.height / 2 : r.height / 2;
+    // 腳底在卡片中段偏下，立繪高度約等於卡片長邊，頭部超出卡片上緣約兩成
+    d.style.left = cx + 'px'; d.style.top = (cy + half * (def ? .45 : .5)) + 'px';
+    d.style.setProperty('--sh', (L * (def ? .9 : 1.12)) + 'px'); d.style.setProperty('--sw', (L * (def ? 1 : .86)) + 'px');
+    d.style.setProperty('--cwp', (def ? r.width * .69 : r.width) + 'px'); d.style.setProperty('--sb', (cy + half - (cy + half * (def ? .45 : .5))) + 'px');
+    d.classList.toggle('def', def); d.classList.toggle('opp', !!el.closest('.side-opp'));
+    const z = el.closest('.zone'); z.classList.add('hasfig');
+    const st = z.querySelector('.stat'), f = d.querySelector('.fst'); f.innerHTML = st ? st.innerHTML : ''; f.hidden = !st;
   });
   STAND_SEEN = new Set(want.keys());
+  standThin();
 }
+/* 選擇場上對象、或指到某張卡時，擋在上面的別張立繪變半透明 */
+let STAND_HOV = null;
+function standThin() {
+  const box = $('#stands'); if (!box) return;
+  box.classList.toggle('thin', !!(PROMPT && fieldPick(PROMPT.req)));
+  const hr = STAND_HOV && STAND_HOV.isConnected ? STAND_HOV.getBoundingClientRect() : null, hu = STAND_HOV && STAND_HOV.dataset.u;
+  box.querySelectorAll('.sd').forEach(d => {
+    let cover = false;
+    if (hr && d.dataset.u !== hu) { const p = d.querySelector('.pose img'); const q = p && p.getBoundingClientRect(); cover = !!(q && q.width && q.left < hr.right && q.right > hr.left && q.top < hr.bottom && q.bottom > hr.top); }
+    d.classList.toggle('hov', cover);
+  });
+}
+addEventListener('pointerover', ev => { const c = ev.target.closest && ev.target.closest('#plane .zone .card[data-u]'); if (c === STAND_HOV) return; STAND_HOV = c; standThin(); });
+function standOf(u) { return document.querySelector('#stands .sd[data-u="' + u + '"]:not(.gone)'); }
+/* 攻擊：立繪往目標衝一下再回位 */
+function standLunge(u, tr, T) {
+  const d = standOf(u); if (!d) return; const p = d.querySelector('.pose'); if (!p) return;
+  const r = d.getBoundingClientRect(), dx = (tr.x - r.left) * .35, dy = (tr.y - r.top) * .35;
+  p.animate([{ transform: 'none' }, { transform: 'translate(' + (-dx * .12) + 'px,' + (-dy * .12) + 'px) scale(.96)', offset: .3 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(1.12)', offset: .62 }, { transform: 'none' }], { duration: 760 * T, easing: 'cubic-bezier(.3,.7,.3,1)' });
+}
+/* 被破壞：立繪碎裂淡出 */
+function standBreak(u) { const d = standOf(u); if (!d) return; d.classList.add('gone', 'broke'); setTimeout(() => d.remove(), 700); }
 function idleOptsFor(u) { return PROMPT && PROMPT.req.kind === 'idle' ? PROMPT.req.opts.filter(o => o.u === u) : []; }
 function render() {
   if (!V) return; const me = V.me; STAND_NOW = new Set();
@@ -379,7 +411,6 @@ async function play(e) {
       w.style.setProperty('--sd', dur + 'ms');
       w.querySelector('.sc').style.backgroundImage = BG(e.i);
       if (!FAST) FWFX.enhanceShow(w, e, showSource(e));
-      if (STAND[e.i]) { const im = document.createElement('img'); im.className = 'sfig'; im.src = STAND[e.i] + '.webp'; im.alt = ''; w.appendChild(im); }
       { const r = w.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = D[e.i] || {};
         if (e.k === 'act') vfx(d.kind === 't' ? 'trap' : 'magic', cx, cy, r.width * 3.3, r.width * 3.3, 'v-spin', 1300 * T + 200, null, w);
         else vfx('pillar', cx, r.bottom + r.height * .1, r.width * 1.5, r.height * 2.1, 'v-pillar', 1000 * T + 200, null, w); }
@@ -412,10 +443,11 @@ async function play(e) {
       const mine = !a.closest('.side-opp'), bc = findCard(e.b);
       const tr = b ? null : rectOf($(mine ? '#plate1 .hex' : '#plate0 .hex'));
       if (FAST) { const r = b ? rectOf(b) : tr; const n = node('burst', r.x, r.y); await wait(200); n.remove(); break; }
+      { const r = b ? rectOf(b) : tr; standLunge(e.a, r, T); }
       await FWFX.strike(a, b, tr, { mine, direct: !e.b, def: !!(e.b && bc && bc.pos === 'def'), av: e.av, dv: e.dv });
       break;
     }
-    case 'boom': { const b = elOf(e.u); if (b) { const r = rectOf(b); const sz = Math.max(r.w, r.h) * 2.4; vfx('burst', r.x, r.y, sz, sz, 'v-burst', 700 * T + 100); const n = node('burst', r.x, r.y); if (!FAST) FWFX.destroy(r, document.querySelector((b.closest('.side-opp') ? '#p1' : '#p0') + ' .pile.gy')); shatter(b); await wait(380 * T); n.remove(); } break; }
+    case 'boom': { standBreak(e.u); const b = elOf(e.u); if (b) { const r = rectOf(b); const sz = Math.max(r.w, r.h) * 2.4; vfx('burst', r.x, r.y, sz, sz, 'v-burst', 700 * T + 100); const n = node('burst', r.x, r.y); if (!FAST) FWFX.destroy(r, document.querySelector((b.closest('.side-opp') ? '#p1' : '#p0') + ' .pile.gy')); shatter(b); await wait(380 * T); n.remove(); } break; }
     case 'dmg': case 'heal': {
       const s = e.p === me ? 0 : 1; const el = $('#lp' + s); const pl = $('#plate' + s);
       if (FAST) { const cur = +el.textContent || 0; await countLP(el, cur, Math.max(0, cur + (e.t === 'dmg' ? -e.n : e.n)), 250); break; }
@@ -703,7 +735,7 @@ const ASSETS = []; for (let i = 0; i <= 40; i++) ASSETS.push('c' + String(i).pad
 ['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'plate', 'hex', 'medal', 'btn', 'banner', 'panel', 'panel_frame'].forEach(n => ASSETS.push('ui_' + n + '.webp'));
 const VFX = ['magic', 'trap', 'pillar', 'slash', 'burst', 'shield', 'heal', 'chain', 'rays']; VFX.forEach(n => ASSETS.push('vfx_' + n + '.webp'));
 [1, 2, 3, 4].forEach(n => ASSETS.push('tok' + n + '.webp'));
-[34, 35, 36, 38, 39, 40].forEach(n => ASSETS.push('st_' + n + '.webp'));
+[...new Set(Object.values(STAND))].forEach(f => ASSETS.push(f + '.webp' + CV));
 ['king', 'queen'].forEach(n => ASSETS.push('ch_' + n + '.webp'));
 let loaded = 0; const KEEP = [];
 const READY = Promise.all(ASSETS.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { loaded++; const p = $('#loadBar'); if (p) { p.style.width = (loaded / ASSETS.length * 100) + '%'; $('#loadTxt').textContent = loaded >= ASSETS.length ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + ASSETS.length; } res(); }; im.src = u; KEEP.push(im); if (im.decode) im.decode().catch(() => { }); })));
