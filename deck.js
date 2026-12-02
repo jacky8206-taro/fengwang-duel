@@ -1,0 +1,238 @@
+/* 封王決鬥 — 牌組編輯 */
+(function () {
+'use strict';
+const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
+const { BG, toast, typeLine, show, zoom, whenReady } = FWUI;
+const KEY = 'fwduel-decks';
+const MIN = 40, MAX = 60;
+const lim = i => FW.maxCopies(i);          // 依禁止・限制卡表的上限（沒列出的卡 3 張）
+const LIMTAG = { 0: '禁止', 1: '限制 1', 2: '限制 2' };
+const DEF_IDS = () => FW.DEFAULT_DECK.slice();
+const POOL = [];            // 每個卡名一張代表卡
+const REP = {};             // 卡名 → 代表卡 id
+FW.CARD_IDS.forEach(i => { const n = D[i].name; if (REP[n] == null) { REP[n] = i; POOL.push(i); } });
+const repOf = i => REP[D[i].name];
+const KIND = { m: '同仁', s: '魔法', t: '陷阱' };
+const KORD = { m: 0, s: 1, t: 2 };
+
+/* ---------- 存取 ---------- */
+function load() {
+  let st = null; try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
+  if (!st || !Array.isArray(st.list) || !st.list.length) st = { active: 0, list: [{ name: '封王預設牌組', cards: DEF_IDS() }] };
+  st.list.forEach(d => { d.cards = (d.cards || []).filter(i => FW.isCardId(i)); });
+  if (!(st.active >= 0 && st.active < st.list.length)) st.active = 0;
+  return st;
+}
+function save(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
+function countBy(cards) { const c = {}; cards.forEach(i => { const r = repOf(i); c[r] = (c[r] || 0) + 1; }); return c; }
+function problem(cards) {
+  if (cards.length < MIN) return '牌組至少要 ' + MIN + ' 張（還差 ' + (MIN - cards.length) + ' 張）';
+  if (cards.length > MAX) return '牌組最多 ' + MAX + ' 張';
+  const c = countBy(cards); for (const r in c) { const n = lim(+r); if (c[r] > n) return n === 0 ? '「' + D[r].name + '」是禁止卡，不能放進牌組' : '「' + D[r].name + '」' + (n < 3 ? '是限制卡，' : '') + '最多放 ' + n + ' 張'; }
+  return '';
+}
+/* ---------- 牌組代碼 ----------
+   第 1 版（只含 1–40 號）：每個編號各記 0–3 張（2 bit），共 80 bit，Crockford Base32 寫成 16 碼，再加 1 碼檢查碼。
+     格式：FW-XXXX-XXXX-XXXX-XXXX-C
+   第 2 版（含 45–104 號擴充卡）：依 FW.CARD_IDS 的順序記 100 張卡、共 200 bit，寫成 40 碼，再加 1 碼檢查碼。
+     格式：FW2-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-C
+   第 3 版（含 106–122 號老機台）：依 FW.CARD_IDS 的順序記 117 張卡、共 234 bit（補 1 bit），寫成 47 碼，再加 1 碼檢查碼。
+     格式：FW3-XXXXX-…-XX-C
+   不分大小寫，O 當 0、I/L 當 1，空白與 - 會忽略。只用 1–40 號的牌組仍輸出第 1 版、只用 104 號以內仍輸出第 2 版，舊版遊戲也能讀。 */
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function enc(ids, cards) {
+  const n = {}; cards.forEach(i => { n[i] = Math.min(3, (n[i] || 0) + 1); });
+  let bits = ''; ids.forEach(i => { bits += (n[i] || 0).toString(2).padStart(2, '0'); }); while (bits.length % 5) bits += '0';
+  let out = '', sum = 0;
+  for (let k = 0; k < bits.length; k += 5) { const v = parseInt(bits.slice(k, k + 5), 2); out += B32[v]; sum = (sum + v * (k / 5 + 1)) % 32; }
+  return { out, chk: B32[sum] };
+}
+function dec(ids, t) {
+  const len = Math.ceil(ids.length * 2 / 5); if (t.length !== len + 1) return null;
+  let bits = '', sum = 0;
+  for (let k = 0; k < len; k++) { const v = B32.indexOf(t[k]); if (v < 0) return null; bits += v.toString(2).padStart(5, '0'); sum = (sum + v * (k + 1)) % 32; }
+  if (B32[sum] !== t[len]) return null;
+  const cards = []; ids.forEach((i, x) => { const c = parseInt(bits.slice(x * 2, x * 2 + 2), 2); for (let j = 0; j < c; j++) cards.push(i); });
+  return cards;
+}
+const V1 = Array.from({ length: 40 }, (_, i) => i + 1);
+const V2 = FW.CARD_IDS.filter(i => i <= 104);
+function deckCode(cards) {
+  if (cards.every(i => i >= 1 && i <= 40)) { const e = enc(V1, cards); return 'FW-' + e.out.match(/.{4}/g).join('-') + '-' + e.chk; }
+  if (cards.every(i => i <= 104)) { const e = enc(V2, cards); return 'FW2-' + e.out.match(/.{5}/g).join('-') + '-' + e.chk; }
+  const e = enc(FW.CARD_IDS, cards); return 'FW3-' + e.out.match(/.{1,5}/g).join('-') + '-' + e.chk;
+}
+function parseCode(txt) {
+  let t = String(txt || '').toUpperCase().replace(/[\s\-_.，。]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  if (t.startsWith('FW')) t = t.slice(2);
+  if (t.length === 17) return dec(V1, t);
+  if (t.length === 42 && t[0] === '2') return dec(V2, t.slice(1));
+  if (t.length === 49 && t[0] === '3') return dec(FW.CARD_IDS, t.slice(1));
+  return null;
+}
+/* 對戰使用中的牌組：不合規就退回預設 */
+window.FWDECK = {
+  active() { const st = load(); const d = st.list[st.active]; return d && !problem(d.cards) ? d.cards.slice() : DEF_IDS(); },
+  activeName() { const st = load(); const d = st.list[st.active]; return d && !problem(d.cards) ? d.name : '封王預設牌組'; },
+  code() { const st = load(); const d = st.list[st.active]; return deckCode(d && !problem(d.cards) ? d.cards : DEF_IDS()); },
+  valid(cards) { return Array.isArray(cards) && cards.every(i => FW.isCardId(i)) && !problem(cards); }
+};
+
+/* ---------- 編輯畫面 ---------- */
+let ST = null, cur = -1, work = [], dirty = false, sel = 0, kind = 'all', ty = '', q = '', sortK = 'kind', backT = 0;
+const $d = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function sorter(a, b) {
+  const x = D[a], y = D[b];
+  if (sortK === 'atk') return (y.kind === 'm' ? y.atk : -1) - (x.kind === 'm' ? x.atk : -1) || a - b;
+  if (sortK === 'lvl') return (y.kind === 'm' ? y.lvl : -1) - (x.kind === 'm' ? x.lvl : -1) || a - b;
+  if (sortK === 'name') return x.name.localeCompare(y.name, 'zh-Hant') || a - b;
+  return KORD[x.kind] - KORD[y.kind] || (x.kind === 'm' ? y.lvl - x.lvl : 0) || a - b;
+}
+const SORTS = [['kind', '種類順'], ['lvl', '等級高→低'], ['atk', '攻擊力高→低'], ['name', '卡名順']];
+
+function open() {
+  ST = load(); pickDeck(ST.active);
+  $d('#dkSort').textContent = SORTS.find(s => s[0] === sortK)[1];
+  show('deck'); draw();
+}
+function pickDeck(i) { cur = i; work = ST.list[i].cards.slice(); dirty = false; sel = work[0] || POOL[0]; }
+function drawDeckSel() {
+  const s = $d('#dkSel'); s.innerHTML = ST.list.map((d, i) => '<option value="' + i + '">' + esc(d.name) + (i === ST.active ? '（使用中）' : '') + '</option>').join('');
+  s.value = String(cur);
+}
+function draw() { drawDeckSel(); drawDeck(); drawLib(); drawInfo(); }
+function cardEl(i, n, extra) {
+  return '<div class="dkc' + (i === sel ? ' sel' : '') + (extra || '') + '" data-i="' + i + '"><div class="dki" style="background-image:' + BG(i) + '"></div>' + (n != null ? '<b class="dkn">' + n + '</b>' : '') + '</div>';
+}
+function drawDeck() {
+  const sorted = work.slice().sort(sorter);
+  $d('#dkGrid').innerHTML = sorted.map(i => cardEl(i)).join('') || '<p class="dkempty">牌組是空的。從右側卡片庫點選卡片，再按「＋1」放進牌組。</p>';
+  const m = work.filter(i => D[i].kind === 'm').length, s = work.filter(i => D[i].kind === 's').length, t = work.filter(i => D[i].kind === 't').length;
+  $d('#dkCount').innerHTML = '<b class="' + (work.length < MIN || work.length > MAX ? 'bad' : '') + '">' + work.length + '</b><span>／' + MIN + '–' + MAX + ' 張</span>';
+  $d('#dkMix').innerHTML = '<i class="km">同仁 ' + m + '</i><i class="ks">魔法 ' + s + '</i><i class="kt">陷阱 ' + t + '</i>';
+  const pr = problem(work); $d('#dkWarn').textContent = pr; $d('#dkWarn').hidden = !pr;
+  $d('#dkSave').disabled = !dirty || !!pr; $d('#dkSave').classList.toggle('dirty', dirty && !pr);
+  $d('#dkUse').hidden = cur === ST.active;
+}
+function drawLib() {
+  const c = countBy(work); const qq = q.trim();
+  const list = POOL.filter(i => (kind === 'all' || D[i].kind === kind) && (!ty || (D[i].kind === 'm' && D[i].type === ty)) && (!qq || D[i].name.includes(qq) || (TXT[i] || '').includes(qq))).sort(sorter);
+  $d('#dkLib').innerHTML = list.map(i => { const n = lim(i); return cardEl(i, null, ((c[i] || 0) >= n ? ' full' : '') + (n === 0 ? ' ban' : '')).replace('</div>', '</div>' + (n < 3 ? '<em class="dklim l' + n + '">' + LIMTAG[n] + '</em>' : '') + '<em class="dko">' + (c[i] || 0) + '/' + n + '</em><button class="dkadd" type="button" aria-label="加入 1 張">＋</button>'); }).join('') || '<p class="dkempty">找不到符合條件的卡片</p>';
+  $d('#dkLibN').textContent = list.length + ' 種';
+  document.querySelectorAll('#dkTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
+}
+function drawInfo() {
+  const i = sel; if (!i) return; const d = D[i]; const c = countBy(work)[repOf(i)] || 0;
+  $d('#dkName').textContent = d.name; $d('#dkAttr').textContent = d.kind === 'm' ? d.attr : d.kind === 's' ? '魔' : '罠';
+  $d('#dkAttr').className = 'dkattr ' + d.kind; $d('.dkinfo2').dataset.k = d.kind;
+  $d('#dkImg').style.backgroundImage = BG(i);
+  $d('#dkStats').innerHTML = d.kind === 'm'
+    ? '<div><span>等級</span><b>★' + d.lvl + '</b></div><div><span>攻擊</span><b>' + d.atk + '</b></div><div><span>守備</span><b>' + d.def + '</b></div>'
+    : '<div><span>種類</span><b>' + (d.kind === 's' ? '魔法' : '陷阱') + (ICON[i] ? '・' + ICON[i] : '') + '</b></div>';
+  $d('#dkType').textContent = typeLine(i); $d('#dkText').textContent = TXT[i] || '';
+  const n = lim(i); $d('#dkHave').textContent = n === 0 ? '禁止卡：不能放進牌組' : '牌組中 ' + c + '／' + n + ' 張' + (n < 3 ? '（限制卡）' : '');
+  $d('#dkPlus').disabled = c >= n || work.length >= MAX; $d('#dkMinus').disabled = c <= 0;
+}
+function add(i) {
+  const r = repOf(i), c = countBy(work)[r] || 0;
+  const n = lim(r); if (c >= n) return toast(n === 0 ? '「' + D[r].name + '」是禁止卡，不能放進牌組' : '「' + D[r].name + '」' + (n < 3 ? '是限制卡，' : '') + '最多放 ' + n + ' 張');
+  if (work.length >= MAX) return toast('牌組最多 ' + MAX + ' 張');
+  work.push(r); dirty = true; sel = r; drawDeck(); drawLib(); drawInfo(); bump(r);
+}
+function remove(i) {
+  const r = repOf(i); let k = work.lastIndexOf(i); if (k < 0) k = work.findIndex(x => repOf(x) === r); if (k < 0) return;
+  work.splice(k, 1); dirty = true; drawDeck(); drawLib(); drawInfo();
+}
+function bump(i) { const e = document.querySelector('#dkGrid .dkc[data-i="' + i + '"]'); if (e) { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); e.scrollIntoView({ block: 'nearest' }); } }
+function select(i) { sel = i; document.querySelectorAll('.dkc.sel').forEach(e => e.classList.remove('sel')); document.querySelectorAll('.dkc[data-i="' + i + '"]').forEach(e => e.classList.add('sel')); drawInfo(); if (innerWidth < 900) $d('#deck').classList.add('info'); }
+function doSave() { const pr = problem(work); if (pr) return toast(pr); ST.list[cur].cards = work.slice(); save(ST); dirty = false; drawDeck(); toast('已儲存「' + ST.list[cur].name + '」'); }
+function guard(fn) { if (!dirty) return fn(); const n = Date.now(); if (n - backT < 3000) { dirty = false; return fn(); } backT = n; toast('還沒儲存，再按一次就放棄這次的修改'); }
+
+/* 遊戲內對話框（不用瀏覽器原生的 prompt / confirm） */
+function dlg(o) {
+  return new Promise(res => {
+    const w = $d('#dkDlg'); $d('#dkDlgT').textContent = o.title; $d('#dkDlgM').textContent = o.msg || '';
+    const inp = $d('#dkDlgI'); inp.hidden = o.value == null; inp.maxLength = o.max || 12; inp.placeholder = o.ph || ''; inp.readOnly = !!o.ro; inp.classList.toggle('code', !!o.max); if (o.value != null) { inp.value = o.value; setTimeout(() => { inp.focus(); inp.select(); }, 50); }
+    let alt = $d('#dkDlgAlt'); if (!alt) { alt = document.createElement('button'); alt.id = 'dkDlgAlt'; alt.className = 'btn blue'; $d('#dkDlgOk').after(alt); } alt.hidden = !o.alt; alt.textContent = o.alt || ''; alt.onclick = () => done('alt');
+    $d('#dkDlgNo').textContent = o.no || '取消';
+    $d('#dkDlgOk').textContent = o.ok || '確定'; $d('#dkDlgOk').className = 'btn ' + (o.danger ? 'red' : '');
+    const done = v => { w.hidden = true; inp.onkeydown = null; res(v); };
+    $d('#dkDlgOk').onclick = () => { if (o.onOk && o.onOk(inp) === false) return; done(o.value != null ? inp.value.trim().slice(0, o.max || 12) : true); };
+    $d('#dkDlgNo').onclick = () => done(null);
+    inp.onkeydown = e => { if (e.key === 'Enter') $d('#dkDlgOk').click(); if (e.key === 'Escape') done(null); };
+    w.hidden = false;
+  });
+}
+async function copyText(t, inp) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { }
+  try { inp.readOnly = false; inp.focus(); inp.select(); inp.setSelectionRange(0, 999); const ok = document.execCommand('copy'); inp.readOnly = true; return ok; } catch (e) { return false; }
+}
+function showCode(cards, name) {
+  const code = deckCode(cards);
+  return dlg({ title: '牌組代碼', msg: '「' + name + '」的代碼。把它存起來（例如傳到 LINE 的 Keep 或記事本），換手機、換瀏覽器或清除資料後，按「輸入代碼」貼上就能還原。', value: code, max: 64, ro: true, ok: '複製代碼',
+    onOk: inp => { copyText(code, inp).then(ok => { if (ok) { toast('已複製牌組代碼'); $d('#dkDlgNo').click(); } else { toast('請長按上面的代碼手動複製'); inp.readOnly = false; inp.focus(); inp.select(); } }); return false; } });
+}
+/* 匯入代碼：加成新牌組（或找到相同的），並設為對戰牌組 */
+async function importCode() {
+  const txt = await dlg({ title: '輸入牌組代碼', msg: '貼上以 FW- 開頭的牌組代碼，匯入後會直接設為對戰牌組。', value: '', max: 64, ph: 'FW-…、FW2-… 或 FW3-…', ok: '匯入' });
+  if (txt == null) return false;
+  const cards = parseCode(txt);
+  if (!cards) { toast('代碼不正確，請確認有完整貼上'); return false; }
+  const pr = problem(cards); if (pr) { toast('這組代碼的牌組不合規：' + pr); return false; }
+  const st = load(); const sig = c => c.slice().sort((a, b) => a - b).join(',');
+  let k = st.list.findIndex(d => sig(d.cards) === sig(cards));
+  if (k < 0) {
+    if (st.list.length >= 8) { toast('最多 8 副牌組，請先刪除一副再匯入'); return false; }
+    const name = await dlg({ title: '幫匯入的牌組取名', value: '匯入的牌組', ok: '完成' }); if (name == null) return false;
+    st.list.push({ name: name || '匯入的牌組', cards }); k = st.list.length - 1;
+  }
+  st.active = k; save(st); lobbyDeck(); toast('已匯入「' + st.list[k].name + '」，對戰時會使用這副牌組');
+  return k;
+}
+function wire() {
+  $d('#bDeckCode').onclick = () => whenReady(async () => {
+    const st = load(); const d = st.list[st.active]; const ok = d && !problem(d.cards);
+    const a = await dlg({ title: '牌組代碼', msg: '目前使用「' + (ok ? d.name : '封王預設牌組') + '」。可以複製它的代碼保存起來，或輸入代碼直接帶入牌組。', ok: '複製代碼', alt: '輸入代碼' });
+    if (a === 'alt') importCode(); else if (a) showCode(ok ? d.cards : DEF_IDS(), ok ? d.name : '封王預設牌組');
+  });
+  $d('#dkCodeOut').onclick = () => { const pr = problem(work); if (pr) return toast('牌組還不合規，無法產生代碼：' + pr); showCode(work, ST.list[cur].name + (dirty ? '（未儲存的版本）' : '')); };
+  $d('#dkCodeIn').onclick = () => guard(async () => { const k = await importCode(); if (k === false) return; ST = load(); pickDeck(k); draw(); });
+  $d('#bDeck').onclick = () => whenReady(open);
+  $d('#dkBack').onclick = () => guard(() => { show('lobby'); lobbyDeck(); });
+  $d('#dkSave').onclick = doSave;
+  $d('#dkUse').onclick = () => { if (dirty) doSave(); if (dirty) return; if (problem(ST.list[cur].cards)) return toast(problem(ST.list[cur].cards)); ST.active = cur; save(ST); draw(); lobbyDeck(); toast('對戰時會使用「' + ST.list[cur].name + '」'); };
+  $d('#dkSel').onchange = e => { const v = +e.target.value; guard(() => { pickDeck(v); draw(); }); if (cur !== v) e.target.value = String(cur); };
+  $d('#dkNew').onclick = () => guard(async () => {
+    if (ST.list.length >= 8) return toast('最多 8 副牌組');
+    const name = await dlg({ title: '新增牌組', msg: '新牌組會先複製目前牌組的內容。', value: '我的牌組 ' + (ST.list.length + 1), ok: '建立' }); if (!name) return;
+    ST.list.push({ name, cards: work.slice() }); save(ST); pickDeck(ST.list.length - 1); draw(); toast('已建立「' + name + '」');
+  });
+  $d('#dkRen').onclick = async () => { const name = await dlg({ title: '牌組名稱', value: ST.list[cur].name, ok: '改名' }); if (!name) return; ST.list[cur].name = name; save(ST); drawDeckSel(); lobbyDeck(); };
+  $d('#dkDel').onclick = async () => {
+    if (ST.list.length <= 1) return toast('至少要保留 1 副牌組');
+    if (!await dlg({ title: '刪除牌組', msg: '確定要刪除「' + ST.list[cur].name + '」嗎？刪除後無法復原。', ok: '刪除', danger: true })) return;
+    ST.list.splice(cur, 1); if (ST.active >= ST.list.length || ST.active === cur) ST.active = 0; else if (ST.active > cur) ST.active--;
+    save(ST); pickDeck(ST.active); draw(); lobbyDeck();
+  };
+  $d('#dkReset').onclick = () => { work = DEF_IDS(); dirty = true; sel = work[0]; draw(); toast('已換成預設的 40 張，記得儲存'); };
+  $d('#dkClear').onclick = async () => { if (!work.length) return; if (!await dlg({ title: '清空牌組', msg: '把目前牌組的卡片全部移除？（按儲存前都還能放棄）', ok: '清空', danger: true })) return; work = []; dirty = true; draw(); };
+  $d('#dkPlus').onclick = () => add(sel);
+  $d('#dkMinus').onclick = () => remove(sel);
+  $d('#dkInfoX').onclick = () => $d('#deck').classList.remove('info');
+  $d('#dkImg').onclick = () => zoom(sel);
+  $d('#dkGrid').onclick = e => { const c = e.target.closest('.dkc'); if (c) select(+c.dataset.i); };
+  $d('#dkGrid').ondblclick = e => { const c = e.target.closest('.dkc'); if (c) remove(+c.dataset.i); };
+  $d('#dkLib').onclick = e => { const c = e.target.closest('.dkc'); if (!c) return; if (e.target.closest('.dkadd')) add(+c.dataset.i); else select(+c.dataset.i); };
+  $d('#dkLib').ondblclick = e => { const c = e.target.closest('.dkc'); if (c && !e.target.closest('.dkadd')) add(+c.dataset.i); };
+  $d('#dkTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; if (kind !== 'm' && kind !== 'all') ty = ''; $d('#dkType2').value = ty; drawLib(); };
+  $d('#dkQ').oninput = e => { q = e.target.value; drawLib(); };
+  $d('#dkType2').innerHTML = '<option value="">全部派系</option>' + FW.TYPES.filter(t => POOL.some(i => D[i].type === t)).map(t => '<option>' + t + '</option>').join('');
+  $d('#dkType2').onchange = e => { ty = e.target.value; if (ty) kind = 'm'; drawLib(); };
+  $d('#dkSort').onclick = () => { const k = SORTS.findIndex(s => s[0] === sortK); sortK = SORTS[(k + 1) % SORTS.length][0]; $d('#dkSort').textContent = SORTS[(k + 1) % SORTS.length][1]; drawDeck(); drawLib(); };
+  addEventListener('beforeunload', e => { if (dirty && $d('#deck').classList.contains('on')) { e.preventDefault(); e.returnValue = ''; } });
+  lobbyDeck();
+}
+function lobbyDeck() { const st = load(); const d = st.list[st.active]; const ok = d && !problem(d.cards); $d('#deckName').textContent = ok ? d.name : '封王預設牌組'; $d('#deckN').textContent = ok ? d.cards.length + ' 張' : (d ? '不合規，暫用預設 40 張' : '40 張'); }
+wire();
+})();

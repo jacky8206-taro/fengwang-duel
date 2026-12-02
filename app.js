@@ -1,0 +1,703 @@
+/* 封王決鬥 — 介面、特效、電腦練習、房間連線 */
+(function () {
+'use strict';
+const $ = s => document.querySelector(s);
+const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
+const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
+const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp';
+const BG = i => 'url(' + IMG(i) + ')';
+const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
+const SUB = { normal: '', quick: '速攻', equip: '裝備', cont: '永續', counter: '反擊' };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let PRE = { on: false, dropped: [false, false], dealt: [0, 0] };
+let V = null, PROMPT = null, PICK = null, SESSION = 0, MODE = '', Q = [], busy = false, FAST = false, SPD = 1, prevField = null, chainEls = {};
+let peer = null, conn = null, pending = {}, askId = 0, again = { me: false, them: false }, oppName = '對手', oppDeck = null, duel = null;
+try { const v = localStorage.getItem('fwduel-speed'); SPD = v === 'slow' ? 1.5 : v === 'fast' ? .45 : 1; } catch (e) { }
+const SPEEDS = [['slow', 1.5, '慢速'], ['normal', 1, '一般'], ['fast', .45, '快速']];
+const TT = () => FAST ? .3 : SPD;
+let BIGFX = true; try { BIGFX = localStorage.getItem('fwduel-bigfx') !== 'off'; } catch (e) { }
+const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const BIGON = () => !FAST && BIGFX && !RMQ.matches;
+let CHAIN_LIST = {}, CHAIN_TOP = 0, PREV_ATK = null, PREV_PILE = null, PREV_PHASE = '';
+/* 對手操作展示秒數（玩家可在選單調整） */
+let OPPSEC = 2.5; try { const v = parseFloat(localStorage.getItem('fwduel-oppsec')); if (v >= .5 && v <= 10) OPPSEC = v; } catch (e) { }
+/* ---------- 點擊略過：演出播放中點一下畫面，立刻結束目前這段演出 ---------- */
+let SKIP = false, PLAYING = false, hintT = 0; const WAITS = new Set(), ANIMS = new Set();
+function wait(ms) { if (SKIP) return Promise.resolve(); return new Promise(r => { let t = 0; const done = () => { clearTimeout(t); WAITS.delete(done); r(); }; t = setTimeout(done, ms); WAITS.add(done); }); }
+function track(a) { if (!a) return a; if (SKIP) { try { a.finish(); } catch (e) { } return a; } ANIMS.add(a); const rm = () => ANIMS.delete(a); a.finished.then(rm, rm); return a; }
+function skipNow() {
+  if (SKIP || !PLAYING) return; SKIP = true;
+  ANIMS.forEach(a => { try { a.finish(); } catch (e) { } }); ANIMS.clear();
+  [...WAITS].forEach(f => f());
+  try { FWFX.clearChain(); } catch (e) { }
+  const fx = document.getElementById('fx'); if (fx) fx.innerHTML = '';
+  const b = document.getElementById('banner'); if (b) { b.className = ''; b.innerHTML = ''; }
+  skipHint(false);
+}
+/* 音效：略過中或快速模式不播 */
+function sfx(n, o) { if (!SKIP && !FAST && window.FWSND) FWSND.sfx(n, o); }
+const duelTrack = () => (window.FWTHEME && FWTHEME.get() === 'xmas') ? 'xmas' : 'duel';
+function skipHint(on) { const h = document.getElementById('skipHint'); if (h) h.classList.toggle('on', !!on); }
+document.addEventListener('pointerdown', e => {
+  const t = document.getElementById('toast'); if (t && t.classList.contains('on') && !e.target.closest('#gearMenu')) t.classList.remove('on');
+  if (e.target.closest('#gear,#gearMenu,#rbtns,#logDrawer,#phaseBtn,#phaseMenu,#bubble,#modal,#msheet,#pickBar,#list,#help,#result')) return;
+  const os = document.getElementById('oppSay'); if (os && !os.hidden && !PLAYING) { os.hidden = true; clearTimeout(sayT); }
+  if (PLAYING && !PROMPT) { if (os) { os.hidden = true; clearTimeout(sayT); } skipNow(); }
+}, true);
+
+/* ---------- 基本 ---------- */
+function toast(t, ms) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms || 2600); }
+let needLayout = true;
+function show(id) { if (window.FWSND) FWSND.music(id === 'game' ? duelTrack() : 'lobby'); document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (id === 'game') { skeleton(); needLayout = true; layout(); requestAnimationFrame(layout); } }
+function skeleton() { if (V) return; const z = t => '<div class="zone ' + t + '"><i class="glyph"></i></div>'; for (let s = 0; s < 2; s++) { $('#m' + s).innerHTML = z('mz').repeat(5); $('#s' + s).innerHTML = z('sz').repeat(5); $('#p' + s).innerHTML = '<div class="pile deck"></div><div class="pile gy empty"></div><div class="pile rm empty"></div>'; } }
+function nick() { const n = ($('#nick').value || '').trim() || '決鬥者'; try { localStorage.setItem('fwduel-nick', n); } catch (e) { } return n; }
+try { $('#nick').value = localStorage.getItem('fwduel-nick') || ''; } catch (e) { }
+const narrow = () => document.body.classList.contains('narrow');
+function setVar(k, v) { document.documentElement.style.setProperty(k, v); }
+
+/* ---------- 版面 ---------- */
+function layout() {
+  const W = innerWidth, H = innerHeight;
+  if (W < 160 || H < 160) return; // 切到背景時的暫時尺寸，不要拿來排版
+  const nar = !(W >= 1000 && H >= 600), land = nar && W > H;
+  document.body.classList.toggle('narrow', nar); document.body.classList.toggle('land', land); document.body.classList.toggle('port', nar && !land);
+  let aL, aR, aT, aB, hh, tilt;
+  if (land) { hh = Math.round(Math.max(66, Math.min(130, H * .25))); aL = 150; aR = 104; aT = Math.round(hh * .36 + 4); aB = Math.round(hh * .62 + 6); tilt = 26; }
+  else if (nar) { hh = Math.round(Math.max(92, Math.min(150, H * .16, W / 4.2))); aL = 4; aR = 4; aT = 124; aB = Math.round(hh * .66 + 66); tilt = 18; }
+  else { hh = Math.round(Math.max(118, Math.min(215, H * .22))); aL = Math.round(Math.max(250, Math.min(320, W * .21))); aR = 150; aT = Math.round(hh * .44 + 8); aB = Math.round(hh * .66 + 30); tilt = 32; }
+  setVar('--ohh', Math.round(land ? hh * .62 : nar ? hh * .58 : hh * .56) + 'px');
+  setVar('--aL', aL + 'px'); setVar('--aR', aR + 'px'); setVar('--aT', aT + 'px'); setVar('--aB', aB + 'px'); setVar('--hh', hh + 'px'); setVar('--tilt', tilt + 'deg');
+  const ar = $('#arena'), pl = $('#plane'); if (!ar || !$('#game').classList.contains('on')) return;
+  let cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw')) || 70;
+  for (let k = 0; k < 3; k++) {
+    setVar('--cw', cw.toFixed(2) + 'px');
+    const r = pl.getBoundingClientRect(), aw = ar.clientWidth, ah = ar.clientHeight;
+    if (!r.width || !r.height) break;
+    cw = Math.max(26, Math.min(132, cw * Math.min(aw / r.width, ah / r.height) * .985));
+  }
+  setVar('--cw', cw.toFixed(2) + 'px');
+  const st = $('#stage'); st.style.transform = '';
+  const r = pl.getBoundingClientRect(), ra = ar.getBoundingClientRect();
+  st.style.transform = 'translate(' + ((ra.left + ra.width / 2) - (r.left + r.width / 2)).toFixed(1) + 'px,' + ((ra.top + ra.height / 2) - (r.top + r.height / 2)).toFixed(1) + 'px)';
+  fitHand(); placeBubble();
+}
+/* 重新量畫面：平板／手機切到背景再回來時，瀏覽器可能用暫時的小尺寸排版、回來後卻不再通知，所以多種時機都重新量一次 */
+let relT1 = 0, relT2 = 0, relRaf = 0;
+function relayout() { relRaf = 0; if (document.hidden || innerWidth < 160 || innerHeight < 160) return; layout(); syncStands(); }
+function relayoutSoon() { relayout(); requestAnimationFrame(relayout); clearTimeout(relT1); clearTimeout(relT2); relT1 = setTimeout(relayout, 350); relT2 = setTimeout(relayout, 1000); }
+window.addEventListener('resize', relayoutSoon);
+window.addEventListener('orientationchange', relayoutSoon);
+window.addEventListener('pageshow', relayoutSoon);
+window.addEventListener('focus', relayoutSoon);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) relayoutSoon(); });
+if (window.visualViewport) visualViewport.addEventListener('resize', relayoutSoon);
+if (window.ResizeObserver) new ResizeObserver(() => { if (!relRaf) relRaf = requestAnimationFrame(relayout); }).observe(document.documentElement);
+function fitHand() {
+  const h = $('#h0'); if (!h) return; const cs = [...h.children]; const n = cs.length; if (!n) return;
+  const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh')) || 160;
+  const w = hh * .69, avail = h.clientWidth - 12; let m = 4;
+  if (n * (w + 2 * m) > avail) m = (avail / n - w) / 2;
+  h.style.setProperty('--hm', m.toFixed(1) + 'px');
+  cs.forEach((c, i) => { const o = i - (n - 1) / 2; c.style.setProperty('--hr', Math.max(-14, Math.min(14, o * 3)).toFixed(1) + 'deg'); c.style.setProperty('--hy', (34 + Math.min(14, Math.abs(o) * Math.abs(o) * .9)).toFixed(1) + '%'); });
+  fitOppHand();
+}
+function fitOppHand() {
+  const cs = [...$('#h1').children]; const n = cs.length; if (!n) return;
+  const step = Math.min(7, 44 / Math.max(1, n - 1));
+  cs.forEach((c, i) => { const o = i - (n - 1) / 2; c.style.transform = 'translateX(-50%) rotate(' + (-o * step).toFixed(2) + 'deg)'; c.style.zIndex = i; });
+}
+/* 石材紋理 */
+(function texture() {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(256, 256, 30, 256, 256, 380); gr.addColorStop(0, '#3a1f78'); gr.addColorStop(1, '#170a33'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+    const id = g.getImageData(0, 0, 512, 512), d = id.data;
+    for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 22; d[i] += n; d[i + 1] += n * .8; d[i + 2] += n * 1.1; }
+    g.putImageData(id, 0, 0);
+    g.globalAlpha = .16; g.strokeStyle = '#d9c2ff'; g.lineWidth = 1;
+    for (let k = 0; k < 16; k++) { g.beginPath(); let x = Math.random() * 512, y = Math.random() * 512; g.moveTo(x, y); for (let j = 0; j < 5; j++) { x += (Math.random() - .5) * 140; y += (Math.random() - .5) * 140; g.quadraticCurveTo(x + (Math.random() - .5) * 60, y + (Math.random() - .5) * 60, x, y); } g.stroke(); }
+    g.globalAlpha = .07; g.strokeStyle = '#e9c877'; g.lineWidth = 2; for (let k = 64; k < 512; k += 64) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 512); g.moveTo(0, k); g.lineTo(512, k); g.stroke(); }
+    /* 改用 ui_board.webp */
+  } catch (e) { }
+})();
+
+/* ---------- 繪製 ---------- */
+function cardEl(c, zt) {
+  const known = c.i > 0, fd = !c.fu;
+  let cls = 'card', st;
+  if (zt === 'mz' && c.pos === 'def') cls += ' def';
+  if (IS_TOK(c.i) && !fd) cls += ' tok';
+  if (fd) { st = 'background-image:url(c00.webp)'; if (known) { cls += ' own-fd'; st += ';--peek:' + BG(c.i); } }
+  else st = 'background-image:' + BG(c.i);
+  let inner = '';
+  if (zt === 'mz' && c.fu && known) {
+    const b = D[c.i]; const ac = c.atk > b.atk ? 'up' : c.atk < b.atk ? 'dn' : '';
+    inner += '<div class="stat"><span class="lv">★' + b.lvl + '</span>' + (c.pos === 'def' ? '<span class="o">' + c.atk + ' / </span><b class="d">' + c.def + '</b>' : '<b class="a ' + ac + '">' + c.atk + '</b><span class="o"> / ' + c.def + '</span>') + '</div>';
+    if (c.cnt) inner += '<span class="chip">◆' + c.cnt + '</span>';
+  }
+  if (c.sw != null) inner += '<span class="chip">剩' + c.sw + '</span>';
+  if (c.eq) inner += '<span class="chip l">連</span>';
+  return '<div class="' + cls + '" data-u="' + c.u + '" data-i="' + (c.i || 0) + '" style="' + st + '"></div>' + inner;
+}
+/* 有專屬立繪的卡：表側在場上時，立繪浮在卡片上方 */
+const STAND = { 34: 'st_34', 35: 'st_35', 36: 'st_36', 37: 'st_36', 38: 'st_38', 39: 'st_39', 40: 'st_40' };
+let STAND_SEEN = new Set(), STAND_NOW = new Set();
+/* 立繪畫在棋盤上方的 2D 圖層，位置跟著場上卡片（避免 3D 排序把立繪吃掉） */
+function syncStands() {
+  const box = $('#stands'); if (!box) return;
+  const want = new Map();
+  if (V && $('#game').classList.contains('on')) document.querySelectorAll('#plane .zone .card[data-u]').forEach(el => { const i = +el.dataset.i; if (STAND[i] && !el.style.backgroundImage.includes('c00')) want.set(el.dataset.u, { el, i }); });
+  box.querySelectorAll('.sd').forEach(d => { if (!want.has(d.dataset.u)) d.remove(); });
+  want.forEach(({ el, i }, u) => {
+    let d = box.querySelector('.sd[data-u="' + u + '"]');
+    if (!d) { d = document.createElement('div'); d.className = 'sd' + (STAND_SEEN.has(u) ? '' : ' rise'); d.dataset.u = u; d.style.setProperty('--ph', '-' + (Date.now() % 4200) + 'ms');
+      d.innerHTML = '<i class="rays"></i><i class="aura"></i><i class="beam"></i><div class="pose"><img src="' + STAND[i] + '.webp" alt=""></div><i class="flash"></i><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><i class="spk s4"></i><i class="spk s5"></i>';
+      box.appendChild(d); }
+    // 只佔卡面中間的插圖框（卡框、卡名、效果文字都不遮）
+    const r = el.getBoundingClientRect();
+    d.style.left = (r.left + r.width * .125) + 'px'; d.style.top = (r.top + r.height * .185) + 'px';
+    d.style.width = (r.width * .75) + 'px'; d.style.height = (r.height * .51) + 'px'; d.style.setProperty('--sh', (r.height * .51) + 'px');
+    d.classList.toggle('opp', !!el.closest('.side-opp'));
+  });
+  STAND_SEEN = new Set(want.keys());
+}
+function idleOptsFor(u) { return PROMPT && PROMPT.req.kind === 'idle' ? PROMPT.req.opts.filter(o => o.u === u) : []; }
+function render() {
+  if (!V) return; const me = V.me; STAND_NOW = new Set();
+  const field = new Set();
+  for (let s = 0; s < 2; s++) {
+    const p = s === 0 ? me : 1 - me, pl = V.pl[p];
+    $('#n' + s).textContent = V.names[p] + '　手牌 ' + pl.hand.length; $('#av' + s).textContent = (V.names[p] || '?').slice(0, 1);
+    $('#lp' + s).textContent = pl.lp; $('#lb' + s).style.width = Math.max(0, Math.min(100, pl.lp / 80)) + '%';
+    $('#plate' + s).classList.toggle('turn', V.tp === p && !V.over);
+    for (const zt of ['mz', 'sz']) {
+      let h = ''; const idx = s === 0 ? [0, 1, 2, 3, 4] : [4, 3, 2, 1, 0];
+      for (const i of idx) { const c = pl[zt][i]; if (c) field.add(c.u); h += '<div class="zone ' + zt + '">' + (c ? cardEl(c, zt) : '<i class="glyph"></i>') + '</div>'; }
+      $('#' + (zt === 'mz' ? 'm' : 's') + s).innerHTML = h;
+    }
+    const pile = (k, lbl, arr) => { const top = arr.length ? 'background-image:' + BG(arr[arr.length - 1]) : ''; return '<div class="pile ' + k + (arr.length ? '' : ' empty') + '" data-pile="' + k + p + '" style="' + top + '"><i>' + lbl + '</i><b>' + arr.length + '</b></div>'; };
+    const pre = PRE.on, dn = pre ? pl.deck + pl.hand.length - (PRE.dealt[s] || 0) : pl.deck;
+    const deck = '<div class="pile deck' + (dn ? '' : ' empty') + (pre && !PRE.dropped[s] ? ' dk-hide' : '') + '"><i>牌組</i><b>' + dn + '</b></div>';
+    $('#p' + s).innerHTML = s === 0 ? pile('rm', '辭退', pl.rm) + pile('gy', '休假', pl.gy) + deck : deck + pile('gy', '休假', pl.gy) + pile('rm', '辭退', pl.rm);
+    const hand = pre ? pl.hand.slice(0, PRE.dealt[s] || 0) : pl.hand;
+    if (s === 0) $('#h0').innerHTML = hand.map(c => '<div class="card' + (idleOptsFor(c.u).length ? ' can' : '') + '" data-u="' + c.u + '" data-i="' + c.i + '" data-hand="1" style="background-image:' + BG(c.i) + '"></div>').join('');
+    else $('#h1').innerHTML = hand.map(() => '<div class="card" style="background-image:url(c00.webp)"></div>').join('');
+    if (s === 1) fitOppHand();
+  }
+  document.querySelector('.half.opp').classList.add('side-opp');
+  // 新登場的卡片
+  if (prevField) { const T = TT(); document.querySelectorAll('#plane [data-u]').forEach(e => { if (!prevField.has(+e.dataset.u)) { e.classList.add('enter'); if (!FAST && e.closest('.zone')) landFx(e, 'land'); const c = findCard(+e.dataset.u); if (c && c.fu && e.closest('.zone.mz')) { const r = e.getBoundingClientRect(); vfx('pillar', r.left + r.width / 2, r.bottom, r.width * 1.8, r.height * 2.4, 'v-pillar v-up', 900 * T + 100); } } }); }
+  if (prevField && !FAST) { const T = TT(); document.querySelectorAll('#plane .zone.mz [data-u]').forEach(e => { if (prevField.has(+e.dataset.u)) return; const c = findCard(+e.dataset.u); const k = c && c.fu && c.pos !== 'def' ? 'atk' : 'def'; setTimeout(() => { if (e.isConnected) FWFX.emblem(e, k); }, 420 * T); }); }
+  fxDiff(me);
+  prevField = field; requestAnimationFrame(syncStands); clearTimeout(syncStands.t); syncStands.t = setTimeout(syncStands, 700);
+  // 回合按鈕
+  const pb = $('#phaseBtn'); pb.classList.toggle('opp', V.tp !== me);
+  $('#turnNo').textContent = '第 ' + Math.max(1, V.turn) + ' 回合'; $('#phaseName').textContent = PH[V.phase] || '準備'; $('#phaseWho').textContent = V.over ? '決鬥結束' : V.tp === me ? '你的回合' : '對手回合';
+  const ready = !!(PROMPT && PROMPT.req.kind === 'idle' && PROMPT.req.opts.some(o => !o.u));
+  pb.classList.toggle('ready', ready); if (!ready) $('#phaseMenu').hidden = true;
+  // 高亮
+  let status = V.over ? '' : (V.tp === me ? '處理中…' : '對手行動中…'), mine = false;
+  if (PROMPT) {
+    const r = PROMPT.req;
+    if (r.kind === 'idle') {
+      mine = true; const n = r.opts.filter(o => o.u).length;
+      status = (r.battle ? '戰鬥階段：點選發光的同仁攻擊' : '你的' + r.title + (n ? '：點選發光的卡片行動' : '')) + '・右側圓鈕切換階段';
+      const us = new Set(r.opts.filter(o => o.u).map(o => o.u));
+      document.querySelectorAll('#plane [data-u]').forEach(e => { if (us.has(+e.dataset.u)) e.parentElement.classList.add('can'); });
+    } else if (PICK) {
+      status = '';
+      document.querySelectorAll('#plane [data-u]').forEach(e => { const u = +e.dataset.u; if (PICK.ids.has(u)) { const z = e.parentElement; z.classList.add('pick'); z.classList.toggle('picked', PICK.sel.has(u)); z.insertAdjacentHTML('beforeend', '<i class="reticle"></i>'); } });
+    } else {
+      status = '';
+      const us = new Set(); if (r.atkU) us.add(r.atkU); if (r.tgtU) us.add(r.tgtU); (r.sumU || []).forEach(u => us.add(u));
+      document.querySelectorAll('#plane [data-u]').forEach(e => { if (us.has(+e.dataset.u)) e.parentElement.classList.add('tgt'); });
+    }
+  }
+  const st = $('#status'); st.textContent = status; st.classList.toggle('mine', mine);
+  if (needLayout) { needLayout = false; layout(); }
+  fitHand();
+}
+/* 場面變化的附加演出：攻擊力增減、送進休假區／辭退區、階段切換 */
+function fxDiff(me) {
+  const atk = new Map(), pile = {};
+  for (let s = 0; s < 2; s++) { const pl = V.pl[s === 0 ? me : 1 - me]; pl.mz.forEach(c => { if (c && c.fu) atk.set(c.u, c.atk); }); pile['gy' + s] = pl.gy.length; pile['rm' + s] = pl.rm.length; }
+  if (PREV_ATK && !FAST) atk.forEach((v, u) => { const o = PREV_ATK.get(u); if (o != null && o !== v) { const el = elOf(u); if (el) FWFX.statDelta(el.parentElement, v - o); } });
+  if (PREV_PILE && !FAST && !PRE.on) for (const k in pile) if (pile[k] > (PREV_PILE[k] || 0)) { const s = +k[2], el = document.querySelector('#p' + s + ' .pile.' + k.slice(0, 2)); if (el) FWFX.absorb(el, k.slice(0, 2)); }
+  PREV_ATK = atk; PREV_PILE = pile;
+  if (PREV_PHASE && V.phase !== PREV_PHASE) { const pb = $('#phaseBtn'); pb.classList.remove('flip'); void pb.offsetWidth; pb.classList.add('flip'); }
+  PREV_PHASE = V.phase;
+}
+function addLog(m) {
+  const l = $('#log'); const d = document.createElement('div'); if (m.indexOf('──') === 0 || m.indexOf('決鬥') === 0) d.className = 't'; d.textContent = m; l.appendChild(d);
+  while (l.children.length > 500) l.removeChild(l.firstChild); l.scrollTop = l.scrollHeight;
+}
+function findCard(u) { if (!V || !u) return null; for (const pl of V.pl) { for (const zt of ['mz', 'sz']) for (const c of pl[zt]) if (c && c.u === u) return c; for (const c of pl.hand) if (c.u === u) return c; } return null; }
+
+/* ---------- 卡片詳情 ---------- */
+function typeLine(i) {
+  const d = D[i]; if (!d) return '';
+  if (d.kind === 'm') return '【' + d.type + '／' + (d.token ? '衍生物' : (d.flip ? '反轉／' : '') + '效果') + '】';
+  return '【' + (d.kind === 's' ? '魔法卡' : '陷阱卡') + (ICON[i] ? '・' + ICON[i] : '') + '】';
+}
+function statsHTML(c, compact) {
+  const d = D[c.i]; if (!d || d.kind !== 'm') return '';
+  const atk = c.atk != null ? c.atk : d.atk; const cls = atk > d.atk ? 'up' : atk < d.atk ? 'dn' : '';
+  if (compact) return d.attr + '屬性・★' + d.lvl + '<br>ATK <b class="' + cls + '">' + atk + '</b>　DEF ' + d.def + (c.cnt ? '　計數器 ' + c.cnt : '');
+  return '<div><span>等級</span><b>★' + d.lvl + '</b></div><div><span>攻擊</span><b class="' + cls + '">' + atk + '</b></div><div><span>守備</span><b>' + d.def + '</b></div>' + (c.cnt ? '<div><span>計數</span><b>◆' + c.cnt + '</b></div>' : '');
+}
+function inspect(c) {
+  const box = $('#inspect'); if (!c) return;
+  if (!c.i) { box.className = 'n'; $('#inName').textContent = '蓋放的卡片'; $('#inAttr').textContent = ''; $('#inImg').style.backgroundImage = 'url(c00.webp)'; $('#inStats').innerHTML = ''; $('#inType').textContent = ''; $('#inText').textContent = '對手蓋放的卡片，翻開前無法得知內容。'; box.dataset.i = 0; return; }
+  const d = D[c.i]; box.className = d.kind === 'm' ? '' : d.kind; box.dataset.i = c.i;
+  $('#inName').textContent = d.name; $('#inAttr').textContent = d.kind === 'm' ? d.attr : d.kind === 's' ? '魔' : '罠';
+  $('#inImg').style.backgroundImage = BG(c.i); $('#inStats').innerHTML = statsHTML(c);
+  if (d.kind !== 'm') $('#inStats').innerHTML = '<div><span>種類</span><b style="font-size:14px">' + (d.kind === 's' ? '魔法' : '陷阱') + (ICON[c.i] ? '・' + ICON[c.i] : '') + '</b></div>' + (c.sw != null ? '<div><span>剩餘</span><b>' + c.sw + ' 回合</b></div>' : '');
+  $('#inType').textContent = typeLine(c.i); $('#inText').textContent = TXT[c.i] || '';
+}
+function zoom(i) { if (!i) return; const z = $('#zImg'); z.className = 'bigcard' + (IS_TOK(i) ? ' tok' : ''); z.style.backgroundImage = BG(i); $('#zoom').hidden = false; }
+$('#zoom').onclick = () => { $('#zoom').hidden = true; };
+$('#inImg').onclick = () => zoom(+$('#inspect').dataset.i);
+function openSheet(c, opts) {
+  if (!c.i) { inspect(c); return; }
+  const d = D[c.i];
+  const im = $('#msImg'); im.className = 'msimg' + (IS_TOK(c.i) ? ' tok' : ''); im.style.backgroundImage = BG(c.i); im.onclick = () => zoom(c.i);
+  $('#msName').textContent = d.name; $('#msType').textContent = typeLine(c.i); $('#msStats').innerHTML = statsHTML(c, true);
+  $('#msText').textContent = TXT[c.i] || '';
+  const bx = $('#msBtns'); bx.innerHTML = '';
+  (opts || []).forEach(o => { const b = document.createElement('button'); b.className = 'btn' + (o.k === 'atk' ? ' red' : o.k === 'act' || o.k === 'ign' || o.k === 'hign' ? ' pur' : ''); b.textContent = o.label; b.onclick = () => answer(o.id); bx.appendChild(b); });
+  $('#msheet').hidden = false;
+}
+$('#msClose').onclick = () => { $('#msheet').hidden = true; };
+$('#msheet').addEventListener('click', e => { if (e.target.id === 'msheet') $('#msheet').hidden = true; });
+
+/* ---------- 行動選單 ---------- */
+let bubbleFor = null;
+function openBubble(el, opts) {
+  const b = $('#bubble'); b.innerHTML = '';
+  opts.forEach(o => { const x = document.createElement('button'); x.className = 'btn' + (o.k === 'atk' ? ' red' : o.k === 'act' || o.k === 'ign' || o.k === 'hign' ? ' pur' : ''); x.textContent = o.label; x.onclick = ev => { ev.stopPropagation(); answer(o.id); }; b.appendChild(x); });
+  bubbleFor = el; document.querySelectorAll('.hand .card.sel').forEach(e => e.classList.remove('sel')); if (el.dataset.hand) el.classList.add('sel');
+  b.hidden = false; placeBubble();
+}
+function placeBubble() {
+  const b = $('#bubble'); if (b.hidden || !bubbleFor) return;
+  if (!document.body.contains(bubbleFor)) { closeBubble(); return; }
+  const r = bubbleFor.getBoundingClientRect();
+  const x = Math.max(90, Math.min(innerWidth - 90, r.left + r.width / 2));
+  b.style.left = x + 'px'; b.style.top = Math.max(b.offsetHeight + 8, r.top - 12) + 'px';
+}
+function closeBubble() { $('#bubble').hidden = true; bubbleFor = null; document.querySelectorAll('.hand .card.sel').forEach(e => e.classList.remove('sel')); }
+
+/* ---------- 特效 ---------- */
+/* 卡片落到戰場：衝擊波、光環與塵土（畫在卡片所在的格子裡，跟著棋盤透視） */
+function landFx(card, kind) {
+  const z = card.closest('.zone') || card.closest('.pile'); if (!z) return;
+  const f = document.createElement('div'); f.className = 'landfx ' + kind; f.innerHTML = '<div class="lr"></div><div class="lr lr2"></div><div class="lf"></div>';
+  for (let k = 0; k < 10; k++) { const d = document.createElement('div'); d.className = 'ld'; d.style.setProperty('--a', (k * 36 + Math.random() * 20) + 'deg'); d.style.setProperty('--r', (0.9 + Math.random() * 0.7).toFixed(2)); f.appendChild(d); }
+  z.appendChild(f); setTimeout(() => f.remove(), 1100);
+}
+/* 起手 5 張：雙方輪流從牌組發到手上 */
+async function dealOpening(T) {
+  for (let k = 0; k < 5; k++) for (const s of [0, 1]) {
+    const dk = document.querySelector('#p' + s + ' .deck'); if (!dk) continue;
+    const a = rectOf(dk), tg = s === 0 ? { x: innerWidth / 2, y: innerHeight - 60 } : rectOf($('#h1'));
+    const f = node('fly', a.l, a.t); f.style.width = a.w + 'px'; f.style.height = a.h + 'px'; f.style.backgroundImage = 'url(c00.webp)';
+    const an = track(f.animate([{ transform: 'none' }, { transform: 'translate(' + (tg.x - a.x) + 'px,' + (tg.y - a.y) + 'px) scale(1.3) rotate(' + (s === 0 ? 8 : -8) + 'deg)', opacity: .25 }], { duration: 260 * T + 60, easing: 'ease-in' }));
+    an.finished.then(() => { f.remove(); PRE.dealt[s]++; render(); }).catch(() => f.remove());
+    await wait(90 * T + 20);
+  }
+  await wait(320 * T);
+}
+/* 決鬥開始：牌組從空中落到牌組區 */
+async function deckDrop(side, T) {
+  const pile = document.querySelector('#p' + side + ' .deck'); if (!pile) return;
+  const a = rectOf(pile);
+  const f = node('deckfly' + (side ? ' opp' : ''), a.l, a.t); f.style.width = a.w + 'px'; f.style.height = a.h + 'px';
+  f.innerHTML = '<div></div><div></div><div></div><div></div><div></div><div></div>';
+  const up = side ? 1 : -1, dist = Math.min(innerHeight * .5, 420);
+  await track(f.animate([
+    { transform: 'translate(' + (side ? -60 : 60) + 'px,' + (up * -dist) + 'px) scale(2.6) rotate(' + (side ? 160 : -200) + 'deg)', opacity: 0, filter: 'brightness(2.5)' },
+    { opacity: 1, offset: .35 },
+    { transform: 'translate(0,-6px) scale(1.08) rotate(' + (side ? 180 : 0) + 'deg)', filter: 'brightness(1.6)', offset: .86 },
+    { transform: 'rotate(' + (side ? 180 : 0) + 'deg)', filter: 'none' }
+  ], { duration: 620 * T + 120, easing: 'cubic-bezier(.55,0,.75,.55)' })).finished.catch(() => { });
+  PRE.dropped[side] = true; render(); const np = document.querySelector('#p' + side + ' .deck'); if (np) landFx(np, 'deck');
+  const st = $('#stage'); if (st) { st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+  const ring = node('deckring', a.x, a.y); ring.style.setProperty('--w', a.w * 4 + 'px'); setTimeout(() => ring.remove(), 900);
+  setTimeout(() => f.remove(), 60);
+  await wait(380 * T);
+}
+function rectOf(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, l: r.left, t: r.top }; }
+function elOf(u) { return u ? document.querySelector('#plane [data-u="' + u + '"]') : null; }
+function node(cls, x, y, html) { const n = document.createElement('div'); n.className = cls; if (x != null) { n.style.left = x + 'px'; n.style.top = y + 'px'; } if (html != null) n.innerHTML = html; $('#fx').appendChild(n); return n; }
+function sideCenter(mine) { const r = $('#plane').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * (mine ? .72 : .3) }; }
+function vfx(name, x, y, w, h, cls, ms, rot, before) {
+  const n = document.createElement('div'); n.className = 'vfx ' + cls; n.style.left = x + 'px'; n.style.top = y + 'px'; n.style.width = w + 'px'; n.style.height = h + 'px';
+  n.style.backgroundImage = 'url(vfx_' + name + '.webp)'; if (rot != null) n.style.rotate = rot + 'rad';
+  const f = $('#fx'); if (before && before.parentNode === f) f.insertBefore(n, before); else f.appendChild(n);
+  n.style.animationDuration = Math.max(120, ms - 100) + 'ms';
+  setTimeout(() => n.remove(), ms); return n;
+}
+function shatter(el) {
+  const r = el.getBoundingClientRect(); const bg = el.style.backgroundImage; if (!bg || r.width < 4) return;
+  const cols = 3, rows = 4, w = r.width / cols, h = r.height / rows;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    const s = node('shard'); s.style.cssText += 'left:' + (r.left + i * w) + 'px;top:' + (r.top + j * h) + 'px;width:' + w + 'px;height:' + h + 'px;background-image:' + bg + ';background-size:' + r.width + 'px ' + r.height + 'px;background-position:' + (-i * w) + 'px ' + (-j * h) + 'px';
+    const dx = (i - 1) * (40 + Math.random() * 60), dy = (j - 1.5) * (30 + Math.random() * 50) + 30, rot = (Math.random() - .5) * 220;
+    s.animate([{ transform: 'none', opacity: 1, filter: 'brightness(2.2)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(' + rot + 'deg) scale(.6)', opacity: 0, filter: 'brightness(1)' }], { duration: 650, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' }).onfinish = () => s.remove();
+  }
+  el.style.visibility = 'hidden';
+}
+function countLP(el, from, to, ms) {
+  return new Promise(res => { const t0 = performance.now(); const f = t => { const k = SKIP ? 1 : Math.min(1, (t - t0) / ms); el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+}
+/* 卡片放大時從哪裡飛出：場上、手牌，或對手手牌 */
+function showSource(e) {
+  const me = V ? V.me : 0;
+  let el = e.u ? (elOf(e.u) || document.querySelector('#h0 [data-u="' + e.u + '"]')) : null;
+  if (!el && e.p !== me) { const hs = $('#h1').children; el = hs.length ? hs[Math.floor(hs.length / 2)] : null; }
+  if (!el && e.p === me) el = $('#h0');
+  return el;
+}
+FWFX.init({ T: TT, big: BIGON, BG, me: () => V ? V.me : 0, center: sideCenter, vfx, countLP, wait, track, skipping: () => SKIP, sfx: (n, o) => { if (!FAST && window.FWSND) FWSND.sfx(n, o); }, duck: (l, s) => window.FWSND && FWSND.duck(l, s) });
+function banner(cls, big, small, ms) { const b = $('#banner'); b.className = cls; b.innerHTML = '<span><b>' + big + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</span>'; void b.offsetWidth; b.classList.add('on'); return wait(ms); }
+async function play(e) {
+  const me = V ? V.me : 0; const T = TT();
+  switch (e.t) {
+    case 'log': addLog(e.m); if (/無效/.test(e.m) && !FAST) await FWFX.stamp('無效'); if (V && sayable(e.m)) await say(e.m, T); break;
+    case 'start': sfx('start'); if (PRE.on) { await deckDrop(1, T); PRE.dropped[1] = true; await deckDrop(0, T); PRE.dropped[0] = true; await wait(200 * T); await dealOpening(T); PRE.on = false; render(); } await banner('start', '決鬥開始', '', 1100 * T); break;
+    case 'turn': sfx(e.p === me ? 'turn' : 'turn_opp'); await banner(e.p === me ? '' : 'opp', e.p === me ? '你的回合' : '對手的回合', '', 950 * T); break;
+    case 'show': {
+      const opp = e.p !== me, dd = D[e.i] || {};
+      if (e.k === 'sum' && e.big && !FAST) await FWFX.gate(opp);
+      sfx(e.k === 'act' ? (dd.kind === 't' ? 'trap' : dd.kind === 's' ? 'spell' : 'spell') : e.k === 'flip' ? 'place' : (e.big ? 'place' : 'summon'), e.k === 'flip' ? { rate: .85 } : null);
+      if (e.k === 'flip') sfx('summon', { delay: .12 });
+      // the opponent's card stays up longer, with its effect text, so it can be read; tap anywhere to continue early
+      const dur = opp ? (FAST ? 900 : OPPSEC * 1000) : 820 * T;
+      const cap = opp && !FAST && dd.name ? '<div class="st"><b>' + dd.name + '</b>' + (TXT[e.i] ? '<span>' + TXT[e.i].replace(/\n/g, '<br>') + '</span>' : '') + '<i>點一下畫面繼續</i></div>' : '';
+      const w = node('showwrap' + (opp ? ' opp long' : '') + (IS_TOK(e.i) ? ' tok' : ''), null, null, '<div class="sr"></div><div class="sc"></div><div class="sl">' + (e.k === 'sum' ? '出勤' : e.k === 'flip' ? '反轉' : '發動') + '</div>' + cap);
+      w.style.setProperty('--sd', dur + 'ms');
+      w.querySelector('.sc').style.backgroundImage = BG(e.i);
+      if (!FAST) FWFX.enhanceShow(w, e, showSource(e));
+      if (STAND[e.i]) { const im = document.createElement('img'); im.className = 'sfig'; im.src = STAND[e.i] + '.webp'; im.alt = ''; w.appendChild(im); }
+      { const r = w.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = D[e.i] || {};
+        if (e.k === 'act') vfx(d.kind === 't' ? 'trap' : 'magic', cx, cy, r.width * 3.3, r.width * 3.3, 'v-spin', 1300 * T + 200, null, w);
+        else vfx('pillar', cx, r.bottom + r.height * .1, r.width * 1.5, r.height * 2.1, 'v-pillar', 1000 * T + 200, null, w); }
+      if (opp) { let done; const tap = new Promise(r => { done = r; }); const h = () => done(); setTimeout(() => addEventListener('pointerdown', h, { once: true }), 500);
+        await Promise.race([wait(dur), tap]); removeEventListener('pointerdown', h);
+        w.classList.add('out'); await wait(220); } else await wait(dur);
+      w.remove();
+      if (e.k === 'act' && !FAST) { const fe = elOf(e.u); if (fe && fe.closest('.zone.sz')) { fe.classList.remove('lift'); void fe.offsetWidth; fe.style.setProperty('--lt', (1100 * T) + 'ms'); fe.classList.add('lift'); landFx(fe, 'act'); setTimeout(() => fe.classList.remove('lift'), 1150 * T); await wait(650 * T); } }
+      break;
+    }
+    case 'draw': {
+      if (FAST) break; sfx('draw'); const dk = document.querySelector((e.p === me ? '#p0' : '#p1') + ' .deck'); if (!dk) break;
+      const a = rectOf(dk), tg = e.p === me ? { x: innerWidth / 2 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--aL')) - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--aR'))) / 2, y: innerHeight - 60 } : rectOf($('#h1'));
+      const f = node('fly', a.l, a.t); f.style.width = a.w + 'px'; f.style.height = a.h + 'px'; f.style.backgroundImage = 'url(c00.webp)';
+      await track(f.animate([{ transform: 'none' }, { transform: 'translate(' + (tg.x - a.x) + 'px,' + (tg.y - a.y) + 'px) scale(1.3) rotate(' + (e.p === me ? 8 : -8) + 'deg)', opacity: .2 }], { duration: 320, easing: 'ease-in' })).finished.catch(() => { });
+      f.remove(); break;
+    }
+    case 'mats': { const els = (e.us || []).map(u => elOf(u)); if (!FAST) await FWFX.materials(e, els); break; }
+    case 'phase': if (!FAST) await FWFX.phase(e.ph, e.p === me); break;
+    case 'set': sfx('place'); break;
+    case 'atk': {
+      const a = elOf(e.a); if (!a) break; const b = elOf(e.b);
+      const rb = b ? rectOf(b) : rectOf($(e.p === me ? '#plate1 .hex' : '#plate0 .hex'));
+      if (FAST) break;
+      const ac = findCard(e.a); await FWFX.declare(a, rb, ac ? ac.atk : null, e.p === me); break;
+    }
+    case 'clash': {
+      const a = elOf(e.a), b = elOf(e.b);
+      if (!a) { if (b) { const r = rectOf(b); const n = node('burst', r.x, r.y); await wait(300 * T); n.remove(); } break; }
+      const mine = !a.closest('.side-opp'), bc = findCard(e.b);
+      const tr = b ? null : rectOf($(mine ? '#plate1 .hex' : '#plate0 .hex'));
+      if (FAST) { const r = b ? rectOf(b) : tr; const n = node('burst', r.x, r.y); await wait(200); n.remove(); break; }
+      await FWFX.strike(a, b, tr, { mine, direct: !e.b, def: !!(e.b && bc && bc.pos === 'def'), av: e.av, dv: e.dv });
+      break;
+    }
+    case 'boom': { const b = elOf(e.u); if (b) { const r = rectOf(b); const sz = Math.max(r.w, r.h) * 2.4; vfx('burst', r.x, r.y, sz, sz, 'v-burst', 700 * T + 100); const n = node('burst', r.x, r.y); if (!FAST) FWFX.destroy(r, document.querySelector((b.closest('.side-opp') ? '#p1' : '#p0') + ' .pile.gy')); shatter(b); await wait(380 * T); n.remove(); } break; }
+    case 'dmg': case 'heal': {
+      const s = e.p === me ? 0 : 1; const el = $('#lp' + s); const pl = $('#plate' + s);
+      if (FAST) { const cur = +el.textContent || 0; await countLP(el, cur, Math.max(0, cur + (e.t === 'dmg' ? -e.n : e.n)), 250); break; }
+      await FWFX.damage(s, e.n, el, pl, e.t === 'heal'); break;
+    }
+    case 'link': {
+      const st = $('#chainStack'); const x = document.createElement('div'); x.className = 'cl' + (e.p === me ? '' : ' o'); x.style.backgroundImage = BG(e.i); x.innerHTML = '<b>' + e.n + '</b>'; st.appendChild(x); chainEls[e.n] = x;
+      CHAIN_LIST[e.n] = { i: e.i, p: e.p }; CHAIN_TOP = Math.max(CHAIN_TOP, e.n);
+      if (e.n >= 2 && !FAST) { const done = await FWFX.chainLink(e.n, CHAIN_LIST); if (!done) { sfx('chain'); const c = sideCenter(e.p === me); vfx('chain', c.x, c.y + 10, Math.min(innerWidth * .8, 620), Math.min(innerWidth * .8, 620) / 4, 'v-chain', 800 * T + 100); const n = node('cnum', c.x, c.y, e.n); await wait(700 * T); n.remove(); } }
+      break;
+    }
+    case 'res': {
+      if (!CHAIN_LIST[e.n] && e.i) CHAIN_LIST[e.n] = { i: e.i, p: e.p };
+      if (!FAST) await FWFX.chainResolve(e.n, CHAIN_LIST, CHAIN_TOP);
+      if (CHAIN_TOP >= 2 && !BIGON()) sfx('chain_break', { vol: .6 });
+      const x = chainEls[e.n]; if (x) { if (!FAST) FWFX.miniBreak(x); x.classList.add('res'); await wait(300 * T); x.remove(); delete chainEls[e.n]; }
+      delete CHAIN_LIST[e.n]; break;
+    }
+    case 'chainEnd': $('#chainStack').innerHTML = ''; chainEls = {}; CHAIN_LIST = {}; CHAIN_TOP = 0; FWFX.clearChain(); break;
+  }
+}
+function sayable(m) {
+  if (MODE === '' || !V) return false;
+  if (/^──|^決鬥|^你抽到|抽了 1 張卡|^進入戰鬥階段/.test(m)) return false;
+  const on = V.names[1 - V.me];
+  return V.tp !== V.me || m.indexOf(on) >= 0;
+}
+let sayT = 0;
+async function say(m, T) {
+  const on = V.names[1 - V.me]; const b = $('#oppSay');
+  let t = m; if (t.indexOf(on + ' ') === 0) t = t.slice(on.length + 1);
+  $('#osName').textContent = on; $('#osText').textContent = t; $('#osAv').textContent = on.slice(0, 1);
+  b.hidden = false; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  clearTimeout(sayT); sayT = setTimeout(() => { b.hidden = true; }, FAST ? 1500 : OPPSEC * 1400 + 600);
+  await wait(FAST ? 300 : Math.max(300, OPPSEC * 440));
+}
+/* ---------- 佇列 ---------- */
+function uiNotify(m) { Q.push({ t: 'sync', m, s: SESSION }); pump(); }
+function uiAsk(req) { return new Promise(res => { Q.push({ t: 'ask', req, res, s: SESSION }); pump(); }); }
+async function pump() {
+  if (busy) return; busy = true;
+  while (Q.length) {
+    const it = Q.shift(); if (it.s !== SESSION) continue;
+    if (it.t === 'sync') {
+      if (!V) { V = it.m.view; if (!FAST && it.m.ev.some(e => e.t === 'start')) PRE = { on: true, dropped: [false, false], dealt: [0, 0] }; render(); }
+      for (const e of it.m.ev) { if (it.s !== SESSION) break; SKIP = false; PLAYING = true; clearTimeout(hintT); if (!FAST && e.t !== 'log') hintT = setTimeout(() => { if (!document.querySelector('#fx .showwrap.long')) skipHint(true); }, 650); try { await play(e); } catch (err) { console.error(err); } clearTimeout(hintT); skipHint(false); }
+      PLAYING = false; SKIP = false;
+      if (it.s !== SESSION) continue;
+      V = it.m.view; render();
+      if (V.over) showResult();
+    } else {
+      const a = await prompt(it.req);
+      if (it.s === SESSION) it.res(a);
+    }
+  }
+  busy = false;
+}
+/* ---------- 提示 ---------- */
+function hideAll() { $('#modal').hidden = true; $('#pickBar').hidden = true; $('#msheet').hidden = true; $('#phaseMenu').hidden = true; closeBubble(); }
+function answer(a) { if (!PROMPT) return; const p = PROMPT; PROMPT = null; PICK = null; hideAll(); render(); p.resolve(a); }
+function fieldPick(req) { return req.kind === 'pick' && req.opts.length && req.opts.every(o => o.u && (o.loc === 'mz' || o.loc === 'sz') && elOf(o.u)); }
+const RIB = { pick: '選擇卡片', response: '連鎖確認', yesno: '效果確認', choice: '選擇效果' };
+function prompt(req) {
+  return new Promise(resolve => {
+    PROMPT = { req, resolve }; PICK = null; closeBubble();
+    if (req.kind === 'idle') { render(); return; }
+    if (fieldPick(req)) {
+      const multi = !!req.multi;
+      PICK = { req, ids: new Set(req.opts.map(o => o.id)), sel: new Set(), min: multi ? req.min : 1, max: multi ? req.max : 1, multi };
+      $('#pkTitle').textContent = req.title; render(); pickButtons(); $('#pickBar').hidden = false; return;
+    }
+    render();
+    const body = $('#mBody'), btns = $('#mBtns'); body.innerHTML = ''; btns.innerHTML = '';
+    $('#mTitle').textContent = RIB[req.kind] || '選擇'; $('#mDesc').textContent = req.title;
+    const showI = req.show || req.card || 0; const ms = $('#mShow'); ms.style.display = showI ? '' : 'none'; if (showI) { ms.style.backgroundImage = BG(showI); ms.onclick = () => zoom(showI); }
+    const mkBtn = (label, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = label; b.onclick = fn; btns.appendChild(b); return b; };
+    if (req.kind === 'yesno' || req.kind === 'choice') {
+      body.style.display = 'none';
+      req.opts.forEach(o => { const b = mkBtn(o.label, o.id === 'n' || (req.kind === 'choice' && o.n === 0) ? 'ghost' : (o.id === 'y' ? 'pur' : ''), () => answer(o.id));
+        if (o.sub != null) { b.classList.add('two'); b.innerHTML = '<b>' + o.label + '</b><small>' + (o.mine ? '<em class="me">我方 ' + o.mine + '</em>' : '') + (o.theirs ? '<em class="op">對方 ' + o.theirs + '</em>' : '') + (!o.mine && !o.theirs ? '<em>場上沒有</em>' : '') + '</small>'; b.title = o.sub; } });
+      if (req.tag === 'tivtype') btns.classList.add('grid2'); else btns.classList.remove('grid2');
+      if (req.cancel) mkBtn('取消', 'ghost', () => answer(null));
+    } else {
+      body.style.display = '';
+      const cards = req.opts.filter(o => o.id !== 'pass'); const sel = new Set(); const multi = !!req.multi;
+      const min = multi ? req.min : 1, max = multi ? req.max : 1;
+      let ok;
+      const upd = () => { body.querySelectorAll('.th').forEach(t => t.classList.toggle('sel', sel.has(t.dataset.id))); ok.disabled = !(sel.size >= min && sel.size <= max); ok.textContent = req.kind === 'response' ? '連鎖發動' : (min === 0 && sel.size === 0 ? '不選' : multi && max > 1 ? '確定（' + sel.size + '/' + max + '）' : '確定'); };
+      cards.forEach(o => {
+        const t = document.createElement('div'); t.className = 'th'; t.dataset.id = String(o.id);
+        t.innerHTML = '<div class="card' + (IS_TOK(o.i) ? ' tok' : '') + '" style="background-image:' + BG(o.i || 0) + '"></div>' + '<div class="thl"><span>' + (o.label || '') + (o.atk != null && o.loc === 'mz' ? '・攻 ' + o.atk : '') + '</span>' + (o.i ? '<button class="zm" type="button">放大</button>' : '') + '</div>';
+        t.onclick = ev => { if (ev.target.classList.contains('zm')) { zoom(o.i); return; } const k = String(o.id); if (sel.has(k)) sel.delete(k); else { if (max === 1) sel.clear(); if (sel.size < max) sel.add(k); } upd(); if (o.i && !narrow()) inspect({ i: o.i }); };
+        t.ondblclick = () => { if (max === 1) { sel.clear(); sel.add(String(o.id)); upd(); if (!ok.disabled) ok.click(); } };
+        body.appendChild(t);
+      });
+      ok = mkBtn('確定', req.kind === 'response' ? 'pur' : '', () => { const ids = cards.filter(o => sel.has(String(o.id))).map(o => o.id); answer(multi ? ids : ids[0]); });
+      if (req.kind === 'response') mkBtn('不發動', 'ghost', () => answer('pass'));
+      if (req.cancel) mkBtn('取消', 'ghost', () => answer(null));
+      if (cards.length === 1 && max === 1 && min === 1) sel.add(String(cards[0].id));
+      upd();
+    }
+    $('#modal').hidden = false;
+  });
+}
+function pickButtons() {
+  const b = $('#pkBtns'); b.innerHTML = ''; const P = PICK; if (!P) return;
+  const ok = document.createElement('button'); ok.className = 'btn'; const n = P.sel.size;
+  ok.textContent = P.min === 0 && !n ? '不選' : P.max > 1 ? '確定（' + n + '/' + P.max + '）' : '確定';
+  ok.disabled = !(n >= P.min && n <= P.max); ok.onclick = confirmPick; b.appendChild(ok);
+  if (P.req.cancel) { const c = document.createElement('button'); c.className = 'btn ghost'; c.textContent = '取消'; c.onclick = () => answer(null); b.appendChild(c); }
+}
+function togglePick(u) {
+  const P = PICK; if (!P) return;
+  if (P.sel.has(u)) { if (P.max === 1 && P.min === 1) return confirmPick(); P.sel.delete(u); }
+  else { if (P.max === 1) P.sel.clear(); if (P.sel.size < P.max) P.sel.add(u); }
+  render(); pickButtons();
+}
+function confirmPick() { const P = PICK; if (!P || P.sel.size < P.min || P.sel.size > P.max) return; const ids = [...P.sel]; answer(P.multi ? ids : ids[0]); }
+
+/* ---------- 互動 ---------- */
+$('#game').addEventListener('click', e => {
+  if (e.target.closest('#phaseBtn,#phaseMenu,#gear,#gearMenu,#rbtns,#bubble,#pickBar,#inspect,#logDrawer')) return;
+  $('#gearMenu').hidden = true; $('#phaseMenu').hidden = true;
+  const p = e.target.closest('[data-pile]');
+  if (p) { const k = p.dataset.pile, pl = V.pl[+k[2]], arr = pl[k.slice(0, 2)]; $('#lTitle').textContent = (+k[2] === V.me ? '我方' : '對方') + (k.slice(0, 2) === 'gy' ? '休假區' : '辭退區') + '（' + arr.length + '）'; $('#lBody').innerHTML = arr.length ? arr.slice().reverse().map(i => '<div class="th" data-i="' + i + '"><div class="card" style="background-image:' + BG(i) + '"></div></div>').join('') : '<p class="hint">沒有卡片</p>'; $('#list').hidden = false; return; }
+  let el = e.target.closest('[data-u]'); if (!el) { const z = e.target.closest('.zone'); if (z) el = z.querySelector('[data-u]'); }
+  if (!el || !+el.dataset.u) { closeBubble(); return; }
+  const u = +el.dataset.u;
+  if (PICK) { if (PICK.ids.has(u)) togglePick(u); else inspectOrSheet(u, el, []); return; }
+  inspectOrSheet(u, el, idleOptsFor(u));
+});
+function inspectOrSheet(u, el, opts) {
+  const c = findCard(u) || { u, i: +el.dataset.i };
+  if (narrow()) { if (c.i || opts.length) openSheet(c, opts); return; }
+  inspect(c);
+  if (opts.length) openBubble(el, opts); else closeBubble();
+}
+document.addEventListener('mouseover', e => {
+  if (narrow() || !$('#game').classList.contains('on')) return;
+  const c = e.target.closest && e.target.closest('[data-u],.th[data-i],.th');
+  if (!c) return;
+  if (c.dataset.u) { const f = findCard(+c.dataset.u); inspect(f || { i: +c.dataset.i || 0 }); }
+  else if (c.dataset.i) inspect({ i: +c.dataset.i });
+});
+$('#lBody').addEventListener('click', e => { const c = e.target.closest('[data-i]'); if (c) { if (narrow()) openSheet({ i: +c.dataset.i }, []); else zoom(+c.dataset.i); } });
+$('#phaseBtn').onclick = () => {
+  const m = $('#phaseMenu');
+  if (!(PROMPT && PROMPT.req.kind === 'idle')) { toast(V && V.tp !== V.me ? '現在是對手的回合' : '請先完成目前的選擇'); return; }
+  if (!m.hidden) { m.hidden = true; return; }
+  m.innerHTML = ''; closeBubble();
+  PROMPT.req.opts.filter(o => !o.u).forEach(o => { const b = document.createElement('button'); b.className = 'btn' + (o.k === 'bp' ? ' red' : o.k === 'ep' ? ' ghost' : ' pur'); b.textContent = o.label; b.onclick = () => answer(o.id); m.appendChild(b); });
+  m.hidden = false;
+};
+$('#gear').onclick = () => { $('#gearMenu').hidden = !$('#gearMenu').hidden; };
+$('#bSpeed').onclick = () => { const i = SPEEDS.findIndex(x => x[1] === SPD); const n = SPEEDS[(i + 1) % 3]; SPD = n[1]; try { localStorage.setItem('fwduel-speed', n[0]); } catch (e) { } speedLabel(); };
+function oppLabel() { $('#oppSec').textContent = (OPPSEC % 1 ? OPPSEC.toFixed(1) : OPPSEC) + ' 秒'; $('#bOppM').disabled = OPPSEC <= .5; $('#bOppP').disabled = OPPSEC >= 10; }
+function oppSet(d) { OPPSEC = Math.max(.5, Math.min(10, Math.round((OPPSEC + d) * 2) / 2)); try { localStorage.setItem('fwduel-oppsec', String(OPPSEC)); } catch (e) { } oppLabel(); }
+$('#bOppM').onclick = () => oppSet(-.5); $('#bOppP').onclick = () => oppSet(.5);
+oppLabel();
+$('#bBigFx').onclick = () => { BIGFX = !BIGFX; try { localStorage.setItem('fwduel-bigfx', BIGFX ? 'on' : 'off'); } catch (e) { } bigLabel(); };
+function bigLabel() { $('#bBigFx').textContent = '大型演出：' + (BIGFX ? '開' : '關'); }
+bigLabel();
+function speedLabel() { const x = SPEEDS.find(x => x[1] === SPD) || SPEEDS[1]; $('#bSpeed').textContent = '動畫速度：' + x[2]; }
+speedLabel();
+$('#bLog').onclick = () => $('#logDrawer').classList.toggle('open');
+$('#logClose').onclick = () => $('#logDrawer').classList.remove('open');
+$('#bInfo').onclick = () => { const i = +$('#inspect').dataset.i; if (i) openSheet({ i }, []); else toast('點選卡片即可查看效果'); };
+$('#lClose').onclick = () => { $('#list').hidden = true; };
+$('#bHelp').onclick = $('#bHelp2').onclick = () => { $('#gearMenu').hidden = true; lsetOpen(false); $('#help').hidden = false; };
+/* 大廳右上角「設定」：場景主題、聲音 */
+function lsetOpen(on) { const p = $('#lobbySet'), b = $('#bLSet'); if (!p || !b) return; p.hidden = !on; b.setAttribute('aria-expanded', on ? 'true' : 'false'); b.classList.toggle('on', on); }
+$('#bLSet').onclick = e => { e.stopPropagation(); lsetOpen($('#lobbySet').hidden); };
+document.addEventListener('pointerdown', e => { const p = $('#lobbySet'); if (p && !p.hidden && !e.target.closest('.ltools')) lsetOpen(false); });
+$('#helpClose').onclick = () => { $('#help').hidden = true; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBubble(); $('#phaseMenu').hidden = true; $('#gearMenu').hidden = true; $('#zoom').hidden = true; $('#logDrawer').classList.remove('open'); } });
+
+/* ---------- 對局流程 ---------- */
+function resetGame() { SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; try { FWFX.clearChain(); } catch (e) { } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; PROMPT = null; PICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); closeBubble(); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = 'url(c00.webp)'; }
+function showResult() {
+  const w = V.winner, me = V.me; const box = $('#result .resin'); box.classList.toggle('lose', w !== me && w >= 0);
+  if (window.FWSND) { FWSND.music(null); setTimeout(() => FWSND.sfx(w >= 0 && w !== me ? 'defeat' : 'victory'), 500); }
+  $('#resT').textContent = w < 0 ? '平手' : w === me ? '勝利' : '敗北'; $('#resR').textContent = V.reason; $('#bAgain').disabled = false; $('#bAgain').textContent = '再戰一次';
+  setTimeout(() => { if (V && V.over) $('#result').hidden = false; }, 700);
+}
+function startLocal() {
+  resetGame(); MODE = 'ai'; show('game');
+  const ai = FWAI.makeAI(D); let av = null; const s = SESSION;
+  const io = {
+    notify(v, m) { if (s !== SESSION) return; if (v === 0) uiNotify(m); else av = m.view; },
+    ask(p, req) { if (s !== SESSION) return new Promise(() => { }); if (p === 0) return uiAsk(req); return sleep(FAST ? 120 : (req.kind === 'response' ? 900 : req.kind === 'idle' ? 1500 : 1200) * SPD).then(() => s === SESSION ? ai(req, av) : new Promise(() => { })); }
+  };
+  const aiDeck = FW.AI_DECKS[Math.floor(Math.random() * FW.AI_DECKS.length)];
+  duel = new FW.Duel(io, { names: [nick(), '電腦'], decks: [FWDECK.active(), aiDeck] }); duel.run().catch(e => { console.error(e); toast('發生錯誤：' + e.message, 6000); });
+}
+function startHost() {
+  resetGame(); MODE = 'host'; show('game'); const s = SESSION;
+  const io = {
+    notify(v, m) { if (s !== SESSION) return; if (v === 0) uiNotify(m); else send({ t: 'sync', m }); },
+    ask(p, req) { if (s !== SESSION) return new Promise(() => { }); if (p === 0) return uiAsk(req); return new Promise(res => { const id = ++askId; pending[id] = res; send({ t: 'ask', id, req }); }); }
+  };
+  duel = new FW.Duel(io, { names: [nick(), oppName], decks: [FWDECK.active(), oppDeck] }); duel.run().catch(e => { console.error(e); toast('發生錯誤：' + e.message, 6000); });
+}
+/* ---------- 連線 ---------- */
+const PEERPRE = 'fwduel-v1-';
+const POPT = (() => { const m = /[?&]ps=([\w.]+):(\d+)/.exec(location.search); return m ? { host: m[1], port: +m[2], path: '/', secure: false, debug: 0 } : { debug: 0 }; })();
+function send(m) { try { if (conn && conn.open) conn.send(m); } catch (e) { console.error(e); } }
+function netReset() { try { if (conn) conn.close(); } catch (e) { } try { if (peer) peer.destroy(); } catch (e) { } conn = null; peer = null; }
+function toLobby(msg) { netReset(); resetGame(); MODE = ''; $('#menuRoom').hidden = true; $('#menuMain').hidden = false; show('lobby'); if (msg) toast(msg, 3500); }
+function onData(m) {
+  if (!m || !m.t) return;
+  switch (m.t) {
+    case 'hello': if (MODE === 'hosting') { oppName = String(m.name || '對手').slice(0, 8); oppDeck = FW.validDeck(m.deck) ? m.deck : null; send({ t: 'start', name: nick() }); startHost(); } break;
+    case 'start': if (MODE === 'joining' || MODE === 'guest') { resetGame(); MODE = 'guest'; show('game'); } break;
+    case 'sync': if (MODE === 'guest') uiNotify(m.m); break;
+    case 'ask': if (MODE === 'guest') { const s = SESSION; uiAsk(m.req).then(a => { if (s === SESSION) send({ t: 'ans', id: m.id, a }); }); } break;
+    case 'ans': if (MODE === 'host' && pending[m.id]) { const r = pending[m.id]; delete pending[m.id]; r(m.a); } break;
+    case 'again': again.them = true; if (!again.me) toast('對手想再戰一次'); tryAgain(); break;
+    case 'bye': toLobby('對手離開了房間'); break;
+  }
+}
+function tryAgain() { if (again.me && again.them && MODE === 'host') { send({ t: 'start', name: nick() }); startHost(); } }
+function wire(c) {
+  conn = c; c.on('data', onData);
+  c.on('close', () => { if (conn === c && (MODE === 'host' || MODE === 'guest')) toLobby('與對手的連線中斷'); });
+  c.on('error', () => { if (conn === c) toLobby('連線發生錯誤'); });
+}
+function code4() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+function peerErr(e) {
+  const t = e && e.type;
+  if (t === 'peer-unavailable') toLobby('找不到這個房間，請確認房號');
+  else if (t === 'unavailable-id' && MODE === 'hosting') { netReset(); host(); }
+  else if (MODE === 'hosting' || MODE === 'joining') toLobby('連線服務暫時無法使用，請稍後再試');
+}
+function host() {
+  if (typeof Peer === 'undefined') return toast('連線元件載入失敗');
+  MODE = 'hosting'; const code = code4(); $('#menuMain').hidden = true; $('#menuRoom').hidden = false; $('#roomCode').textContent = '····'; $('#roomMsg').textContent = '正在建立房間…';
+  peer = new Peer(PEERPRE + code, POPT);
+  peer.on('open', () => { $('#roomCode').textContent = code; $('#roomMsg').textContent = '把房號告訴朋友，等待對手加入…'; });
+  peer.on('connection', c => { if (conn) { c.close(); return; } wire(c); });
+  peer.on('error', peerErr);
+}
+function join() {
+  if (typeof Peer === 'undefined') return toast('連線元件載入失敗');
+  const code = ($('#code').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 4) return toast('請輸入 4 碼房號');
+  MODE = 'joining'; $('#menuMain').hidden = true; $('#menuRoom').hidden = false; $('#roomCode').textContent = code; $('#roomMsg').textContent = '正在加入房間…';
+  peer = new Peer(POPT);
+  peer.on('open', () => { const c = peer.connect(PEERPRE + code, { reliable: true }); wire(c); c.on('open', () => { $('#roomMsg').textContent = '連線成功，準備開始…'; send({ t: 'hello', name: nick(), deck: FWDECK.active() }); }); });
+  peer.on('error', peerErr);
+  setTimeout(() => { if (MODE === 'joining') toLobby('加入逾時，請確認房號後再試'); }, 20000);
+}
+$('#bAI').onclick = () => whenReady(startLocal);
+$('#bHost').onclick = () => whenReady(host);
+$('#bJoin').onclick = () => whenReady(join);
+$('#code').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+$('#bCancel').onclick = () => toLobby();
+let quitT = 0;
+$('#bQuit').onclick = () => {
+  if (MODE !== 'ai' && !(V && V.over)) { const n = Date.now(); if (n - quitT > 3000) { quitT = n; toast('對戰中，再按一次「離開對戰」即可退出房間'); return; } }
+  send({ t: 'bye' }); setTimeout(() => toLobby(), 60);
+};
+$('#bBack').onclick = () => { send({ t: 'bye' }); setTimeout(() => toLobby(), 60); };
+$('#bAgain').onclick = () => {
+  if (MODE === 'ai') return startLocal();
+  again.me = true; send({ t: 'again' }); $('#bAgain').disabled = true; $('#bAgain').textContent = '等待對手…'; tryAgain();
+};
+const ASSETS = []; for (let i = 0; i <= 40; i++) ASSETS.push('c' + String(i).padStart(2, '0') + '.webp');
+['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'plate', 'hex', 'medal', 'btn', 'banner', 'panel', 'panel_frame'].forEach(n => ASSETS.push('ui_' + n + '.webp'));
+const VFX = ['magic', 'trap', 'pillar', 'slash', 'burst', 'shield', 'heal', 'chain', 'rays']; VFX.forEach(n => ASSETS.push('vfx_' + n + '.webp'));
+[1, 2, 3, 4].forEach(n => ASSETS.push('tok' + n + '.webp'));
+[34, 35, 36, 38, 39, 40].forEach(n => ASSETS.push('st_' + n + '.webp'));
+['king', 'queen'].forEach(n => ASSETS.push('ch_' + n + '.webp'));
+let loaded = 0; const KEEP = [];
+const READY = Promise.all(ASSETS.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { loaded++; const p = $('#loadBar'); if (p) { p.style.width = (loaded / ASSETS.length * 100) + '%'; $('#loadTxt').textContent = loaded >= ASSETS.length ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + ASSETS.length; } res(); }; im.src = u; KEEP.push(im); if (im.decode) im.decode().catch(() => { }); })));
+READY.then(() => { setTimeout(() => { const l = $('#loading'); if (l) l.classList.add('done'); }, 400);
+  /* 擴充卡（45–104 號、西趴衍生物）在背景慢慢預載，不拖慢開場 */
+  const more = FW.CARD_IDS.filter(i => i > 44).map(IMG).concat(['tok5.webp']); let k = 0;
+  const next = () => { if (k >= more.length) return; const im = new Image(); im.onload = im.onerror = () => setTimeout(next, 30); im.src = more[k++]; KEEP.push(im); };
+  for (let j = 0; j < 4; j++) next(); });
+async function whenReady(fn) { if (loaded < ASSETS.length) { toast('素材載入中，請稍候…'); await READY; } fn(); }
+if (window.FWSND) FWSND.music('lobby');
+document.addEventListener('fwtheme', () => { if (window.FWSND && $('#game').classList.contains('on')) FWSND.music(duelTrack()); });
+try { if (window.self !== window.top) document.body.classList.add('embedded'); } catch (e) { document.body.classList.add('embedded'); }
+layout();
+window.FWUI = { BG, toast, typeLine, show, zoom, whenReady, syncStands };
+window.__FW = { get V() { return V; }, get PROMPT() { return PROMPT; }, answer, get duel() { return duel; }, set fast(x) { FAST = x; }, get ready() { return loaded >= ASSETS.length; }, get mode() { return MODE; } };
+})();

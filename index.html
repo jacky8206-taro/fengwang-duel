@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0e0620">
+<title>封王決鬥 PHOENIXES DUEL</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b0c38'/%3E%3Cpath d='M32 8l20 24-20 24-20-24z' fill='none' stroke='%23e9c877' stroke-width='4'/%3E%3Cpath d='M32 20l10 12-10 12-10-12z' fill='%237c3aed'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
+<link rel="stylesheet" href="style.css?v=1202rn63">
+<link rel="stylesheet" href="duelfx.css?v=1202rn63">
+<link rel="stylesheet" href="theme.css?v=1202rn63">
+</head>
+<body>
+<div id="bg"><i class="r1"></i><i class="r2"></i></div>
+
+<!-- 大廳 -->
+<section id="lobby" class="screen on">
+  <div class="ltools"><button class="btn dark sm" id="bLSet" aria-expanded="false" aria-controls="lobbySet">設定</button><button class="btn dark sm" id="bHelp">規則說明</button><div class="lset" id="lobbySet" hidden></div></div>
+  <div class="crest">
+    <div class="orn">◆ INTERNAL EDITION ◆</div>
+    <h1 class="logo"><img src="ui_logo.webp" alt="封王決鬥"></h1>
+    <div class="rule"></div>
+    <p class="tag">收藏只是序章，決鬥才是開始。</p>
+  </div>
+  <div class="panel" id="menuMain">
+    <div class="acct" id="acct"></div>
+    <label class="fld"><span>暱稱</span><input id="nick" maxlength="8" placeholder="決鬥者"></label>
+    <div class="deckrow"><i class="ico ic-deck"></i><div class="dkinfo"><small>使用牌組</small><b id="deckName">封王預設牌組</b><em id="deckN">40 張</em></div><button class="btn blue" id="bDeck">編輯牌組</button><button class="btn dark" id="bDeckCode">代碼</button></div>
+    <button class="btn big" id="bAI">電腦練習</button>
+    <button class="btn big" id="bHost">建立房間</button>
+    <div class="joinrow"><input id="code" maxlength="4" placeholder="房號" autocomplete="off" autocapitalize="characters"><button class="btn" id="bJoin">加入房間</button></div>
+  </div>
+  <div class="panel" id="menuRoom" hidden>
+    <div class="roomlbl">房號</div>
+    <div class="roomcode" id="roomCode">----</div>
+    <p class="hint" id="roomMsg">把房號告訴朋友，等待對手加入…</p>
+    <button class="btn ghost" id="bCancel">取消</button>
+  </div>
+  <div id="loading"><div class="lbar"><span id="loadBar"></span></div><div id="loadTxt">載入素材…</div></div>
+</section>
+
+<!-- 牌組編輯 -->
+<section id="deck" class="screen">
+  <header class="dktop">
+    <button class="ibtn ic-back" id="dkBack" aria-label="回大廳"></button>
+    <div class="dktitle"><i class="ico ic-deck"></i><select id="dkSel" aria-label="選擇牌組"></select><button class="ibtn sm ic-edit" id="dkRen" aria-label="改牌組名稱"></button></div>
+    <div class="dktools">
+      <button class="btn blue sm" id="dkNew"><i class="ico ic-plus"></i>新增</button>
+      <button class="btn dark sm" id="dkDel"><i class="ico ic-trash"></i>刪除</button>
+      <button class="btn teal sm" id="dkUse">設為對戰牌組</button>
+      <button class="btn sm" id="dkSave"><i class="ico ic-save"></i>儲存</button>
+    </div>
+  </header>
+  <div class="dkbody">
+    <aside class="dkpanel dkinfo2">
+      <div class="dkhead"><span id="dkName"></span><em id="dkAttr" class="dkattr"></em><button class="ibtn sm ic-close" id="dkInfoX" aria-label="關閉"></button></div>
+      <div class="dkib"><div id="dkImg" class="dkimg" title="點一下放大"></div><div class="instats" id="dkStats"></div></div>
+      <div class="intype" id="dkType"></div>
+      <div class="intext" id="dkText"></div>
+      <div class="dkhave" id="dkHave"></div>
+      <div class="dkpm"><button class="btn red" id="dkMinus"><i class="ico ic-minus"></i>1</button><button class="btn teal" id="dkPlus"><i class="ico ic-plus"></i>1</button></div>
+    </aside>
+    <section class="dkpanel dkmain">
+      <div class="dkbar"><b>主牌組</b><span id="dkCount"></span><span id="dkMix" class="dkmix"></span><span class="sp"></span><button class="btn teal xs" id="dkCodeOut">複製代碼</button><button class="btn blue xs" id="dkCodeIn">輸入代碼</button><button class="btn dark xs" id="dkReset">換回預設</button><button class="btn dark xs" id="dkClear">清空</button></div>
+      <div id="dkWarn" class="dkwarn" hidden></div>
+      <div id="dkGrid" class="dkgrid"></div>
+    </section>
+    <section class="dkpanel dklib">
+      <div class="dklibhead">
+      <div id="dkTabs" class="dktabs"><button data-k="all">全部</button><button data-k="m">同仁</button><button data-k="s">魔法</button><button data-k="t">陷阱</button></div>
+      <div class="dkfind"><label class="dkq"><i class="ico ic-search"></i><input id="dkQ" placeholder="搜尋卡名或效果" autocomplete="off"></label></div>
+      <div class="dkfind"><label class="dkf"><i class="ico ic-filter"></i><select id="dkType2" aria-label="派系"></select></label><button class="btn dark xs" id="dkSort"><i class="ico ic-sort"></i>種類順</button><span id="dkLibN" class="dklibn"></span></div>
+      </div>
+      <div id="dkLib" class="dkgrid lib"></div>
+      <p class="dktip">點卡片看效果，按「＋」或點兩下放進牌組；牌組裡的卡點兩下可拿出。同名卡最多 3 張（標「限制」的卡依標示張數），牌組 40–60 張。</p>
+    </section>
+  </div>
+</section>
+
+<!-- 對戰 -->
+<section id="game" class="screen">
+  <div id="arena"><div id="stage"><div id="plane">
+    <div class="half opp"><div class="piles" id="p1"></div><div class="rows"><div class="zrow" id="s1"></div><div class="zrow" id="m1"></div></div><div class="spacer"></div></div>
+    <div class="divider"><i></i><b>◆</b><i></i></div>
+    <div class="half me"><div class="spacer"></div><div class="rows"><div class="zrow" id="m0"></div><div class="zrow" id="s0"></div></div><div class="piles" id="p0"></div></div>
+  </div></div></div>
+
+  <div id="stands" aria-hidden="true"></div>
+  <div id="h1" class="ohand"></div>
+  <div id="h0" class="hand"></div>
+
+  <div class="plate opp" id="plate1"><div class="hex"><span id="av1">敵</span></div><div class="pbody"><div class="pn" id="n1">對手</div><div class="lp"><i>LP</i><b id="lp1">8000</b></div><div class="lpbar"><span id="lb1"></span></div></div></div>
+  <div class="plate me" id="plate0"><div class="hex"><span id="av0">我</span></div><div class="pbody"><div class="pn" id="n0">你</div><div class="lp"><i>LP</i><b id="lp0">8000</b></div><div class="lpbar"><span id="lb0"></span></div></div></div>
+
+  <div id="status"></div>
+  <div id="oppSay" hidden><div class="osav" id="osAv">敵</div><div class="osbody"><div class="osname" id="osName">對手</div><div class="ostext" id="osText"></div></div></div>
+
+  <button id="phaseBtn" aria-label="回合階段"><span class="ring"></span><span class="pt" id="turnNo">回合 1</span><span class="pp" id="phaseName">準備</span><span class="pw" id="phaseWho">對手</span></button>
+  <div id="phaseMenu" hidden></div>
+
+  <button id="gear" class="rbtn" aria-label="選單">☰</button>
+  <div id="gearMenu" class="menu" hidden>
+    <button class="btn ghost" id="bHelp2">規則說明</button>
+    <button class="btn ghost" id="bSpeed">動畫：一般</button>
+    <button class="btn ghost" id="bBigFx">大型演出：開</button>
+    <div class="oprow"><span>對手展示</span><button class="opb" id="bOppM" aria-label="減少秒數">−</button><b id="oppSec">2.5 秒</b><button class="opb" id="bOppP" aria-label="增加秒數">＋</button></div>
+    <button class="btn ghost" id="bTheme">場景：經典遺跡</button>
+    <button class="btn ghost" data-snd="music">音樂：開</button>
+    <button class="btn ghost" data-snd="sfx">音效：開</button>
+    <button class="btn ghost" id="bQuit">離開對戰</button>
+  </div>
+  <div id="rbtns"><button class="rbtn" id="bInfo" aria-label="卡片資訊">ⓘ</button><button class="rbtn" id="bLog" aria-label="對戰紀錄">≡</button></div>
+
+  <aside id="inspect">
+    <div class="inhead"><span id="inName">將游標移到卡片上</span><em id="inAttr"></em></div>
+    <div class="inbody">
+      <div id="inImg" class="inimg"></div>
+      <div class="instats" id="inStats"></div>
+    </div>
+    <div class="intype" id="inType"></div>
+    <div class="intext" id="inText">點選或指向任何卡片，這裡會顯示卡片的完整效果。</div>
+  </aside>
+
+  <aside id="logDrawer"><div class="logh">對戰紀錄<button class="x" id="logClose">✕</button></div><div id="log"></div></aside>
+  <div id="chainStack"></div>
+  <div id="pickBar" hidden><div id="pkTitle"></div><div id="pkBtns"></div></div>
+  <div id="bubble" hidden></div>
+</section>
+
+<div id="fx"></div>
+<div id="banner"></div>
+<div id="msheet" class="ov sheet" hidden><div class="sheetin"><div class="shtop"><div id="msImg" class="msimg"></div><div class="msinfo"><div id="msName"></div><div id="msType"></div><div id="msStats"></div></div><button class="x" id="msClose">✕</button></div><div id="msText"></div><div id="msBtns"></div></div></div>
+<div id="zoom" class="ov" hidden><div id="zImg" class="bigcard"></div></div>
+<div id="modal" class="ov" hidden><div class="modalin"><div class="ribbon" id="mTitle"></div><div class="mhead"><div id="mShow" class="mshow"></div><div id="mDesc"></div></div><div id="mBody"></div><div id="mBtns"></div></div></div>
+<div id="list" class="ov" hidden><div class="modalin"><div class="ribbon" id="lTitle"></div><div id="lBody" class="grid"></div><div class="mbtns"><button class="btn ghost" id="lClose">關閉</button></div></div></div>
+<div id="help" class="ov" hidden><div class="modalin helpin"><div class="ribbon">規則說明</div><div class="helpbody">
+<p>每位決鬥者使用自己在「編輯牌組」組好的牌組（40–60 張，同名卡最多 3 張，限制卡依卡片庫的標示；沒編輯過就是預設的 40 張），生命值 8000，起手 5 張。讓對方生命值歸零，或對方必須抽牌時無牌可抽，即獲勝。</p>
+<h3>回合流程</h3><p>抽牌 → 準備 → 主要階段 1 → 戰鬥階段 → 主要階段 2 → 結束。先攻的第 1 回合不能進入戰鬥階段。結束時手牌上限 6 張。</p>
+<h3>出勤</h3><p>每回合可通常出勤或蓋放 1 位同仁。四星以下不需祭品；五星、六星須解放 1 位同仁。「封王之主」只能依自身效果特殊出勤。蓋放的同仁下回合起才能反轉出勤；每位同仁每回合只能變更 1 次表示形式。</p>
+<h3>魔法・陷阱</h3><p>魔法卡可在自己的主要階段從手牌發動或蓋放。陷阱卡與蓋放的速攻魔法，要到蓋放後的下個回合才能發動，可在對方出勤、宣告攻擊、發動卡片或各階段時響應。後發動的卡先處理（連鎖）。</p>
+<h3>戰鬥</h3><p>攻擊表示互打：攻擊力低的一方被破壞並承受差額傷害，相同則同歸於盡。攻擊守備表示：攻擊力高於守備力則破壞，低於則攻擊方承受差額。對方沒有同仁時可直接攻擊。</p>
+<h3>操作</h3><p>發光的卡片代表可以行動，點一下會在卡片上方出現行動選單。右側的圓形按鈕切換回合階段（進入戰鬥、結束回合）。選擇對象時直接點戰場上發光的卡片。點休假區、辭退區可查看內容。</p>
+</div><div class="mbtns"><button class="btn" id="helpClose">了解</button></div></div></div>
+<div id="result" class="ov" hidden><div class="resin"><div class="rays"></div><div class="resorn">◆ DUEL END ◆</div><h2 id="resT">勝利</h2><p id="resR"></p><div class="mbtns"><button class="btn" id="bAgain">再戰一次</button><button class="btn ghost" id="bBack">回到大廳</button></div></div></div>
+<div id="dkDlg" class="ov" hidden><div class="modalin dlgin"><div class="ribbon" id="dkDlgT"></div><p id="dkDlgM"></p><input id="dkDlgI" class="dlginput" maxlength="12"><div class="mbtns"><button class="btn" id="dkDlgOk">確定</button><button class="btn dark" id="dkDlgNo">取消</button></div></div></div>
+<div id="toast"></div>
+<div id="skipHint">點一下畫面略過</div>
+
+<script src="supabase.min.js"></script>
+<script src="cloud.js?v=1202rn63"></script>
+<script src="peerjs.min.js"></script>
+<script src="engine.js?v=1202rn63"></script>
+<script src="cards.js?v=1202rn63"></script>
+<script src="ai.js?v=1202rn63"></script>
+<script src="duelfx.js?v=1202rn63"></script>
+<script src="audio.js?v=1202rn63"></script>
+<script src="app.js?v=1202rn63"></script>
+<script src="theme.js?v=1202rn63"></script>
+<script src="deck.js?v=1202rn63"></script>
+<script src="orbit.js?v=1202rn63"></script>
+</body>
+</html>
