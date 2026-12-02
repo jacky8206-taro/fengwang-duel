@@ -13,7 +13,7 @@ body.theme-xmas .zone.mz::before{background-image:url(xmas_pad_m.webp)}
 body.theme-xmas .zone.sz::before{background-image:url(xmas_pad_s.webp)}
 body.theme-xmas .pile.empty{background-image:url(xmas_pad_p.webp)!important}
 body.theme-xmas #phaseBtn{background-image:url(xmas_medal.webp)}
-body.theme-xmas #banner span{background-image:url(xmas_banner.webp)}
+body.theme-xmas #banner span{background-image:url(xmas_banner.webp);padding-bottom:calc(var(--bf) * 2.9 * .37)}
 body.theme-xmas #status{border-color:rgba(200,230,255,.5)}
 
 /* 飄雪 */

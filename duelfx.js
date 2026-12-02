@@ -208,11 +208,11 @@ FX.miniBreak = function (x) {
 };
 
 /* ---------- 階段橫幅 ---------- */
-const PHN = { standby: ['STANDBY PHASE', '準備階段'], battle: ['BATTLE PHASE', '戰鬥階段'], main2: ['MAIN PHASE 2', '主要階段 2'], end: ['END PHASE', '結束階段'] };
+const PHN = { standby: '準備階段', battle: '戰鬥階段', main2: '主要階段 2', end: '結束階段' };
 FX.phase = async function (ph, mine) {
   if (PHN[ph] && (ph === 'battle' || (H.big() && H.T() >= .5))) snd(ph === 'battle' ? 'battle' : 'phase');
   const T = H.T(), big = ph === 'battle'; if (!PHN[ph]) return; if (!big && (!H.big() || T < .5)) return;
-  const b = mk('phb' + (big ? ' big' : '') + (mine ? '' : ' o'), null, '<div class="ph-band"><i class="ph-lines"></i><b>' + PHN[ph][0] + '</b><small>' + PHN[ph][1] + '</small></div>');
+  const b = mk('phb' + (big ? ' big' : '') + (mine ? '' : ' o'), null, '<div class="ph-band"><i class="ph-lines"></i><b>' + PHN[ph] + '</b></div>');
   const ms = (big ? 1250 : 720) * T + 120; b.style.setProperty('--pd', ms + 'ms');
   if (big) soon(() => shake(1), 260 * T);
   await wait(ms * (big ? .9 : .75)); later(b, ms * .3 + 60);
