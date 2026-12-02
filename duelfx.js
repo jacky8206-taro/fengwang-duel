@@ -17,6 +17,8 @@ function low(n) { const f = layer(); if (n.parentNode === f && f.firstChild !== 
 function clampPt(p, mx, my) { return { x: Math.max(mx, Math.min(innerWidth - mx, p.x)), y: Math.max(my, Math.min(innerHeight - my, p.y)) }; }
 function at(n, x, y) { n.style.left = x + 'px'; n.style.top = y + 'px'; return n; }
 function size(n, w, h) { n.style.width = w + 'px'; n.style.height = (h == null ? w : h) + 'px'; return n; }
+/* 有立繪的同仁：動作只讓立繪本身做，卡片留在原位 */
+function figOf(el) { const u = el && el.dataset && el.dataset.u; if (!u) return null; const d = document.querySelector('#stands .sd[data-u="' + u + '"]:not(.gone)'); return d ? d.querySelector('.pose') : null; }
 function rect(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, l: r.left, t: r.top, b: r.bottom }; }
 function anim(n, kf, o) { try { const a = n.animate(kf, o); if (H.track) H.track(a); return a.finished.catch(() => { }); } catch (e) { return Promise.resolve(); } }
 /* 會被「點擊略過」提前結束的等待 */
@@ -224,7 +226,8 @@ FX.declare = async function (aEl, target, atkVal, mine) {
   const T = H.T(); const ra = rect(aEl), rb = target;
   const ang = Math.atan2(rb.y - ra.y, rb.x - ra.x), len = Math.hypot(rb.x - ra.x, rb.y - ra.y);
   // 攻擊者浮起並轉向目標
-  const f = at(size(mk('fly atkfly' + (mine ? '' : ' o')), ra.w, ra.h), ra.l, ra.t); f.style.backgroundImage = aEl.style.backgroundImage; aEl.style.visibility = 'hidden';
+  const fig = figOf(aEl);
+  const f = fig || at(size(mk('fly atkfly' + (mine ? '' : ' o')), ra.w, ra.h), ra.l, ra.t); if (!fig) { f.style.backgroundImage = aEl.style.backgroundImage; aEl.style.visibility = 'hidden'; }
   const tilt = Math.max(-18, Math.min(18, (ang * 180 / Math.PI + 90) * (mine ? 1 : -1) * .25));
   const up = anim(f, [{ transform: 'none' }, { transform: 'translateY(-' + (ra.h * .22) + 'px) scale(1.22) rotate(' + tilt + 'deg)', offset: .35 }, { transform: 'translateY(-' + (ra.h * .22) + 'px) scale(1.22) rotate(' + tilt + 'deg)', offset: .8 }, { transform: 'none' }], { duration: 980 * T + 120, easing: 'cubic-bezier(.3,.9,.3,1)' });
   // 瞄準線與鎖定準星
@@ -233,7 +236,7 @@ FX.declare = async function (aEl, target, atkVal, mine) {
   // 攻擊力數字
   if (atkVal != null) { const nn = at(mk('atkn' + (mine ? '' : ' o'), null, String(atkVal)), ra.x, ra.t - ra.h * .2); nn.style.setProperty('--ad', (1000 * T + 100) + 'ms'); later(nn, 1000 * T + 120); }
   soon(() => sparks(ra.x, ra.y - ra.h * .2, 12, mine ? 'gold' : 'pink', ra.w), 260 * T);
-  await up; f.remove(); aEl.style.visibility = ''; aim.remove(); lk.remove();
+  await up; if (!fig) { f.remove(); aEl.style.visibility = ''; } aim.remove(); lk.remove();
 };
 
 /* ---------- 戰鬥衝擊 ---------- */
@@ -241,13 +244,14 @@ let LAST_HIT = null;
 FX.strike = async function (aEl, tgtEl, tgtRect, info) {
   const T = H.T(); const ra = rect(aEl), rb = tgtEl ? rect(tgtEl) : tgtRect;
   const dx = rb.x - ra.x, dy = rb.y - ra.y, ang = Math.atan2(dy, dx);
-  const f = at(size(mk('fly atkfly hitting' + (info.mine ? '' : ' o')), ra.w, ra.h), ra.l, ra.t); f.style.backgroundImage = aEl.style.backgroundImage; aEl.style.visibility = 'hidden';
+  const fig = figOf(aEl), tfig = figOf(tgtEl);
+  const f = fig || at(size(mk('fly atkfly hitting' + (info.mine ? '' : ' o')), ra.w, ra.h), ra.l, ra.t); if (!fig) { f.style.backgroundImage = aEl.style.backgroundImage; aEl.style.visibility = 'hidden'; }
   // 蓄力後衝刺，留下殘影
   const back = 'translate(' + (-dx * .08) + 'px,' + (-dy * .08) + 'px) scale(1.15)';
   soon(() => snd('dash'), 120 * T);
   await anim(f, [{ transform: 'none' }, { transform: back }], { duration: 160 * T + 40, easing: 'ease-out', fill: 'forwards' });
   const comet = at(mk('comet' + (info.mine ? '' : ' o')), ra.x, ra.y); comet.style.width = Math.hypot(dx, dy) + 'px'; comet.style.transform = 'translateY(-50%) rotate(' + ang + 'rad)'; later(comet, 520);
-  if (!lite()) for (let k = 1; k <= 3; k++) soon(() => { const g = at(size(mk('fx-ghost'), ra.w, ra.h), ra.l + dx * k * .22, ra.t + dy * k * .22); g.style.backgroundImage = aEl.style.backgroundImage; later(g, 380); }, k * 34 * T);
+  if (!lite() && !fig) for (let k = 1; k <= 3; k++) soon(() => { const g = at(size(mk('fx-ghost'), ra.w, ra.h), ra.l + dx * k * .22, ra.t + dy * k * .22); g.style.backgroundImage = aEl.style.backgroundImage; later(g, 380); }, k * 34 * T);
   await anim(f, [{ transform: back }, { transform: 'translate(' + dx * .86 + 'px,' + dy * .86 + 'px) scale(1.3)' }], { duration: 170 * T + 40, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' });
   // 命中
   LAST_HIT = { x: rb.x, y: rb.y, t: performance.now() };
@@ -260,13 +264,13 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
   at(size(later(mk('spdl'), 460), S * 5.5), rb.x, rb.y);
   sparks(rb.x, rb.y, 22, info.mine ? 'gold' : 'pink', S * 1.6);
   flash('white', 120); shake(info.direct ? 3 : 2);
-  if (tgtEl && !blocked) { tgtEl.classList.remove('struck'); void tgtEl.offsetWidth; tgtEl.classList.add('struck'); setTimeout(() => tgtEl.classList.remove('struck'), 500); }
+  if (tgtEl && !blocked) { const sk = tfig || tgtEl; sk.classList.remove('struck'); void sk.offsetWidth; sk.classList.add('struck'); setTimeout(() => sk.classList.remove('struck'), 500); }
   if (blocked || broke) H.vfx('shield', rb.x, rb.y, S * 2.2, S * 2.2, 'v-shield', 900 * T + 100);
   if (broke) soon(() => shieldShatter(rb.x, rb.y, S * 1.1), 160 * T);
   await wait(90); // 命中停頓
   // 收回（被擋下時彈回）
   await anim(f, [{ transform: 'translate(' + dx * .86 + 'px,' + dy * .86 + 'px) scale(1.3)' }, { transform: blocked ? 'translate(' + (-dx * .12) + 'px,' + (-dy * .12) + 'px) rotate(' + (rnd(-1, 1) > 0 ? 12 : -12) + 'deg)' : 'translate(' + dx * .4 + 'px,' + dy * .4 + 'px) scale(1.1)', offset: .45 }, { transform: 'none' }], { duration: (blocked ? 520 : 380) * T + 60, easing: 'cubic-bezier(.2,.8,.3,1)' });
-  f.remove(); aEl.style.visibility = '';
+  if (fig) { try { fig.getAnimations().forEach(a => a.cancel()); } catch (e) { } } else { f.remove(); aEl.style.visibility = ''; }
 };
 function shieldShatter(x, y, R) {
   for (let k = 0; k < (lite() ? 8 : 14); k++) { const s = at(mk('hexf'), x + rnd(-R * .4, R * .4), y + rnd(-R * .4, R * .4)); const z = rnd(10, 22); size(s, z, z * 1.1); const a = rnd(0, Math.PI * 2), d = rnd(R * .5, R * 1.4);

@@ -273,3 +273,5 @@ body.embedded.narrow #gear{left:104px}
 body.embedded.port #rbtns{left:104px;top:56px}
 body.embedded.narrow #gearMenu{left:104px}
 body.embedded.port #gearMenu{top:104px}
+#stands .pose.struck img{animation:figStruck .45s ease-out}
+@keyframes figStruck{0%,100%{transform:none;filter:none}20%{transform:translateX(-6%) rotate(-4deg);filter:brightness(2.2)}45%{transform:translateX(5%) rotate(3deg)}70%{transform:translateX(-2%)}}
