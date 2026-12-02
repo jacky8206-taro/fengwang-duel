@@ -9,15 +9,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1202cloud">
-<link rel="stylesheet" href="duelfx.css?v=1202cloud">
-<link rel="stylesheet" href="theme.css?v=1202cloud">
+<link rel="stylesheet" href="style.css?v=1202lob">
+<link rel="stylesheet" href="duelfx.css?v=1202lob">
+<link rel="stylesheet" href="theme.css?v=1202lob">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
 
 <!-- 大廳 -->
 <section id="lobby" class="screen on">
+  <div class="ltools"><button class="btn dark sm" id="bLSet" aria-expanded="false" aria-controls="lobbySet">設定</button><button class="btn dark sm" id="bHelp">規則說明</button><div class="lset" id="lobbySet" hidden></div></div>
   <div class="crest">
     <div class="orn">◆ INTERNAL EDITION ◆</div>
     <h1 class="logo"><img src="ui_logo.webp" alt="封王決鬥"></h1>
@@ -31,7 +32,6 @@
     <button class="btn big" id="bAI">電腦練習</button>
     <button class="btn big" id="bHost">建立房間</button>
     <div class="joinrow"><input id="code" maxlength="4" placeholder="房號" autocomplete="off" autocapitalize="characters"><button class="btn" id="bJoin">加入房間</button></div>
-    <button class="btn ghost" id="bHelp">規則說明</button>
   </div>
   <div class="panel" id="menuRoom" hidden>
     <div class="roomlbl">房號</div>
@@ -150,16 +150,16 @@
 <div id="skipHint">點一下畫面略過</div>
 
 <script src="supabase.min.js"></script>
-<script src="cloud.js?v=1202cloud"></script>
+<script src="cloud.js?v=1202lob"></script>
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1202cloud"></script>
-<script src="cards.js?v=1202cloud"></script>
-<script src="ai.js?v=1202cloud"></script>
-<script src="duelfx.js?v=1202cloud"></script>
-<script src="audio.js?v=1202cloud"></script>
-<script src="app.js?v=1202cloud"></script>
-<script src="theme.js?v=1202cloud"></script>
-<script src="deck.js?v=1202cloud"></script>
-<script src="orbit.js?v=1202cloud"></script>
+<script src="engine.js?v=1202lob"></script>
+<script src="cards.js?v=1202lob"></script>
+<script src="ai.js?v=1202lob"></script>
+<script src="duelfx.js?v=1202lob"></script>
+<script src="audio.js?v=1202lob"></script>
+<script src="app.js?v=1202lob"></script>
+<script src="theme.js?v=1202lob"></script>
+<script src="deck.js?v=1202lob"></script>
+<script src="orbit.js?v=1202lob"></script>
 </body>
 </html>

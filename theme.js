@@ -41,12 +41,12 @@ function apply(t, save) {
   preload(cur).then(go);
 }
 function ui() {
-  const main = document.getElementById('menuMain'), help = document.getElementById('bHelp');
+  const main = document.getElementById('lobbySet') || document.getElementById('menuMain');
   if (main && !main.querySelector('.themerow')) {
     const row = document.createElement('div'); row.className = 'themerow';
     row.innerHTML = '<span>場景主題</span>' + THEMES.map(([k, v]) => '<button type="button" data-t="' + k + '">' + v + '</button>').join('');
     row.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) apply(b.dataset.t, true); });
-    main.insertBefore(row, help || null);
+    main.insertBefore(row, main.firstChild);
   }
   const g = document.getElementById('bTheme');
   if (g) g.onclick = () => { const i = THEMES.findIndex(x => x[0] === cur); apply(THEMES[(i + 1) % THEMES.length][0], true); };

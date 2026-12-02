@@ -95,11 +95,11 @@ document.addEventListener('click', e => {
   if (e.target.closest('button,.btn')) sfx('click');
 });
 function ui() {
-  const main = document.getElementById('menuMain');
+  const main = document.getElementById('lobbySet') || document.getElementById('menuMain');
   if (main && !main.querySelector('.sndrow')) {
     const row = document.createElement('div'); row.className = 'sndrow';
     row.innerHTML = '<span>聲音</span><button type="button" data-snd="music" data-short="1"></button><button type="button" data-snd="sfx" data-short="1"></button>';
-    const tr = main.querySelector('.themerow'); main.insertBefore(row, tr ? tr.nextSibling : document.getElementById('bHelp'));
+    const tr = main.querySelector('.themerow'); main.insertBefore(row, tr ? tr.nextSibling : null);
   }
   labels();
 }

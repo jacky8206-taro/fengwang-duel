@@ -583,7 +583,11 @@ $('#bLog').onclick = () => $('#logDrawer').classList.toggle('open');
 $('#logClose').onclick = () => $('#logDrawer').classList.remove('open');
 $('#bInfo').onclick = () => { const i = +$('#inspect').dataset.i; if (i) openSheet({ i }, []); else toast('點選卡片即可查看效果'); };
 $('#lClose').onclick = () => { $('#list').hidden = true; };
-$('#bHelp').onclick = $('#bHelp2').onclick = () => { $('#gearMenu').hidden = true; $('#help').hidden = false; };
+$('#bHelp').onclick = $('#bHelp2').onclick = () => { $('#gearMenu').hidden = true; lsetOpen(false); $('#help').hidden = false; };
+/* 大廳右上角「設定」：場景主題、聲音 */
+function lsetOpen(on) { const p = $('#lobbySet'), b = $('#bLSet'); if (!p || !b) return; p.hidden = !on; b.setAttribute('aria-expanded', on ? 'true' : 'false'); b.classList.toggle('on', on); }
+$('#bLSet').onclick = e => { e.stopPropagation(); lsetOpen($('#lobbySet').hidden); };
+document.addEventListener('pointerdown', e => { const p = $('#lobbySet'); if (p && !p.hidden && !e.target.closest('.ltools')) lsetOpen(false); });
 $('#helpClose').onclick = () => { $('#help').hidden = true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBubble(); $('#phaseMenu').hidden = true; $('#gearMenu').hidden = true; $('#zoom').hidden = true; $('#logDrawer').classList.remove('open'); } });
 

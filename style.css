@@ -805,3 +805,14 @@ body.port .showwrap .sfig{left:52%;height:95%}
 .acct-who{display:flex;flex-direction:column;min-width:0;flex:1}
 .acct-who b{font-size:14px;color:#fbecc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acct-who small{font-size:11px;color:#9fd8c8}
+
+/* ===== 大廳：設定與規則說明移到右上角；內容太長時從上面開始排，LOGO 不會被擠出畫面 ===== */
+#lobby{justify-content:flex-start}
+#lobby>.crest{margin-top:auto}
+#lobby>#menuMain,#lobby>#menuRoom{margin-bottom:auto}
+#lobby>.ltools:not(#orbit){position:absolute;z-index:8;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:flex;gap:8px;align-items:flex-start}
+.ltools .btn.sm{min-height:38px;padding:6px 6px;font-size:14px;--bw:14px}
+.ltools #bLSet.on{filter:brightness(1.25)}
+.lset{position:absolute;top:calc(100% + 8px);right:0;width:min(320px,calc(100vw - 28px));display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:linear-gradient(180deg,rgba(10,30,50,.97),rgba(5,14,24,.98));border:1px solid rgba(233,200,119,.6);box-shadow:0 14px 34px rgba(0,0,0,.6)}
+.lset[hidden]{display:none}
+@media (max-width:640px){#lobby{padding-top:62px}}
