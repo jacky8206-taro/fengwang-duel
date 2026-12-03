@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1203fix2';
+const CV = '?v=1203fix3';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
@@ -125,8 +125,10 @@ function fitHand() {
   }
   const room = hr.width - padL - padR; if (room < hr.width * .55) { padL = padR = 0; }
   h.style.paddingLeft = padL + 'px'; h.style.paddingRight = padR + 'px';
-  const w = hh * .69, avail = hr.width - padL - padR - 12 - w * .25; let m = 4;
-  if (n * (w + 2 * m) > avail) m = (avail / n - w) / 2;
+  /* 卡片重疊時，最左、最右兩張的整張卡面（含扇形旋轉往外偏的量）都要留在可用範圍內 */
+  const w = hh * .69, rmax = Math.min(14, (n - 1) / 2 * 3) * Math.PI / 180, rotPad = hh * .7 * Math.sin(rmax);
+  const avail = hr.width - padL - padR - 8 - 2 * rotPad; let m = 4;
+  if (n > 1 && (n - 1) * (w + 2 * m) + w > avail) m = ((avail - w) / (n - 1) - w) / 2;
   h.style.setProperty('--hm', m.toFixed(1) + 'px');
   cs.forEach((c, i) => { const o = i - (n - 1) / 2; c.style.setProperty('--hr', Math.max(-14, Math.min(14, o * 3)).toFixed(1) + 'deg'); c.style.setProperty('--hy', (HIDE + Math.min(14, Math.abs(o) * Math.abs(o) * .9)).toFixed(1) + '%'); });
   fitOppHand();
