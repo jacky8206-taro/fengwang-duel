@@ -275,3 +275,24 @@ body.embedded.narrow #gearMenu{left:104px}
 body.embedded.port #gearMenu{top:104px}
 #stands .pose.struck img{animation:figStruck .45s ease-out}
 @keyframes figStruck{0%,100%{transform:none;filter:none}20%{transform:translateX(-6%) rotate(-4deg);filter:brightness(2.2)}45%{transform:translateX(5%) rotate(3deg)}70%{transform:translateX(-2%)}}
+/* 魔法・陷阱卡專屬發動特效 */
+.cfx{position:fixed;inset:0;z-index:58;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;--cd:1250ms}
+.cfx .cbg{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.15),rgba(0,0,0,.62) 75%);animation:cfxBg var(--cd) ease-out both}
+.cfx img{position:relative;width:min(92vmin,760px);height:auto;filter:drop-shadow(0 0 18px rgba(255,230,170,.35));animation-duration:var(--cd);animation-fill-mode:both;animation-timing-function:cubic-bezier(.2,.8,.3,1)}
+.cfx .cfl{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.55),transparent 60%);opacity:0;animation:cfxFlash var(--cd) ease-out both}
+.cfx.opp img{filter:drop-shadow(0 0 18px rgba(255,140,150,.35))}
+.m-burst img{animation-name:cfxBurst}.m-storm img{animation-name:cfxStorm}.m-rain img{animation-name:cfxRain}.m-rise img{animation-name:cfxRise}
+.m-sweep img{animation-name:cfxSweep}.m-slam img{animation-name:cfxSlam}.m-swirl img{animation-name:cfxSwirl}.m-pulse img{animation-name:cfxPulse}
+.m-slam .cfl,.m-burst .cfl{animation-delay:calc(var(--cd)*.22)}
+@keyframes cfxBg{0%{opacity:0}15%,75%{opacity:1}100%{opacity:0}}
+@keyframes cfxFlash{0%{opacity:0}12%{opacity:.9}35%,100%{opacity:0}}
+@keyframes cfxBurst{0%{transform:scale(.25);opacity:0}22%{transform:scale(1.08);opacity:1}70%{transform:scale(1.16);opacity:1}100%{transform:scale(1.45);opacity:0}}
+@keyframes cfxStorm{0%{transform:scale(.4) rotate(-200deg);opacity:0}30%{transform:scale(1) rotate(-20deg);opacity:1}75%{transform:scale(1.08) rotate(25deg);opacity:1}100%{transform:scale(1.25) rotate(90deg);opacity:0}}
+@keyframes cfxRain{0%{transform:translateY(-70vh) scaleY(1.3);opacity:0}25%{transform:translateY(0) scaleY(1);opacity:1}32%{transform:translateY(2%) scaleY(.94)}45%{transform:none}78%{opacity:1}100%{transform:translateY(6%);opacity:0}}
+@keyframes cfxRise{0%{transform:translateY(55vh) scale(.8);opacity:0}30%{transform:translateY(-3%) scale(1.04);opacity:1}45%{transform:none}78%{opacity:1;transform:translateY(-4%)}100%{transform:translateY(-14%) scale(1.06);opacity:0}}
+@keyframes cfxSweep{0%{transform:translateX(-80vw) skewX(12deg);opacity:0}30%{transform:translateX(0) skewX(0);opacity:1}72%{transform:translateX(4vw);opacity:1}100%{transform:translateX(70vw) skewX(-10deg);opacity:0}}
+@keyframes cfxSlam{0%{transform:scale(2.6);opacity:0}22%{transform:scale(.94);opacity:1}30%{transform:scale(1.03)}38%{transform:scale(1)}78%{opacity:1}100%{transform:scale(1.1);opacity:0}}
+@keyframes cfxSwirl{0%{transform:scale(.3) rotate(160deg);opacity:0}35%{transform:scale(1.02) rotate(0);opacity:1}75%{transform:scale(1) rotate(-12deg);opacity:1}100%{transform:scale(.6) rotate(-120deg);opacity:0}}
+@keyframes cfxPulse{0%{transform:scale(.7);opacity:0}25%{transform:scale(1.04);opacity:1}45%{transform:scale(.98)}60%{transform:scale(1.03)}80%{opacity:1}100%{transform:scale(1.12);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cfx img{animation-name:cfxFade!important}}
+@keyframes cfxFade{0%,100%{opacity:0}20%,80%{opacity:1}}
