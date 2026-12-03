@@ -24,9 +24,9 @@ window.FWSW = new Promise(function (done) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1203sspos1">
-<link rel="stylesheet" href="duelfx.css?v=1203sspos1">
-<link rel="stylesheet" href="theme.css?v=1203sspos1">
+<link rel="stylesheet" href="style.css?v=1203emo1">
+<link rel="stylesheet" href="duelfx.css?v=1203emo1">
+<link rel="stylesheet" href="theme.css?v=1203emo1">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
@@ -108,7 +108,10 @@ window.FWSW = new Promise(function (done) {
   <div id="h0" class="hand"></div>
 
   <div class="plate opp" id="plate1"><div class="hex"><span id="av1">敵</span></div><div class="pbody"><div class="pn" id="n1">對手</div><div class="lp"><i>LP</i><b id="lp1">8000</b></div><div class="lpbar"><span id="lb1"></span></div></div></div>
-  <div class="plate me" id="plate0"><div class="hex"><span id="av0">我</span></div><div class="pbody"><div class="pn" id="n0">你</div><div class="lp"><i>LP</i><b id="lp0">8000</b></div><div class="lpbar"><span id="lb0"></span></div></div></div>
+  <div class="plate me" id="plate0"><div class="hex"><span id="av0">我</span></div><div class="pbody"><div class="pn" id="n0">你</div><div class="lp"><i>LP</i><b id="lp0">8000</b></div><div class="lpbar"><span id="lb0"></span></div></div><button type="button" id="bEmote" class="rbtn emobtn-trig" aria-label="表情" aria-expanded="false" aria-controls="emoPanel"><img src="emo_11.webp" alt=""><svg class="emocd" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/></svg></button></div>
+  <div id="emoPanel" hidden></div>
+  <div id="emoMe" class="emobub me" aria-hidden="true"></div>
+  <div id="emoOpp" class="emobub opp" aria-hidden="true"></div>
 
   <div id="status"></div>
   <div id="oppSay" hidden><div class="osav" id="osAv">敵</div><div class="osbody"><div class="osname" id="osName">對手</div><div class="ostext" id="osText"></div></div></div>
@@ -170,18 +173,18 @@ window.FWSW = new Promise(function (done) {
 <div id="skipHint">點一下畫面略過</div>
 
 <script src="supabase.min.js"></script>
-<script src="cloud.js?v=1203sspos1"></script>
+<script src="cloud.js?v=1203emo1"></script>
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1203sspos1"></script>
-<script src="cards.js?v=1203sspos1"></script>
-<script src="ai.js?v=1203sspos1"></script>
-<script src="duelfx.js?v=1203sspos1"></script>
-<script src="audio.js?v=1203sspos1"></script>
-<script src="app.js?v=1203sspos1"></script>
-<script src="theme.js?v=1203sspos1"></script>
-<script src="deck.js?v=1203sspos1"></script>
-<script src="tutor.js?v=1203sspos1"></script>
-<script src="orbit.js?v=1203sspos1"></script>
-<script src="pwa.js?v=1203sspos1"></script>
+<script src="engine.js?v=1203emo1"></script>
+<script src="cards.js?v=1203emo1"></script>
+<script src="ai.js?v=1203emo1"></script>
+<script src="duelfx.js?v=1203emo1"></script>
+<script src="audio.js?v=1203emo1"></script>
+<script src="app.js?v=1203emo1"></script>
+<script src="theme.js?v=1203emo1"></script>
+<script src="deck.js?v=1203emo1"></script>
+<script src="tutor.js?v=1203emo1"></script>
+<script src="orbit.js?v=1203emo1"></script>
+<script src="pwa.js?v=1203emo1"></script>
 </body>
 </html>

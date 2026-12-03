@@ -880,6 +880,56 @@ body.narrow #stands .fst b.a::before{content:"攻 ";font-size:.8em;color:var(--g
 body.port #oppSay.dock{right:auto;bottom:auto;max-width:none;gap:7px;padding:6px 10px 7px 7px;border-radius:10px;align-items:center;box-shadow:0 0 0 1px #000,0 6px 16px rgba(0,0,0,.6),0 0 12px rgba(233,200,119,.22)}
 body.port #oppSay.dock::before{display:none}
 body.port #oppSay.dock .osav{width:26px;height:26px;font-size:13px;border-width:1.5px}
+
+/* ===== 對戰表情系統 ===== */
+#bEmote{position:relative;flex:none;width:44px;height:44px;margin-left:6px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:visible;z-index:2;transition:transform .12s,filter .2s,opacity .2s}
+#bEmote:hover{filter:brightness(1.14)}
+#bEmote:active{transform:scale(.94)}
+#bEmote.on{filter:brightness(1.22);box-shadow:0 0 12px rgba(233,200,119,.75)}
+#bEmote img{width:70%;height:70%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.65))}
+#bEmote .emocd{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);transform:rotate(-90deg);pointer-events:none;opacity:0}
+#bEmote .emocd circle{fill:none;stroke:#ffe394;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:119.38;stroke-dashoffset:0}
+#bEmote.cool{filter:brightness(.55) saturate(.45);cursor:not-allowed}
+#bEmote.cool .emocd{opacity:1}
+#bEmote.cool .emocd circle{animation:emoCd 3s linear forwards}
+@keyframes emoCd{from{stroke-dashoffset:0}to{stroke-dashoffset:119.38}}
+body.narrow #bEmote{width:38px;height:38px;margin-left:4px}
+
+#emoPanel{position:absolute;z-index:18;width:min(372px,calc(100vw - 12px));padding:9px;border-radius:14px;background:linear-gradient(180deg,rgba(10,30,54,.97),rgba(5,14,26,.98));border:1px solid var(--gold);box-shadow:0 0 0 1px rgba(0,0,0,.55) inset,0 14px 40px rgba(0,0,0,.78),0 0 22px rgba(233,200,119,.22);display:flex;flex-direction:column;gap:8px}
+#emoPanel[hidden]{display:none}
+.emogrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.emoitem{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px 4px;border-radius:10px;border:1px solid rgba(233,200,119,.3);background:rgba(12,36,68,.72);color:#f4ead0;font:inherit;cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
+.emoitem:hover{transform:translateY(-2px);border-color:#ffe9a8;background:rgba(24,58,104,.86)}
+.emoitem:active{transform:scale(.95)}
+.emoitem img{width:54px;height:54px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.emoitem span{font-family:var(--text);font-size:10.5px;font-weight:700;line-height:1.2;letter-spacing:-.02em;text-align:center;color:#fbecc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+body.narrow .emoitem{padding:4px 1px}
+body.narrow .emoitem img{width:46px;height:46px}
+body.narrow .emoitem span{font-size:10px;letter-spacing:-.03em}
+.emomute{width:100%;min-height:34px;padding:6px 10px;border-radius:9px;border:1px solid rgba(233,200,119,.4);background:rgba(8,24,48,.8);color:#c2d4e6;font:inherit;font-size:12.5px;font-weight:700;letter-spacing:.08em;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.emomute:hover{border-color:#ffe9a8;color:#fff3c4}
+.emomute.on{background:linear-gradient(180deg,rgba(140,38,48,.85),rgba(78,18,26,.92));border-color:#ff9aa6;color:#ffe6ea}
+
+.emobub{position:absolute;z-index:15;pointer-events:none;display:none;flex-direction:column;align-items:center;gap:4px;max-width:190px;transform-origin:50% 85%}
+.emobub.opp{transform-origin:50% 15%}
+.emobub.show{display:flex}
+.emobub img{width:96px;height:96px;object-fit:contain;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.78)) drop-shadow(0 0 8px rgba(233,200,119,.35))}
+body.narrow .emobub img{width:80px;height:80px}
+.emobub b{font-family:var(--text);font-size:15px;font-weight:900;line-height:1.2;color:#ffffff;letter-spacing:.04em;text-align:center;white-space:nowrap;text-shadow:-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 2px 6px rgba(0,0,0,.95)}
+body.narrow .emobub b{font-size:13.5px}
+.emobub.in{animation:emoIn .25s cubic-bezier(.2,1.35,.4,1) forwards}
+.emobub.hold{animation:emoWobble .9s ease-in-out infinite}
+.emobub.out{animation:emoOut .3s ease-in forwards}
+@keyframes emoIn{0%{opacity:0;transform:scale(.25)}70%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes emoWobble{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes emoOut{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.55)}}
+@media (prefers-reduced-motion:reduce){
+  .emobub.in{animation:emoFadeIn .25s ease-out forwards}
+  .emobub.hold{animation:none}
+  .emobub.out{animation:emoFadeOut .3s ease-in forwards}
+  @keyframes emoFadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes emoFadeOut{from{opacity:1}to{opacity:0}}
+}
 body.port #oppSay.dock .osbody{min-width:0}
 body.port #oppSay.dock .osname{font-size:9.5px;letter-spacing:.1em;line-height:1.3}
 body.port #oppSay.dock .ostext{font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

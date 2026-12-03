@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1203sspos1';
+const CV = '?v=1203emo1';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 const BACK = () => (window.FWSLEEVE && FWSLEEVE.url()) || 'url(c00.webp)';
@@ -42,7 +42,8 @@ const duelTrack = () => (window.FWTHEME && FWTHEME.get() === 'xmas') ? 'xmas' : 
 function skipHint(on) { const h = document.getElementById('skipHint'); if (h) h.classList.toggle('on', !!on); }
 document.addEventListener('pointerdown', e => {
   const t = document.getElementById('toast'); if (t && t.classList.contains('on') && !e.target.closest('#gearMenu')) t.classList.remove('on');
-  if (e.target.closest('#gear,#gearMenu,#rbtns,#logDrawer,#phaseBtn,#phaseMenu,#bubble,#modal,#msheet,#pickBar,#list,#help,#result')) return;
+  const ep = document.getElementById('emoPanel'); if (ep && !ep.hidden && !e.target.closest('#bEmote,#emoPanel')) closeEmoPanel();
+  if (e.target.closest('#gear,#gearMenu,#rbtns,#logDrawer,#phaseBtn,#phaseMenu,#bubble,#modal,#msheet,#pickBar,#list,#help,#result,#bEmote,#emoPanel')) return;
   const os = document.getElementById('oppSay'); if (os && !os.hidden && !PLAYING) { os.hidden = true; clearTimeout(sayT); }
   if (PLAYING && !PROMPT) { if (os) { os.hidden = true; clearTimeout(sayT); } skipNow(); }
 }, true);
@@ -99,7 +100,7 @@ function layout() {
   const r = pl.getBoundingClientRect(), ra = ar.getBoundingClientRect();
   const ty = (nar && !land) ? (ra.top + Math.min(TOPGAP, Math.max(0, ra.height - r.height))) - r.top : (ra.top + ra.height / 2) - (r.top + r.height / 2);
   st.style.transform = 'translate(' + ((ra.left + ra.width / 2) - (r.left + r.width / 2)).toFixed(1) + 'px,' + ty.toFixed(1) + 'px)';
-  fitHand(); placeBubble();
+  fitHand(); placeBubble(); placeEmoPanel(); placeEmote(0); placeEmote(1);
 }
 /* 重新量畫面：平板／手機切到背景再回來時，瀏覽器可能用暫時的小尺寸排版、回來後卻不再通知，所以多種時機都重新量一次 */
 let relT1 = 0, relT2 = 0, relRaf = 0;
@@ -347,6 +348,155 @@ function placeBubble() {
 }
 function closeBubble() { $('#bubble').hidden = true; bubbleFor = null; document.querySelectorAll('.hand .card.sel').forEach(e => e.classList.remove('sel')); }
 
+/* ---------- 對戰表情 ---------- */
+const EMOTES = [
+  { id: '01', who: '不愁吃穿哥', text: '就這？' },
+  { id: '02', who: '很熟哥',     text: '早就安排好了' },
+  { id: '03', who: '旅遊哥',     text: '先走一步～' },
+  { id: '04', who: '無腦哥',     text: '氣死我了！' },
+  { id: '05', who: '行銷哥',     text: '讚啦！' },
+  { id: '06', who: 'EMO哥',      text: '好累喔…' },
+  { id: '07', who: '健身哥',     text: '還差得遠！' },
+  { id: '08', who: '吉他哥',     text: '下一首 BGM！' },
+  { id: '09', who: '善後哥',     text: '看我秀你一把' },
+  { id: '10', who: '處理一下哥', text: '處理一下，結案' },
+  { id: '11', who: '嘴炮哥',     text: '哈哈哈哈！' },
+  { id: '12', who: '炮灰哥',     text: '又他媽是我輸' },
+];
+const EMOTE_MAP = Object.fromEntries(EMOTES.map(e => [e.id, e]));
+const EMO_MUTE_KEY = 'fwduel-emote-mute';
+let emoMute = false;
+try { emoMute = localStorage.getItem(EMO_MUTE_KEY) === '1'; } catch (e) { }
+let emoCoolUntil = 0, emoCoolT = 0, lastOppEmoteAt = 0;
+const emoTimers = [{ a: 0, b: 0, c: 0 }, { a: 0, b: 0, c: 0 }];
+let aiEmo = { total: 0, lastTurn: -1, pLow: false, aLow: false, stAt: 0 };
+
+function updateEmoMuteBtn() {
+  const b = $('#bEmoMute'); if (!b) return;
+  b.classList.toggle('on', emoMute);
+  b.textContent = emoMute ? '已關閉對方表情（點此開啟）' : '關閉對方表情';
+}
+function closeEmoPanel() {
+  const p = $('#emoPanel'), b = $('#bEmote');
+  if (p) p.hidden = true;
+  if (b) { b.setAttribute('aria-expanded', 'false'); b.classList.remove('on'); }
+}
+function placeEmoPanel() {
+  const p = $('#emoPanel'), b = $('#bEmote');
+  if (!p || p.hidden || !b) return;
+  const r = b.getBoundingClientRect();
+  if (!r.width) return;
+  const pw = p.offsetWidth || Math.min(372, innerWidth - 12);
+  const ph = p.offsetHeight || 280;
+  const left = Math.max(6, Math.min(innerWidth - pw - 6, r.left + r.width / 2 - pw / 2));
+  const top = Math.max(8, Math.min(innerHeight - ph - 8, r.top - ph - 10));
+  p.style.left = left + 'px'; p.style.top = top + 'px';
+}
+function placeEmote(side) {
+  const bub = side === 0 ? $('#emoMe') : $('#emoOpp');
+  const pl = side === 0 ? $('#plate0') : $('#plate1');
+  if (!bub || !pl || !bub.classList.contains('show')) return;
+  const r = pl.getBoundingClientRect();
+  if (!r.width) return;
+  const bw = bub.offsetWidth || 120, bh = bub.offsetHeight || 120;
+  const left = Math.max(8, Math.min(innerWidth - bw - 8, r.left + r.width / 2 - bw / 2));
+  const top = side === 0
+    ? Math.max(8, r.top - bh - 8)
+    : Math.min(innerHeight - bh - 8, r.bottom + 8);
+  bub.style.left = left + 'px'; bub.style.top = top + 'px';
+}
+function clearEmoteBubble(side) {
+  const t = emoTimers[side]; clearTimeout(t.a); clearTimeout(t.b); clearTimeout(t.c);
+  const bub = side === 0 ? $('#emoMe') : $('#emoOpp');
+  if (bub) { bub.classList.remove('show', 'in', 'hold', 'out'); bub.innerHTML = ''; }
+}
+function showEmote(side, id) {
+  const em = EMOTE_MAP[id]; if (!em) return;
+  if (side === 1 && emoMute) return;
+  const bub = side === 0 ? $('#emoMe') : $('#emoOpp'); if (!bub) return;
+  clearEmoteBubble(side);
+  bub.innerHTML = '<img src="emo_' + em.id + '.webp' + CV + '" alt="' + em.who + '"><b>' + em.text + '</b>';
+  bub.classList.add('show');
+  placeEmote(side);
+  void bub.offsetWidth;
+  bub.classList.add('in');
+  if (window.FWSND) FWSND.sfx('click', { rate: 1.15 });
+  const t = emoTimers[side];
+  t.a = setTimeout(() => { bub.classList.remove('in'); bub.classList.add('hold'); }, 250);
+  t.b = setTimeout(() => { bub.classList.remove('hold'); bub.classList.add('out'); }, 2250);
+  t.c = setTimeout(() => { clearEmoteBubble(side); }, 2560);
+}
+function startEmoCooldown() {
+  const b = $('#bEmote'); if (!b) return;
+  emoCoolUntil = Date.now() + 3000;
+  b.classList.remove('cool');
+  void b.offsetWidth;
+  b.classList.add('cool');
+  clearTimeout(emoCoolT);
+  emoCoolT = setTimeout(() => { emoCoolUntil = 0; b.classList.remove('cool'); }, 3000);
+}
+function sendEmote(id) {
+  if (!EMOTE_MAP[id] || Date.now() < emoCoolUntil) return;
+  closeEmoPanel();
+  showEmote(0, id);
+  startEmoCooldown();
+  if (MODE === 'host' || MODE === 'guest') send({ t: 'emote', id });
+}
+function aiMaybeEmote(prob, ids) {
+  if (MODE !== 'ai' || !V || V.over) return;
+  const turn = V.turn || 0;
+  if (aiEmo.total >= 6 || aiEmo.lastTurn === turn) return;
+  if (Math.random() >= prob) return;
+  aiEmo.total++; aiEmo.lastTurn = turn;
+  const id = ids[Math.floor(Math.random() * ids.length)];
+  const s = SESSION;
+  setTimeout(() => {
+    if (s === SESSION && MODE === 'ai' && V && !V.over && $('#game').classList.contains('on')) showEmote(1, id);
+  }, 600 + Math.random() * 600);
+}
+function emoReset() {
+  closeEmoPanel();
+  clearEmoteBubble(0); clearEmoteBubble(1);
+  clearTimeout(emoCoolT); emoCoolUntil = 0; lastOppEmoteAt = 0;
+  const b = $('#bEmote'); if (b) b.classList.remove('cool', 'on');
+  aiEmo = { total: 0, lastTurn: -1, pLow: false, aLow: false, stAt: 0 };
+}
+(function initEmotes() {
+  const p = $('#emoPanel'), b = $('#bEmote');
+  if (p) {
+    p.innerHTML = '<div class="emogrid">' + EMOTES.map(e =>
+      '<button type="button" class="emoitem" data-emo="' + e.id + '" title="' + e.who + '：' + e.text + '">' +
+        '<img src="emo_' + e.id + '.webp' + CV + '" alt="" loading="lazy" decoding="async">' +
+        '<span>' + e.text + '</span>' +
+      '</button>'
+    ).join('') + '</div><button type="button" class="emomute" id="bEmoMute"></button>';
+    p.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const it = ev.target.closest('[data-emo]');
+      if (it) { sendEmote(it.dataset.emo); return; }
+      if (ev.target.closest('#bEmoMute')) {
+        emoMute = !emoMute;
+        try { localStorage.setItem(EMO_MUTE_KEY, emoMute ? '1' : '0'); } catch (e) { }
+        if (emoMute) clearEmoteBubble(1);
+        updateEmoMuteBtn();
+      }
+    });
+    updateEmoMuteBtn();
+  }
+  if (b) {
+    b.addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (Date.now() < emoCoolUntil) return;
+      if (!p) return;
+      const open = p.hidden;
+      p.hidden = !open;
+      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      b.classList.toggle('on', open);
+      if (open) placeEmoPanel();
+    });
+  }
+})();
+
 /* ---------- 特效 ---------- */
 /* 卡片落到戰場：衝擊波、光環與塵土（畫在卡片所在的格子裡，跟著棋盤透視） */
 function landFx(card, kind) {
@@ -440,10 +590,11 @@ async function play(e) {
   const me = V ? V.me : 0; const T = TT();
   switch (e.t) {
     case 'log': addLog(e.m); if (/無效/.test(e.m) && !FAST) await FWFX.stamp('無效'); if (V && sayable(e.m)) await say(e.m, T); break;
-    case 'start': sfx('start'); if (PRE.on) { await deckDrop(1, T); PRE.dropped[1] = true; await deckDrop(0, T); PRE.dropped[0] = true; await wait(200 * T); await dealOpening(T); PRE.on = false; render(); } await banner('start', '決鬥開始', '', 1100 * T); break;
+    case 'start': sfx('start'); if (PRE.on) { await deckDrop(1, T); PRE.dropped[1] = true; await deckDrop(0, T); PRE.dropped[0] = true; await wait(200 * T); await dealOpening(T); PRE.on = false; render(); } await banner('start', '決鬥開始', '', 1100 * T); aiMaybeEmote(.5, ['05']); break;
     case 'turn': sfx(e.p === me ? 'turn' : 'turn_opp'); await banner(e.p === me ? '' : 'opp', e.p === me ? '你的回合' : '對手的回合', '', 950 * T); break;
     case 'show': {
       const opp = e.p !== me, dd = D[e.i] || {};
+      if (opp && e.k === 'act' && (dd.kind === 's' || dd.kind === 't')) aiEmo.stAt = Date.now();
       if (e.k === 'sum' && e.big && !FAST) await FWFX.gate(opp);
       sfx(e.k === 'act' ? (dd.kind === 't' ? 'trap' : dd.kind === 's' ? 'spell' : 'spell') : e.k === 'flip' ? 'place' : (e.big ? 'place' : 'summon'), e.k === 'flip' ? { rate: .85 } : null);
       if (e.k === 'flip') sfx('summon', { delay: .12 });
@@ -490,10 +641,26 @@ async function play(e) {
       await FWFX.strike(a, b, tr, { mine, direct: !e.b, def: !!(e.b && bc && bc.pos === 'def'), av: e.av, dv: e.dv });
       break;
     }
-    case 'boom': { standBreak(e.u); const b = elOf(e.u); if (b) { const r = rectOf(b); const sz = Math.max(r.w, r.h) * 2.4; vfx('burst', r.x, r.y, sz, sz, 'v-burst', 700 * T + 100); const n = node('burst', r.x, r.y); if (!FAST) FWFX.destroy(r, document.querySelector((b.closest('.side-opp') ? '#p1' : '#p0') + ' .pile.gy')); shatter(b); await wait(380 * T); n.remove(); } break; }
+    case 'boom': {
+      standBreak(e.u); const b = elOf(e.u); const bc = findCard(e.u);
+      if (b) {
+        const isOpp = !!b.closest('.side-opp');
+        if (isOpp) { const atk = bc && bc.atk != null ? bc.atk : (bc && D[bc.i] && D[bc.i].kind === 'm' ? D[bc.i].atk : 0); if (atk >= 2000) aiMaybeEmote(.4, ['04', '12']); }
+        else if (Date.now() - aiEmo.stAt < 12000) aiMaybeEmote(.3, ['02', '10']);
+        const r = rectOf(b); const sz = Math.max(r.w, r.h) * 2.4; vfx('burst', r.x, r.y, sz, sz, 'v-burst', 700 * T + 100); const n = node('burst', r.x, r.y); if (!FAST) FWFX.destroy(r, document.querySelector((isOpp ? '#p1' : '#p0') + ' .pile.gy')); shatter(b); await wait(380 * T); n.remove();
+      }
+      break;
+    }
     case 'dmg': case 'heal': {
       const s = e.p === me ? 0 : 1; const el = $('#lp' + s); const pl = $('#plate' + s);
-      if (FAST) { const cur = +el.textContent || 0; await countLP(el, cur, Math.max(0, cur + (e.t === 'dmg' ? -e.n : e.n)), 250); break; }
+      const curLP = +el.textContent || 0;
+      if (e.t === 'dmg') {
+        const nextLP = Math.max(0, curLP - e.n);
+        if (s === 0 && e.n >= 2000) aiMaybeEmote(.5, ['11', '01']);
+        if (s === 0 && !aiEmo.pLow && nextLP < 2000 && nextLP > 0) { aiEmo.pLow = true; aiMaybeEmote(.4, ['03']); }
+        if (s === 1 && !aiEmo.aLow && nextLP < 2000 && nextLP > 0) { aiEmo.aLow = true; aiMaybeEmote(.4, ['06']); }
+      }
+      if (FAST) { await countLP(el, curLP, Math.max(0, curLP + (e.t === 'dmg' ? -e.n : e.n)), 250); break; }
       await FWFX.damage(s, e.n, el, pl, e.t === 'heal'); break;
     }
     case 'link': {
@@ -634,8 +801,8 @@ function confirmPick() { const P = PICK; if (!P || P.sel.size < P.min || P.sel.s
 
 /* ---------- 互動 ---------- */
 $('#game').addEventListener('click', e => {
-  if (e.target.closest('#phaseBtn,#phaseMenu,#gear,#gearMenu,#rbtns,#bubble,#pickBar,#inspect,#logDrawer')) return;
-  $('#gearMenu').hidden = true; $('#phaseMenu').hidden = true;
+  if (e.target.closest('#phaseBtn,#phaseMenu,#gear,#gearMenu,#rbtns,#bubble,#pickBar,#inspect,#logDrawer,#bEmote,#emoPanel')) return;
+  $('#gearMenu').hidden = true; $('#phaseMenu').hidden = true; closeEmoPanel();
   const p = e.target.closest('[data-pile]');
   if (p) { const k = p.dataset.pile, pl = V.pl[+k[2]], arr = pl[k.slice(0, 2)]; $('#lTitle').textContent = (+k[2] === V.me ? '我方' : '對方') + (k.slice(0, 2) === 'gy' ? '休假區' : '辭退區') + '（' + arr.length + '）'; $('#lBody').innerHTML = arr.length ? arr.slice().reverse().map(i => '<div class="th" data-i="' + i + '"><div class="card" style="background-image:' + BG(i) + '"></div></div>').join('') : '<p class="hint">沒有卡片</p>'; $('#list').hidden = false; return; }
   let el = e.target.closest('[data-u]'); if (!el) { const z = e.target.closest('.zone'); if (z) el = z.querySelector('[data-u]'); }
@@ -687,10 +854,10 @@ function lsetOpen(on) { const p = $('#lobbySet'), b = $('#bLSet'); if (!p || !b)
 $('#bLSet').onclick = e => { e.stopPropagation(); lsetOpen($('#lobbySet').hidden); };
 document.addEventListener('pointerdown', e => { const p = $('#lobbySet'); if (p && !p.hidden && !e.target.closest('.ltools')) lsetOpen(false); });
 $('#helpClose').onclick = () => { $('#help').hidden = true; };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBubble(); $('#phaseMenu').hidden = true; $('#gearMenu').hidden = true; $('#zoom').hidden = true; $('#logDrawer').classList.remove('open'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBubble(); closeEmoPanel(); $('#phaseMenu').hidden = true; $('#gearMenu').hidden = true; $('#zoom').hidden = true; $('#logDrawer').classList.remove('open'); } });
 
 /* ---------- 對局流程 ---------- */
-function resetGame() { TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; try { FWFX.clearChain(); } catch (e) { } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; PROMPT = null; PICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); closeBubble(); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(); }
+function resetGame() { emoReset(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; try { FWFX.clearChain(); } catch (e) { } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; PROMPT = null; PICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); closeBubble(); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(); }
 function showResult() {
   const w = V.winner, me = V.me; const box = $('#result .resin'); box.classList.toggle('lose', w !== me && w >= 0);
   if (window.FWSND) { FWSND.music(null); setTimeout(() => FWSND.sfx(w >= 0 && w !== me ? 'defeat' : 'victory'), 500); }
@@ -757,6 +924,14 @@ function onData(m) {
     case 'ask': if (MODE === 'guest') { const s = SESSION; uiAsk(m.req).then(a => { if (s === SESSION) send({ t: 'ans', id: m.id, a }); }); } break;
     case 'ans': if (MODE === 'host' && pending[m.id]) { const r = pending[m.id]; delete pending[m.id]; r(m.a); } break;
     case 'again': again.them = true; if (!again.me) toast('對手想再戰一次'); tryAgain(); break;
+    case 'emote': {
+      if (typeof m.id !== 'string' || !EMOTE_MAP[m.id]) break;
+      const now = Date.now();
+      if (now - lastOppEmoteAt < 2000) break;
+      lastOppEmoteAt = now;
+      showEmote(1, m.id);
+      break;
+    }
     case 'bye': forfeit('win', '對手中途離開'); toLobby('對手離開了房間'); break;
   }
 }
@@ -816,7 +991,7 @@ let loaded = 0; const KEEP = [];
 const READY = (window.FWSW || Promise.resolve()).then(() => Promise.all(ASSETS.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { loaded++; const p = $('#loadBar'); if (p) { p.style.width = (loaded / ASSETS.length * 100) + '%'; $('#loadTxt').textContent = loaded >= ASSETS.length ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + ASSETS.length; } res(); }; im.src = u; KEEP.push(im); if (im.decode) im.decode().catch(() => { }); }))));
 READY.then(() => { setTimeout(() => { const l = $('#loading'); if (l) l.classList.add('done'); }, 400);
   /* 擴充卡（45–104 號、西趴衍生物）在背景慢慢預載，不拖慢開場 */
-  const more = FW.CARD_IDS.filter(i => i > 44).map(IMG).concat(['tok5.webp']); let k = 0;
+  const more = FW.CARD_IDS.filter(i => i > 44).map(IMG).concat(['tok5.webp']).concat(EMOTES.map(e => 'emo_' + e.id + '.webp' + CV)); let k = 0;
   let warmed = false; const warm = () => { if (warmed) return; warmed = true; try { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage({ t: 'warm' }); } catch (e) { } };
   const next = () => { if (k >= more.length) return warm(); const im = new Image(); im.onload = im.onerror = () => setTimeout(next, 30); im.src = more[k++]; KEEP.push(im); };
   for (let j = 0; j < 4; j++) next(); });
@@ -826,6 +1001,6 @@ document.addEventListener('fwtheme', () => { if (window.FWSND && $('#game').clas
 document.addEventListener('fwsleeve', () => { if (V) render(); const ins = $('#inspect'); if (ins && !+ins.dataset.i) $('#inImg').style.backgroundImage = BACK(); });
 try { if (window.self !== window.top) document.body.classList.add('embedded'); } catch (e) { document.body.classList.add('embedded'); }
 layout();
-window.FWUI = { BG, toast, typeLine, show, zoom, whenReady, syncStands };
+window.FWUI = { BG, toast, typeLine, show, zoom, whenReady, syncStands, showEmote, EMOTES };
 window.__FW = { get V() { return V; }, get PROMPT() { return PROMPT; }, answer, get duel() { return duel; }, set fast(x) { FAST = x; }, get ready() { return loaded >= ASSETS.length; }, get mode() { return MODE; } };
 })();
