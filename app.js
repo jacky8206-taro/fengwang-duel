@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1203fix3';
+const CV = '?v=1203pvp1';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
@@ -698,14 +698,14 @@ function showResult() {
   saveResult(w < 0 ? 'draw' : w === me ? 'win' : 'lose');
 }
 /* 對戰結果記到雲端（登入才記；教學場不記；同一場只記一次） */
-function saveResult(result) {
+function saveResult(result, why) {
   const note = $('#resNote');
   if (RECORDED === SESSION) return; RECORDED = SESSION; note.textContent = '';
   if (TUTOR) { if (window.FWTUTOR) FWTUTOR.done(result); note.textContent = '教學場不計入排行榜'; return; }
   const C = window.FWCloud; if (!C) return;
   if (!C.user) { note.textContent = '用 Google 登入後，戰績會計入排行榜'; return; }
   const s = SESSION; note.textContent = '記錄戰績中…';
-  C.recordMatch({ nick: V.names[V.me], mode: MODE === 'ai' ? 'ai' : 'pvp', result, turns: V.turn, reason: V.reason, oppNick: V.names[1 - V.me], oppUid: MODE === 'ai' ? null : oppUid, deckName: FWDECK.activeName(), deckCode: FWDECK.code() })
+  C.recordMatch({ nick: V.names[V.me], mode: MODE === 'ai' ? 'ai' : 'pvp', result, turns: V.turn, reason: why || V.reason, oppNick: V.names[1 - V.me], oppUid: MODE === 'ai' ? null : oppUid, deckName: FWDECK.activeName(), deckCode: FWDECK.code() })
     .then(r => { if (s === SESSION) note.textContent = r.ok ? '戰績已計入排行榜' : '戰績沒有記錄成功'; }, () => { if (s === SESSION) note.textContent = '戰績沒有記錄成功'; });
 }
 const AI_NAME = '封王之主';
@@ -742,6 +742,9 @@ const PEERPRE = 'fwduel-v1-';
 const POPT = (() => { const m = /[?&]ps=([\w.]+):(\d+)/.exec(location.search); return m ? { host: m[1], port: +m[2], path: '/', secure: false, debug: 0 } : { debug: 0 }; })();
 function myUid() { try { const u = window.FWCloud && FWCloud.user; return u ? u.id : null; } catch (e) { return null; } }
 function send(m) { try { if (conn && conn.open) conn.send(m); } catch (e) { console.error(e); } }
+/* 玩家對戰中途離開：離開的一方記敗、留下的一方記勝（雙方都要有登入才記得到） */
+function pvpLive() { return (MODE === 'host' || MODE === 'guest') && V && !V.over && V.turn >= 1; }
+function forfeit(result, why) { if (!pvpLive()) return; saveResult(result, why); }
 function netReset() { try { if (conn) conn.close(); } catch (e) { } try { if (peer) peer.destroy(); } catch (e) { } conn = null; peer = null; }
 function toLobby(msg) { netReset(); resetGame(); MODE = ''; oppUid = null; $('#menuRoom').hidden = true; $('#menuMain').hidden = false; show('lobby'); if (msg) toast(msg, 3500); }
 function onData(m) {
@@ -753,13 +756,13 @@ function onData(m) {
     case 'ask': if (MODE === 'guest') { const s = SESSION; uiAsk(m.req).then(a => { if (s === SESSION) send({ t: 'ans', id: m.id, a }); }); } break;
     case 'ans': if (MODE === 'host' && pending[m.id]) { const r = pending[m.id]; delete pending[m.id]; r(m.a); } break;
     case 'again': again.them = true; if (!again.me) toast('對手想再戰一次'); tryAgain(); break;
-    case 'bye': toLobby('對手離開了房間'); break;
+    case 'bye': forfeit('win', '對手中途離開'); toLobby('對手離開了房間'); break;
   }
 }
 function tryAgain() { if (again.me && again.them && MODE === 'host') { send({ t: 'start', name: nick(), uid: myUid() }); startHost(); } }
 function wire(c) {
   conn = c; c.on('data', onData);
-  c.on('close', () => { if (conn === c && (MODE === 'host' || MODE === 'guest')) toLobby('與對手的連線中斷'); });
+  c.on('close', () => { if (conn === c && (MODE === 'host' || MODE === 'guest')) { forfeit('win', '對手連線中斷'); toLobby('與對手的連線中斷'); } });
   c.on('error', () => { if (conn === c) toLobby('連線發生錯誤'); });
 }
 function code4() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
@@ -794,8 +797,8 @@ $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
 $('#bCancel').onclick = () => toLobby();
 let quitT = 0;
 $('#bQuit').onclick = () => {
-  if (MODE !== 'ai' && !(V && V.over)) { const n = Date.now(); if (n - quitT > 3000) { quitT = n; toast('對戰中，再按一次「離開對戰」即可退出房間'); return; } }
-  send({ t: 'bye' }); setTimeout(() => toLobby(), 60);
+  if (MODE !== 'ai' && !(V && V.over)) { const n = Date.now(); if (n - quitT > 3000) { quitT = n; toast(window.FWCloud && FWCloud.user ? '對戰中，再按一次「離開對戰」退出（會記一場敗）' : '對戰中，再按一次「離開對戰」即可退出房間'); return; } }
+  forfeit('lose', '中途離開'); send({ t: 'bye' }); setTimeout(() => toLobby(), 60);
 };
 $('#bBack').onclick = () => { send({ t: 'bye' }); setTimeout(() => toLobby(), 60); };
 $('#bAgain').onclick = () => {

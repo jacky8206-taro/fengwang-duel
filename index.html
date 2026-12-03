@@ -24,9 +24,9 @@ window.FWSW = new Promise(function (done) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1203fix3">
-<link rel="stylesheet" href="duelfx.css?v=1203fix3">
-<link rel="stylesheet" href="theme.css?v=1203fix3">
+<link rel="stylesheet" href="style.css?v=1203pvp1">
+<link rel="stylesheet" href="duelfx.css?v=1203pvp1">
+<link rel="stylesheet" href="theme.css?v=1203pvp1">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
@@ -157,7 +157,7 @@ window.FWSW = new Promise(function (done) {
 <h3>出勤</h3><p>每回合可通常出勤或蓋放 1 位同仁。四星以下不需祭品；五星、六星須解放 1 位同仁。「封王之主」只能依自身效果特殊出勤。蓋放的同仁下回合起才能反轉出勤；每位同仁每回合只能變更 1 次表示形式。</p>
 <h3>魔法・陷阱</h3><p>魔法卡可在自己的主要階段從手牌發動或蓋放。陷阱卡與蓋放的速攻魔法，要到蓋放後的下個回合才能發動，可在對方出勤、宣告攻擊、發動卡片或各階段時響應。後發動的卡先處理（連鎖）。</p>
 <h3>戰鬥</h3><p>攻擊表示互打：攻擊力低的一方被破壞並承受差額傷害，相同則同歸於盡。攻擊守備表示：攻擊力高於守備力則破壞，低於則攻擊方承受差額。對方沒有同仁時可直接攻擊。</p>
-<h3>新手教學與排行榜</h3><p>第一次玩可以從大廳的「新手教學」開始：對手只有 4000 生命值，過程中會一步步提示該怎麼做。用 Google 登入後，「電腦練習」與連線對戰的結果會記到右上角的「排行榜」（教學場與中途離開的對戰不計）。</p>
+<h3>新手教學與排行榜</h3><p>第一次玩可以從大廳的「新手教學」開始：對手只有 4000 生命值，過程中會一步步提示該怎麼做。用 Google 登入後，「電腦練習」與連線對戰的結果會記到右上角的「排行榜」（教學場不計；玩家對戰中途離開算輸）。</p>
 <h3>操作</h3><p>發光的卡片代表可以行動，點一下會在卡片上方出現行動選單。右側的圓形按鈕切換回合階段（進入戰鬥、結束回合）。選擇對象時直接點戰場上發光的卡片。點休假區、辭退區可查看內容。</p>
 </div><div class="mbtns"><button class="btn" id="helpClose">了解</button></div></div></div>
 <div id="result" class="ov" hidden><div class="resin"><div class="rays"></div><div class="resorn">◆ DUEL END ◆</div><h2 id="resT">勝利</h2><p id="resR"></p><p id="resNote" class="resnote"></p><div class="mbtns"><button class="btn" id="bAgain">再戰一次</button><button class="btn ghost" id="bBack">回到大廳</button></div></div></div>
@@ -169,18 +169,18 @@ window.FWSW = new Promise(function (done) {
 <div id="skipHint">點一下畫面略過</div>
 
 <script src="supabase.min.js"></script>
-<script src="cloud.js?v=1203fix3"></script>
+<script src="cloud.js?v=1203pvp1"></script>
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1203fix3"></script>
-<script src="cards.js?v=1203fix3"></script>
-<script src="ai.js?v=1203fix3"></script>
-<script src="duelfx.js?v=1203fix3"></script>
-<script src="audio.js?v=1203fix3"></script>
-<script src="app.js?v=1203fix3"></script>
-<script src="theme.js?v=1203fix3"></script>
-<script src="deck.js?v=1203fix3"></script>
-<script src="tutor.js?v=1203fix3"></script>
-<script src="orbit.js?v=1203fix3"></script>
-<script src="pwa.js?v=1203fix3"></script>
+<script src="engine.js?v=1203pvp1"></script>
+<script src="cards.js?v=1203pvp1"></script>
+<script src="ai.js?v=1203pvp1"></script>
+<script src="duelfx.js?v=1203pvp1"></script>
+<script src="audio.js?v=1203pvp1"></script>
+<script src="app.js?v=1203pvp1"></script>
+<script src="theme.js?v=1203pvp1"></script>
+<script src="deck.js?v=1203pvp1"></script>
+<script src="tutor.js?v=1203pvp1"></script>
+<script src="orbit.js?v=1203pvp1"></script>
+<script src="pwa.js?v=1203pvp1"></script>
 </body>
 </html>

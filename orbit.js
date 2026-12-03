@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const lobby = document.getElementById('lobby'); if (!lobby) return;
-const img = i => 'c' + String(i).padStart(2, '0') + '.webp?v=1203fix3';
+const img = i => 'c' + String(i).padStart(2, '0') + '.webp?v=1203pvp1';
 // 左：國王，身邊環繞同仁卡；右：女王，身邊環繞魔法・陷阱卡
 const L = [1, 2, 3, 5, 8, 18], R = [22, 24, 27, 32, 35, 40];
 const box = document.createElement('div'); box.id = 'orbit'; box.setAttribute('aria-hidden', 'true');

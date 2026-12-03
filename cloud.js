@@ -114,7 +114,7 @@ async function recordMatch(m) {
   const cut = (t, n) => t == null ? null : String(t).slice(0, n) || null;
   const row = { uid: user.id, nick: cut(m.nick, 20) || '決鬥者', mode: m.mode === 'pvp' ? 'pvp' : 'ai', result: m.result, turns: Math.max(0, Math.min(999, m.turns | 0)), reason: cut(m.reason, 80), opp_nick: cut(m.oppNick, 20), opp_uid: /^[0-9a-f-]{36}$/i.test(m.oppUid || '') ? m.oppUid : null, deck_name: cut(m.deckName, 20), deck_code: cut(m.deckCode, 120), ver: VER || null };
   const { error } = await sb.from('fw_matches').insert(row);
-  if (error) { console.warn('[cloud] match', error.message); return { ok: false, why: 'error' }; }
+  if (error) { console.warn('[cloud] match', error.message); reportError(new Error('戰績寫入失敗：' + error.message), { where: 'match', mode: row.mode, result: row.result }); return { ok: false, why: 'error' }; }
   return { ok: true };
 }
 const RES = { win: '勝', lose: '敗', draw: '平' };
@@ -142,7 +142,7 @@ async function drawRank() {
   if (!data.length) { body.innerHTML = '<p class="rnote">' + (tab === 'pvp' ? '還沒有人打過連線對戰。開房間找朋友打一場，搶下第一名！' : '還沒有紀錄。打一場「電腦練習」就會上榜。') + '</p>'; return; }
   data.sort((a, b) => b.wins - a.wins || (b.wins / b.games) - (a.wins / a.games) || a.games - b.games);
   body.innerHTML = '<div class="rlist"><div class="rrow rhead"><b class="rno">名次</b><div class="rmain">決鬥者</div><span class="rnum">勝</span><span class="rnum">敗</span><span class="rnum rw">勝率</span></div>' + data.map((r, i) =>
-    '<div class="rrow' + (r.uid === user.id ? ' mine' : '') + (i < 3 ? ' top' + (i + 1) : '') + '"><b class="rno">' + (i + 1) + '</b><div class="rmain"><span>' + esc(r.nick) + (r.uid === user.id ? '<em>你</em>' : '') + '</span></div><span class="rnum">' + r.wins + '</span><span class="rnum">' + r.losses + '</span><span class="rnum rw">' + Math.round(r.wins / r.games * 100) + '%</span></div>').join('') + '</div><p class="rfoot">依勝場排序，勝場相同比勝率。中途離開的對戰不計。</p>';
+    '<div class="rrow' + (r.uid === user.id ? ' mine' : '') + (i < 3 ? ' top' + (i + 1) : '') + '"><b class="rno">' + (i + 1) + '</b><div class="rmain"><span>' + esc(r.nick) + (r.uid === user.id ? '<em>你</em>' : '') + '</span></div><span class="rnum">' + r.wins + '</span><span class="rnum">' + r.losses + '</span><span class="rnum rw">' + Math.round(r.wins / r.games * 100) + '%</span></div>').join('') + '</div><p class="rfoot">依勝場排序，勝場相同比勝率。玩家對戰中途離開算輸、留下的一方算贏。</p>';
 }
 function openRank(tab) { const o = document.getElementById('rank'); if (!o) return; if (tab) rankTab = tab; o.hidden = false; drawRank(); }
 function wireRank() {
