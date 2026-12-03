@@ -1,4 +1,4 @@
-:root{--cw:70px;--ch:calc(var(--cw)*1.45);--tilt:30deg;--hh:170px;--gold:#e9c877;--gold2:#fbecc0;--gold3:#9a7126;--pur:#2263da;--pur2:#33e1ea;--ink:#030716;--serif:"Cinzel","Noto Serif TC","Songti TC","PMingLiU",serif;--text:"Noto Serif TC","Songti TC","PMingLiU",serif;--goldg:linear-gradient(180deg,#fff6d2 0%,#efcf7b 42%,#b4842c 70%,#f3dc98 100%)}
+:root{--cw:70px;--ch:calc(var(--cw)*1.45);--tilt:30deg;--hh:170px;--back:url(c00.webp);--gold:#e9c877;--gold2:#fbecc0;--gold3:#9a7126;--pur:#2263da;--pur2:#33e1ea;--ink:#030716;--serif:"Cinzel","Noto Serif TC","Songti TC","PMingLiU",serif;--text:"Noto Serif TC","Songti TC","PMingLiU",serif;--goldg:linear-gradient(180deg,#fff6d2 0%,#efcf7b 42%,#b4842c 70%,#f3dc98 100%)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:#efe6ff;font-family:var(--serif);font-weight:500;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 button,input{font-family:inherit}
@@ -106,7 +106,7 @@ input:focus{border-color:var(--gold2);box-shadow:0 0 12px rgba(233,200,119,.4)}
 .chip{position:absolute;z-index:5;top:-4px;right:-4px;font-size:max(9px,calc(var(--cw)*.15));padding:1px 5px;border-radius:8px;background:#2263da;color:#ffffff;border:1px solid #e6d6ff;pointer-events:none;font-weight:700;transform:rotateX(calc(-1*var(--tilt)))}
 .chip.l{right:auto;left:-4px;background:#b98a2e;border-color:#fbecc0;color:#1c0f05}
 .pile{flex:1;border-radius:calc(var(--cw)*.06);border:1px solid rgba(233,200,119,.55);background:rgba(2,7,22,.6) center/cover no-repeat;position:relative;cursor:pointer;min-height:0;box-shadow:0 0 0 2px rgba(3,7,22,.8),0 6px 14px rgba(0,0,0,.6)}
-.pile.deck{background-image:url(c00.webp);cursor:default;box-shadow:0 0 0 2px rgba(3,7,22,.8),2px 2px 0 #3a1f0c,4px 4px 0 #2a1508,6px 7px 14px rgba(0,0,0,.7)}
+.pile.deck{background-image:var(--back);cursor:default;box-shadow:0 0 0 2px rgba(3,7,22,.8),2px 2px 0 #3a1f0c,4px 4px 0 #2a1508,6px 7px 14px rgba(0,0,0,.7)}
 .pile.rm{filter:saturate(.45) brightness(.75)}
 .pile.empty{background-image:none!important;border-style:dashed;opacity:.65}
 .pile b{position:absolute;right:3px;bottom:2px;font-size:max(10px,calc(var(--cw)*.17));color:#ffffff;text-shadow:0 0 4px #000000,0 0 4px #000000;font-variant-numeric:tabular-nums;font-weight:900}
@@ -617,7 +617,7 @@ select option{background:#071a2c;color:#fbecc0}
 #orbit .r .ring{animation-direction:reverse;animation-duration:36s}
 #orbit .oc{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(var(--a)) translateZ(calc(var(--chh)*.36))}
 #orbit .oc i{position:absolute;inset:0;border-radius:5px;background:center/cover;box-shadow:0 0 0 1px rgba(233,200,119,.75),0 0 16px rgba(47,174,234,.5),0 10px 18px rgba(0,0,0,.55);animation:bob 5s ease-in-out infinite;animation-delay:calc(var(--a) / 360deg * -5s);backface-visibility:hidden;overflow:hidden}
-#orbit .oc::after{content:"";position:absolute;inset:0;border-radius:5px;background:url(c00.webp) center/cover;transform:rotateY(180deg);backface-visibility:hidden;box-shadow:0 0 0 1px rgba(233,200,119,.5);filter:brightness(.55)}
+#orbit .oc::after{content:"";position:absolute;inset:0;border-radius:5px;background:var(--back) center/cover;transform:rotateY(180deg);backface-visibility:hidden;box-shadow:0 0 0 1px rgba(233,200,119,.5);filter:brightness(.55)}
 #orbit .oc i::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.5) 48%,transparent 60%);background-size:260% 100%;animation:sheen 4.5s ease-in-out infinite;animation-delay:calc(var(--a) / 360deg * -4.5s);mix-blend-mode:screen}
 #orbit .oglow{position:absolute;left:50%;top:45%;width:calc(var(--chh)*1.1);height:calc(var(--chh)*1.1);translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,rgba(47,174,234,.26),rgba(233,200,119,.1) 42%,transparent 68%);animation:pulse 6s ease-in-out infinite}
 #orbit .obase{position:absolute;left:50%;bottom:-2vh;width:calc(var(--chh)*.95);height:calc(var(--chh)*.12);translate:-50% 0;border-radius:50%;background:radial-gradient(ellipse,rgba(233,200,119,.5),rgba(47,174,234,.22) 45%,transparent 70%);filter:blur(3px);z-index:-1}
@@ -670,7 +670,7 @@ select option{background:#071a2c;color:#fbecc0}
 /* 牌組從空中落下 */
 .pile.dk-hide{visibility:hidden}
 .deckfly{position:absolute;z-index:30;pointer-events:none;transform-origin:50% 50%}
-.deckfly div{position:absolute;inset:0;border-radius:4px;background:url(c00.webp) center/cover;box-shadow:0 0 0 1px rgba(233,200,119,.7),0 6px 14px rgba(0,0,0,.6)}
+.deckfly div{position:absolute;inset:0;border-radius:4px;background:var(--back) center/cover;box-shadow:0 0 0 1px rgba(233,200,119,.7),0 6px 14px rgba(0,0,0,.6)}
 .deckfly div:nth-child(1){transform:translate(0,10px)}.deckfly div:nth-child(2){transform:translate(0,8px)}.deckfly div:nth-child(3){transform:translate(0,6px)}.deckfly div:nth-child(4){transform:translate(0,4px)}.deckfly div:nth-child(5){transform:translate(0,2px)}
 .deckfly div:last-child{box-shadow:0 0 0 2px #fff3c4,0 0 26px rgba(150,235,255,.9),0 14px 24px rgba(0,0,0,.6)}
 .deckring{position:absolute;z-index:29;pointer-events:none;width:var(--w);height:calc(var(--w)*.42);translate:-50% -50%;border-radius:50%;border:3px solid rgba(200,245,255,.95);box-shadow:0 0 22px rgba(120,220,255,.9),inset 0 0 18px rgba(120,220,255,.6);animation:dring .8s cubic-bezier(.1,.7,.3,1) both}

@@ -1,9 +1,11 @@
-/* 封王決鬥 — 場景主題 */
-/* ===== 主題選擇 ===== */
-.themerow{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:rgba(6,18,40,.75);border:1px solid rgba(233,200,119,.45)}
-.themerow span{flex:none;font-size:13px;letter-spacing:.1em;color:#d8e8f0;margin:0 4px}
-.themerow button{flex:1;min-height:38px;border-radius:9px;border:1px solid rgba(233,200,119,.35);background:rgba(10,30,60,.7);color:#d8e8f0;font:inherit;font-size:14px;font-weight:700;letter-spacing:.08em;cursor:pointer}
-.themerow button.on{background:linear-gradient(180deg,#fff3c4,#ecc96f 45%,#b98a2e);color:#2a1606;border-color:#fff3c4;box-shadow:0 0 12px rgba(233,200,119,.6)}
+/* 封王決鬥 — 場景主題（12 套）與卡套（11 套） */
+/* ===== 主題與卡套選擇 ===== */
+.themerow,.sleeverow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(6,18,40,.75);border:1px solid rgba(233,200,119,.45)}
+.themerow span,.sleeverow span{flex:none;font-size:13px;letter-spacing:.1em;color:#d8e8f0;margin:0 4px}
+.themerow select,.sleeverow select{flex:1;min-width:0;min-height:36px;padding:5px 28px 5px 10px;border-radius:9px;border:1px solid rgba(233,200,119,.45);background:rgba(10,30,60,.85) linear-gradient(45deg,transparent 50%,var(--gold) 50%) right 10px center/7px 7px no-repeat;color:#ffe9a8;font:inherit;font-size:14px;font-weight:700;letter-spacing:.06em;cursor:pointer;appearance:none;-webkit-appearance:none;outline:none}
+.themerow select:focus,.sleeverow select:focus{border-color:#fff3c4;box-shadow:0 0 10px rgba(233,200,119,.45)}
+.themerow select option,.sleeverow select option{background:#091a36;color:#fbecc0}
+.slvprev{flex:none;width:24px;height:35px;border-radius:3px;border:1px solid rgba(233,200,119,.7);background:var(--back) center/cover no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.6)}
 
 /* ===== 聖誕雪夜 ===== */
 body.theme-xmas #bg{background-image:url(xmas_bg.webp)}
@@ -15,6 +17,116 @@ body.theme-xmas .pile.empty{background-image:url(xmas_pad_p.webp)!important}
 body.theme-xmas #phaseBtn{background-image:url(xmas_medal.webp)}
 body.theme-xmas #banner span{background-image:url(xmas_banner.webp?v=2);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
 body.theme-xmas #status{border-color:rgba(200,230,255,.5)}
+
+/* ===== 鳳凰聖殿 ===== */
+body.theme-phoenix #bg{background-image:url(phoenix_bg.webp)}
+body.theme-phoenix #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(24,8,4,.68) 100%)}
+body.theme-phoenix #plane{background-image:url(phoenix_board.webp);box-shadow:0 0 0 3px #2a1208,0 0 0 7px #d49b42,0 0 0 9px #3b190a,0 0 0 10px rgba(255,205,110,.65),0 40px 80px rgba(0,0,0,.75),0 0 42px rgba(255,145,45,.28)}
+body.theme-phoenix .zone.mz::before{background-image:url(phoenix_pad_m.webp)}
+body.theme-phoenix .zone.sz::before{background-image:url(phoenix_pad_s.webp)}
+body.theme-phoenix .pile.empty{background-image:url(phoenix_pad_p.webp)!important}
+body.theme-phoenix #phaseBtn{background-image:url(phoenix_medal.webp)}
+body.theme-phoenix #banner span{background-image:url(phoenix_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-phoenix #status{border-color:rgba(255,200,120,.55)}
+
+/* ===== 深海水晶宮 ===== */
+body.theme-ocean #bg{background-image:url(ocean_bg.webp)}
+body.theme-ocean #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(2,14,28,.7) 100%)}
+body.theme-ocean #plane{background-image:url(ocean_board.webp);box-shadow:0 0 0 3px #072236,0 0 0 7px #55bfd4,0 0 0 9px #0c2e47,0 0 0 10px rgba(130,235,255,.6),0 40px 80px rgba(0,0,0,.75),0 0 42px rgba(60,210,240,.28)}
+body.theme-ocean .zone.mz::before{background-image:url(ocean_pad_m.webp)}
+body.theme-ocean .zone.sz::before{background-image:url(ocean_pad_s.webp)}
+body.theme-ocean .pile.empty{background-image:url(ocean_pad_p.webp)!important}
+body.theme-ocean #phaseBtn{background-image:url(ocean_medal.webp)}
+body.theme-ocean #banner span{background-image:url(ocean_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-ocean #status{border-color:rgba(120,230,255,.55)}
+
+/* ===== 霓虹不夜城 ===== */
+body.theme-cyber #bg{background-image:url(cyber_bg.webp)}
+body.theme-cyber #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(10,4,26,.72) 100%)}
+body.theme-cyber #plane{background-image:url(cyber_board.webp);box-shadow:0 0 0 3px #14092e,0 0 0 7px #40d6ff,0 0 0 9px #260d4a,0 0 0 10px rgba(255,90,220,.65),0 40px 80px rgba(0,0,0,.78),0 0 44px rgba(190,70,255,.32)}
+body.theme-cyber .zone.mz::before{background-image:url(cyber_pad_m.webp)}
+body.theme-cyber .zone.sz::before{background-image:url(cyber_pad_s.webp)}
+body.theme-cyber .pile.empty{background-image:url(cyber_pad_p.webp)!important}
+body.theme-cyber #phaseBtn{background-image:url(cyber_medal.webp)}
+body.theme-cyber #banner span{background-image:url(cyber_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-cyber #status{border-color:rgba(110,235,255,.55)}
+
+/* ===== 櫻花神社 ===== */
+body.theme-sakura #bg{background-image:url(sakura_bg.webp)}
+body.theme-sakura #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(24,8,18,.66) 100%)}
+body.theme-sakura #plane{background-image:url(sakura_board.webp);box-shadow:0 0 0 3px #2b1220,0 0 0 7px #e5a3b8,0 0 0 9px #3b182c,0 0 0 10px rgba(255,210,225,.65),0 40px 80px rgba(0,0,0,.74),0 0 42px rgba(255,155,195,.28)}
+body.theme-sakura .zone.mz::before{background-image:url(sakura_pad_m.webp)}
+body.theme-sakura .zone.sz::before{background-image:url(sakura_pad_s.webp)}
+body.theme-sakura .pile.empty{background-image:url(sakura_pad_p.webp)!important}
+body.theme-sakura #phaseBtn{background-image:url(sakura_medal.webp)}
+body.theme-sakura #banner span{background-image:url(sakura_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-sakura #status{border-color:rgba(255,190,212,.55)}
+
+/* ===== 星空天文台 ===== */
+body.theme-cosmos #bg{background-image:url(cosmos_bg.webp)}
+body.theme-cosmos #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(4,6,24,.72) 100%)}
+body.theme-cosmos #plane{background-image:url(cosmos_board.webp);box-shadow:0 0 0 3px #0d1030,0 0 0 7px #8b98df,0 0 0 9px #171a48,0 0 0 10px rgba(233,200,119,.62),0 40px 80px rgba(0,0,0,.78),0 0 44px rgba(130,145,255,.3)}
+body.theme-cosmos .zone.mz::before{background-image:url(cosmos_pad_m.webp)}
+body.theme-cosmos .zone.sz::before{background-image:url(cosmos_pad_s.webp)}
+body.theme-cosmos .pile.empty{background-image:url(cosmos_pad_p.webp)!important}
+body.theme-cosmos #phaseBtn{background-image:url(cosmos_medal.webp)}
+body.theme-cosmos #banner span{background-image:url(cosmos_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-cosmos #status{border-color:rgba(175,190,255,.55)}
+
+/* ===== 蒸汽齒輪工廠 ===== */
+body.theme-steam #bg{background-image:url(steam_bg.webp)}
+body.theme-steam #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(18,12,6,.72) 100%)}
+body.theme-steam #plane{background-image:url(steam_board.webp);box-shadow:0 0 0 3px #24180e,0 0 0 7px #b88b50,0 0 0 9px #342214,0 0 0 10px rgba(235,190,115,.6),0 40px 80px rgba(0,0,0,.78),0 0 40px rgba(215,155,80,.26)}
+body.theme-steam .zone.mz::before{background-image:url(steam_pad_m.webp)}
+body.theme-steam .zone.sz::before{background-image:url(steam_pad_s.webp)}
+body.theme-steam .pile.empty{background-image:url(steam_pad_p.webp)!important}
+body.theme-steam #phaseBtn{background-image:url(steam_medal.webp)}
+body.theme-steam #banner span{background-image:url(steam_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-steam #status{border-color:rgba(225,180,115,.55)}
+
+/* ===== 冰封王座 ===== */
+body.theme-frost #bg{background-image:url(frost_bg.webp)}
+body.theme-frost #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(4,14,28,.7) 100%)}
+body.theme-frost #plane{background-image:url(frost_board.webp);box-shadow:0 0 0 3px #0a1d34,0 0 0 7px #8ec9f0,0 0 0 9px #122c4a,0 0 0 10px rgba(190,235,255,.65),0 40px 80px rgba(0,0,0,.75),0 0 44px rgba(130,215,255,.32)}
+body.theme-frost .zone.mz::before{background-image:url(frost_pad_m.webp)}
+body.theme-frost .zone.sz::before{background-image:url(frost_pad_s.webp)}
+body.theme-frost .pile.empty{background-image:url(frost_pad_p.webp)!important}
+body.theme-frost #phaseBtn{background-image:url(frost_medal.webp)}
+body.theme-frost #banner span{background-image:url(frost_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-frost #status{border-color:rgba(175,230,255,.58)}
+
+/* ===== 熔岩魔王城 ===== */
+body.theme-lava #bg{background-image:url(lava_bg.webp)}
+body.theme-lava #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(26,6,4,.74) 100%)}
+body.theme-lava #plane{background-image:url(lava_board.webp);box-shadow:0 0 0 3px #280a06,0 0 0 7px #d95b2b,0 0 0 9px #3b1008,0 0 0 10px rgba(255,140,70,.68),0 40px 80px rgba(0,0,0,.8),0 0 46px rgba(255,85,30,.34)}
+body.theme-lava .zone.mz::before{background-image:url(lava_pad_m.webp)}
+body.theme-lava .zone.sz::before{background-image:url(lava_pad_s.webp)}
+body.theme-lava .pile.empty{background-image:url(lava_pad_p.webp)!important}
+body.theme-lava #phaseBtn{background-image:url(lava_medal.webp)}
+body.theme-lava #banner span{background-image:url(lava_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-lava #status{border-color:rgba(255,135,85,.58)}
+
+/* ===== 廟會夜市 ===== */
+body.theme-temple #bg{background-image:url(temple_bg.webp)}
+body.theme-temple #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(26,8,8,.7) 100%)}
+body.theme-temple #plane{background-image:url(temple_board.webp);box-shadow:0 0 0 3px #2c0d0d,0 0 0 7px #d99b38,0 0 0 9px #451512,0 0 0 10px rgba(255,195,95,.65),0 40px 80px rgba(0,0,0,.76),0 0 42px rgba(255,120,55,.3)}
+body.theme-temple .zone.mz::before{background-image:url(temple_pad_m.webp)}
+body.theme-temple .zone.sz::before{background-image:url(temple_pad_s.webp)}
+body.theme-temple .pile.empty{background-image:url(temple_pad_p.webp)!important}
+body.theme-temple #phaseBtn{background-image:url(temple_medal.webp)}
+body.theme-temple #banner span{background-image:url(temple_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-temple #status{border-color:rgba(255,195,105,.58)}
+
+/* ===== 天空浮島 ===== */
+body.theme-sky #bg{background-image:url(sky_bg.webp)}
+body.theme-sky #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(12,28,54,.58) 100%)}
+body.theme-sky #plane{background-image:url(sky_board.webp);box-shadow:0 0 0 3px #143054,0 0 0 7px #9ad2f5,0 0 0 9px #1f4570,0 0 0 10px rgba(255,232,165,.65),0 40px 80px rgba(0,0,0,.7),0 0 44px rgba(165,225,255,.3)}
+body.theme-sky .zone.mz::before{background-image:url(sky_pad_m.webp)}
+body.theme-sky .zone.sz::before{background-image:url(sky_pad_s.webp)}
+body.theme-sky .pile.empty{background-image:url(sky_pad_p.webp)!important}
+body.theme-sky #phaseBtn{background-image:url(sky_medal.webp)}
+body.theme-sky #banner span{background-image:url(sky_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-sky #status{border-color:rgba(195,235,255,.58)}
 
 /* 飄雪 */
 #snowBack,#snowFront{position:absolute;inset:0;overflow:hidden;pointer-events:none}

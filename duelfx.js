@@ -7,7 +7,7 @@
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-let H = { T: () => 1, big: () => true, BG: i => 'url(c00.webp)' };
+let H = { T: () => 1, big: () => true, BG: i => (window.FWSLEEVE ? FWSLEEVE.url() : 'url(c00.webp)') };
 const FX = { init(h) { H = Object.assign(H, h); } };
 const lite = () => document.body.classList.contains('narrow') || RM.matches;
 const layer = () => $('#fx');
@@ -103,7 +103,8 @@ FX.materials = async function (e, els) {
   box.style.setProperty('--mt', (1500 * T) + 'ms');
   const cards = [];
   for (let k = 0; k < n; k++) {
-    const img = els[k] && els[k].style.backgroundImage && !/c00/.test(els[k].style.backgroundImage) ? els[k].style.backgroundImage : (e.is[k] ? H.BG(e.is[k]) : 'url(c00.webp)');
+    const back = window.FWSLEEVE ? FWSLEEVE.url() : 'url(c00.webp)';
+    const img = els[k] && els[k].style.backgroundImage && !/c00|sleeve_/.test(els[k].style.backgroundImage) ? els[k].style.backgroundImage : (e.is[k] ? H.BG(e.is[k]) : back);
     const cd = mk('m-card', box); cd.style.backgroundImage = img; size(cd, W, W * 812 / 560);
     const tx = c.x + (k - (n - 1) / 2) * (W + gap); at(cd, tx, c.y); cards.push({ cd, tx });
     if (els[k]) { const s = rect(els[k]); cd.style.setProperty('--fx', (s.x - tx) + 'px'); cd.style.setProperty('--fy', (s.y - c.y) + 'px'); cd.style.setProperty('--fs', (s.w / W).toFixed(3)); els[k].style.visibility = 'hidden'; }
