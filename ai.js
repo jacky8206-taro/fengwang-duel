@@ -198,6 +198,16 @@ function makeAI(D) {
   }
   function choice(req, v) {
     const c = ctxOf(v);
+    if (req.tag === 'sspos') {
+      const inf = req.info || { atk: 0, def: 0 };
+      const cantAtk = v.tp !== c.me || v.turn === 1 || v.phase === 'main2' || v.phase === 'end';
+      const weaker = c.oMax > 0 && inf.atk < c.oMax;
+      const wantDef =
+        inf.atk === 0 ||
+        (inf.def > inf.atk && (cantAtk || weaker)) ||
+        (inf.atk <= 1000 && inf.def >= inf.atk && (cantAtk || weaker));
+      return wantDef ? 'def' : 'atk';
+    }
     if (req.tag === 'enemyctl') return (req.opts.find(o => o.id === 'b') || req.opts[0]).id;
     if (req.tag === 'ttt') return (req.opts.find(o => o.id === 'c' && c.oMax >= 1800) || req.opts.find(o => o.id === 'd') || req.opts[0]).id;
     if (req.tag === 'lstorm') { const st = req.opts.find(o => o.id === 's'), mo = req.opts.find(o => o.id === 'm'); return ((c.oST.length >= 2 && st) || mo || st || req.opts[0]).id; }

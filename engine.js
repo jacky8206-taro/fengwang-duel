@@ -454,7 +454,7 @@ class Duel {
     });
     if (f === 'partyhost') return L('的效果', {
       async prep() { if (G.freeM(p) < 0 || !G.canSS(p, { d: D[105] })) return false; return G.yesno(p, '發動' + nm(c) + '的效果，特殊出勤 1 隻「西趴衍生物」？', c.img, 'trig'); },
-      async resolve() { if (G.freeM(p) < 0 || !G.canSS(p, { d: D[105] })) return; const t = G.mk(105, p); t.loc = 'none'; G.place(t, p, 'mz', G.freeM(p)); t.fu = true; t.pos = 'atk'; t.sumTurn = G.turn; t.sumBy = p; G.pendingSS.push(t); G.fx({ t: 'show', u: t.uid, i: 105, p, k: 'sum', sp: 1 }); G.log(G.who(p) + ' 特殊出勤了「西趴衍生物」'); }
+      async resolve() { if (G.freeM(p) < 0 || !G.canSS(p, { d: D[105] })) return; const t = G.mk(105, p); t.loc = 'none'; const pos = await G.askPos(p, t, false); G.place(t, p, 'mz', G.freeM(p)); t.fu = true; t.pos = pos || 'atk'; t.sumTurn = G.turn; t.sumBy = p; G.pendingSS.push(t); G.fx({ t: 'show', u: t.uid, i: 105, p, k: 'sum', sp: 1 }); G.log(G.who(p) + ' 以' + (t.pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤了「西趴衍生物」'); }
     });
     const anc = this.ancTrig(c, p); if (anc) return anc;
     if (!tributed) return null;
@@ -512,7 +512,7 @@ class Duel {
       async resolve() {
         const cs = G.P[p].hand.filter(x => isAncMon(x) && x.d.lvl <= 4 && G.canSS(p, x)); if (!cs.length || G.freeM(p) < 0) return;
         const t = await G.pick(p, '從手牌選擇 1 位等級 4 以下的「老機台」同仁特殊出勤', cs, 1, 1, false, { tag: 'revive' });
-        G.ssFromGY(t[0], p, 'atk');
+        await G.ssChoose(t[0], p);
       }
     });
     if (f === 'ahound') return L({
@@ -582,12 +582,35 @@ class Duel {
     for (let p = 0; p < 2; p++) this.draw(p, Math.min(5, 99), true);
     this.pendingSS = []; this.pendingFlips = []; this.pendingTrig = [];
   }
+  async askPos(p, c, cancel) {
+    const atk = c.d.atk != null ? c.d.atk : 0, def = c.d.def != null ? c.d.def : 0;
+    const a = await this.ask(p, {
+      kind: 'choice',
+      ribbon: '選擇表示形式',
+      title: '選擇' + nm(c) + '的特殊出勤表示形式',
+      card: c.img,
+      tag: 'sspos',
+      cancel: !!cancel,
+      info: { atk, def },
+      opts: [
+        { id: 'atk', label: '表側攻擊表示（攻 ' + atk + '）' },
+        { id: 'def', label: '表側守備表示（守 ' + def + '）' }
+      ]
+    });
+    if (!a) return null;
+    return a === 'def' ? 'def' : 'atk';
+  }
+  async ssChoose(c, p) {
+    if (this.freeM(p) < 0 || !this.canSS(p, c)) return false;
+    const pos = await this.askPos(p, c, false);
+    return this.ssFromGY(c, p, pos || 'atk');
+  }
   ssFromGY(c, p, pos) {
     const z = this.freeM(p); if (z < 0 || !this.canSS(p, c)) return false;
     const from = c.loc;
     this.place(c, p, 'mz', z); c.fu = true; c.pos = pos || 'atk'; c.sumTurn = this.turn; c.setTurn = -1; c.sumBy = p;
     if (c.owner !== p) c.forceCtl = p;
-    this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 }); this.log(nm(c) + ' 從' + (from === 'deck' ? '牌組' : from === 'hand' ? '手牌' : '休假區') + '特殊出勤到 ' + this.who(p) + ' 的工作區');
+    this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 }); this.log(nm(c) + ' 從' + (from === 'deck' ? '牌組' : from === 'hand' ? '手牌' : '休假區') + '以' + (c.pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤到 ' + this.who(p) + ' 的工作區');
     this.pendingSS.push(c); return true;
   }
   /* 場上送去休假區、戰鬥破壞等延後處理的誘發效果 */
@@ -628,7 +651,7 @@ class Duel {
           async resolve() {
             const cs = G.P[p].deck.filter(x => isAncMon(x) && x.d.lvl <= 4 && G.canSS(p, x)); if (!cs.length || G.freeM(p) < 0) return;
             const t = await G.pick(p, '從牌組選擇 1 位等級 4 以下的「老機台」同仁特殊出勤', G.uniq(cs), 1, 1, false, { tag: 'revive' });
-            G.ssFromGY(t[0], p, 'atk'); G.shuffle(G.P[p].deck);
+            await G.ssChoose(t[0], p); G.shuffle(G.P[p].deck);
           }
         }, { type: 'effect', desc: nm(c) + '被破壞' });
       } else if (tr.k === 'debugger') {
@@ -891,18 +914,20 @@ class Duel {
         const pl = this.P[p];
         const l = await this.pick(p, '選擇休假區 1 位光屬性同仁辭退', pl.gy.filter(x => x.d.kind === 'm' && x.d.attr === '光'), 1, 1, true, { tag: 'cost' }); if (!l) break;
         const dk = await this.pick(p, '選擇休假區 1 位闇屬性同仁辭退', pl.gy.filter(x => x.d.kind === 'm' && x.d.attr === '闇'), 1, 1, true, { tag: 'cost' }); if (!dk) break;
+        const pos = await this.askPos(p, c, true); if (!pos) break;
         this.fx({ t: 'mats', p, k: 'banish', us: [l[0].uid, dk[0].uid], is: [l[0].img, dk[0].img], i: c.img });
         this.banish(l[0]); this.banish(dk[0]);
-        const z = this.freeM(p); this.place(c, p, 'mz', z); c.fu = true; c.pos = 'atk'; c.sumTurn = this.turn; c.proper = true;
-        this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 }); this.log(this.who(p) + ' 辭退 ' + nm(l[0]) + ' 與 ' + nm(dk[0]) + '，讓 ' + nm(c) + ' 特殊出勤');
+        const z = this.freeM(p); this.place(c, p, 'mz', z); c.fu = true; c.pos = pos; c.sumTurn = this.turn; c.proper = true;
+        this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 }); this.log(this.who(p) + ' 辭退 ' + nm(l[0]) + ' 與 ' + nm(dk[0]) + '，讓 ' + nm(c) + ' 以' + (pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤');
         await this.summoned([c], this.who(p) + ' 讓' + nm(c) + '特殊出勤', null, 1 - p, 'ss', p);
         break;
       }
       case 'ssh': {
         const z = this.freeM(p); if (z < 0) break;
+        const pos = await this.askPos(p, c, true); if (!pos) break;
         if (c.d.fx === 'agear') this.markPT(p, 'agear');
-        this.place(c, p, 'mz', z); c.fu = true; c.pos = 'atk'; c.sumTurn = this.turn; c.proper = true; c.sumBy = p;
-        this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 }); this.log(this.who(p) + ' 讓 ' + nm(c) + ' 從手牌特殊出勤');
+        this.place(c, p, 'mz', z); c.fu = true; c.pos = pos; c.sumTurn = this.turn; c.proper = true; c.sumBy = p;
+        this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 }); this.log(this.who(p) + ' 讓 ' + nm(c) + ' 從手牌以' + (pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤');
         await this.summoned([c], this.who(p) + ' 讓' + nm(c) + '特殊出勤', null, 1 - p, 'ss', p);
         break;
       }
@@ -1341,7 +1366,7 @@ Object.assign(FX, {
     cond: (G, p) => G.freeM(p) >= 0 && G.noSum[p] !== G.turn && G.revivable(0).concat(G.revivable(1)).some(m => G.canSS(p, m)),
     act: async (G, p) => {
       const t = await G.pick(p, '選擇雙方休假區 1 位同仁在我方場上特殊出勤', G.revivable(p).concat(G.revivable(1 - p)).filter(m => G.canSS(p, m)), 1, 1, true, { tag: 'revive' }); if (!t) return null;
-      return { targets: t, async resolve() { const m = t[0]; if (m.loc === 'gy') G.ssFromGY(m, p); } };
+      return { targets: t, async resolve() { const m = t[0]; if (m.loc === 'gy') await G.ssChoose(m, p); } };
     }
   },
   moon: {
@@ -1690,7 +1715,7 @@ Object.assign(FX, {
       async resolve() {
         const cs = G.P[p].deck.filter(x => isAncMon(x) && x.d.lvl <= 4 && G.canSS(p, x)); if (!cs.length || G.freeM(p) < 0) return;
         const t = await G.pick(p, '從牌組選擇 1 位等級 4 以下的「老機台」同仁特殊出勤', G.uniq(cs), 1, 1, false, { tag: 'revive' });
-        G.ssFromGY(t[0], p, 'atk'); G.shuffle(G.P[p].deck);
+        await G.ssChoose(t[0], p); G.shuffle(G.P[p].deck);
       }
     })
   },
@@ -1716,7 +1741,7 @@ Object.assign(FX, {
       return {
         targets: t, async resolve() {
           const m = t[0]; if (m.loc !== 'gy') return;
-          G.ignoreSS = true; const ok = G.ssFromGY(m, p, 'atk'); G.ignoreSS = false;
+          G.ignoreSS = true; const ok = await G.ssChoose(m, p); G.ignoreSS = false;
           if (ok) { m.proper = true; m.bst = 200; G.log(nm(m) + ' 攻擊力上升 200'); }
         }
       };

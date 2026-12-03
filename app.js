@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1203theme2';
+const CV = '?v=1203sspos1';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 const BACK = () => (window.FWSLEEVE && FWSLEEVE.url()) || 'url(c00.webp)';
@@ -586,7 +586,7 @@ function prompt(req) {
     }
     render();
     const body = $('#mBody'), btns = $('#mBtns'); body.innerHTML = ''; btns.innerHTML = '';
-    $('#mTitle').textContent = RIB[req.kind] || '選擇'; $('#mDesc').textContent = req.title;
+    $('#mTitle').textContent = req.ribbon || RIB[req.kind] || '選擇'; $('#mDesc').textContent = req.title;
     const showI = req.show || req.card || 0; const ms = $('#mShow'); ms.style.display = showI ? '' : 'none'; if (showI) { ms.style.backgroundImage = BG(showI); ms.onclick = () => zoom(showI); }
     const mkBtn = (label, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = label; b.onclick = fn; btns.appendChild(b); return b; };
     if (req.kind === 'yesno' || req.kind === 'choice') {
