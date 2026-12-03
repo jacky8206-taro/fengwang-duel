@@ -1,4 +1,4 @@
-/* 封王決鬥 — 對戰場景主題（12 套）與卡套（11 套） */
+/* 封王決鬥 — 對戰場景主題（12 套）與卡套（11 套）獨立大縮圖外觀視窗 */
 (function () {
 'use strict';
 const KEY = 'fwduel-theme';
@@ -39,6 +39,7 @@ let curSleeve = 'default';
 try { const v = localStorage.getItem(SKEY); if (SLEEVES.some(s => s[0] === v)) curSleeve = v; } catch (e) { }
 
 const name = t => (THEMES.find(x => x[0] === t) || THEMES[0])[1];
+const themeAsset = (t, part) => (t === 'classic' ? 'ui_' : t + '_') + part + '.webp';
 const sleeveObj = s => SLEEVES.find(x => x[0] === s) || SLEEVES[0];
 const sleeveFile = s => sleeveObj(s)[2];
 const sleeveName = s => sleeveObj(s)[1];
@@ -74,14 +75,139 @@ function snow(on) {
   if (!front) { front = document.createElement('div'); front.id = 'snowFront'; flakes(front, lite ? 8 : 14, true); document.body.appendChild(front); }
 }
 
+/* ---------- 獨立外觀挑選視窗（場地主題＋卡套大縮圖） ---------- */
+let lookModal = null, lookTab = 'theme', lookBuilt = false;
+
+function ensureModal() {
+  if (lookModal) return lookModal;
+  const ov = document.createElement('div');
+  ov.id = 'lookModal';
+  ov.className = 'ov';
+  ov.hidden = true;
+  ov.innerHTML =
+    '<div class="modalin lookin">' +
+      '<div class="ribbon">場地與卡套外觀</div>' +
+      '<div class="dktabs looktabs" id="lookTabs">' +
+        '<button type="button" data-tab="theme" class="on">場地主題（' + THEMES.length + '）</button>' +
+        '<button type="button" data-tab="sleeve">卡套外觀（' + SLEEVES.length + '）</button>' +
+      '</div>' +
+      '<div class="lookbody" id="lookBody">' +
+        '<div class="lookgrid themes" id="lookThemes"></div>' +
+        '<div class="lookgrid sleeves" id="lookSleeves" hidden></div>' +
+      '</div>' +
+      '<div class="mbtns lookfoot">' +
+        '<span class="lookcur" id="lookCur"></span>' +
+        '<button type="button" class="btn" id="lookClose">完成</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(ov);
+  lookModal = ov;
+
+  ov.addEventListener('pointerdown', e => e.stopPropagation());
+  ov.addEventListener('click', e => { if (e.target === ov) closeLook(); });
+  ov.querySelector('#lookClose').onclick = closeLook;
+  ov.querySelector('#lookTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]');
+    if (b) setLookTab(b.dataset.tab);
+  });
+  ov.querySelector('#lookThemes').addEventListener('click', e => {
+    const card = e.target.closest('[data-t]');
+    if (card) apply(card.dataset.t, true);
+  });
+  ov.querySelector('#lookSleeves').addEventListener('click', e => {
+    const card = e.target.closest('[data-s]');
+    if (card) applySleeve(card.dataset.s, true);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && lookModal && !lookModal.hidden) closeLook();
+  });
+  return ov;
+}
+
+function populateGallery() {
+  if (lookBuilt) return;
+  lookBuilt = true;
+  const tBox = document.getElementById('lookThemes');
+  const sBox = document.getElementById('lookSleeves');
+  if (tBox) {
+    tBox.innerHTML = THEMES.map(([k, label]) =>
+      '<button type="button" class="lkcard tcard" data-t="' + k + '">' +
+        '<div class="lkthumb">' +
+          '<img class="lkbg" src="' + themeAsset(k, 'bg') + '" alt="" decoding="async">' +
+          '<img class="lkboard" src="' + themeAsset(k, 'board') + '" alt="" decoding="async">' +
+          '<img class="lkmedal" src="' + themeAsset(k, 'medal') + '" alt="" decoding="async">' +
+          '<em class="lkbadge">使用中</em>' +
+        '</div>' +
+        '<span class="lkname">' + label + '</span>' +
+      '</button>'
+    ).join('');
+  }
+  if (sBox) {
+    sBox.innerHTML = SLEEVES.map(([k, label, file]) =>
+      '<button type="button" class="lkcard scard" data-s="' + k + '">' +
+        '<div class="lksthumb">' +
+          '<img src="' + file + '" alt="" decoding="async">' +
+          '<em class="lkbadge">使用中</em>' +
+        '</div>' +
+        '<span class="lkname">' + label + '</span>' +
+      '</button>'
+    ).join('');
+  }
+}
+
+function setLookTab(tab) {
+  lookTab = tab === 'sleeve' ? 'sleeve' : 'theme';
+  if (!lookModal) return;
+  lookModal.querySelectorAll('#lookTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === lookTab));
+  const tBox = document.getElementById('lookThemes');
+  const sBox = document.getElementById('lookSleeves');
+  if (tBox) tBox.hidden = lookTab !== 'theme';
+  if (sBox) sBox.hidden = lookTab !== 'sleeve';
+  const body = document.getElementById('lookBody');
+  if (body) body.scrollTop = 0;
+}
+
+function openLook(tab) {
+  const ov = ensureModal();
+  populateGallery();
+  setLookTab(tab || lookTab);
+  labels();
+  sleeveLabels();
+  const lset = document.getElementById('lobbySet');
+  if (lset && !lset.hidden) {
+    lset.hidden = true;
+    const bLSet = document.getElementById('bLSet');
+    if (bLSet) { bLSet.setAttribute('aria-expanded', 'false'); bLSet.classList.remove('on'); }
+  }
+  const gm = document.getElementById('gearMenu');
+  if (gm) gm.hidden = true;
+  ov.hidden = false;
+}
+
+function closeLook() {
+  if (lookModal) lookModal.hidden = true;
+}
+
+function syncFootSummary() {
+  const f = document.getElementById('lookCur');
+  if (f) f.textContent = '目前：' + name(cur) + '・' + sleeveName(curSleeve);
+  const s = document.getElementById('lsetLookTxt');
+  if (s) s.textContent = name(cur) + '／' + sleeveName(curSleeve);
+  const tb = document.getElementById('lsetLookBg');
+  if (tb) tb.style.backgroundImage = 'url(' + themeAsset(cur, 'bg') + ')';
+  const ts = document.getElementById('lsetLookSlv');
+  if (ts) ts.style.backgroundImage = 'url(' + sleeveFile(curSleeve) + ')';
+}
+
 function labels() {
-  const sel = document.getElementById('selTheme'); if (sel && sel.value !== cur) sel.value = cur;
+  document.querySelectorAll('#lookThemes [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === cur));
   const g = document.getElementById('bTheme'); if (g) g.textContent = '場景：' + name(cur);
+  syncFootSummary();
 }
 function sleeveLabels() {
-  const sel = document.getElementById('selSleeve'); if (sel && sel.value !== curSleeve) sel.value = curSleeve;
+  document.querySelectorAll('#lookSleeves [data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === curSleeve));
   const g = document.getElementById('bSleeve'); if (g) g.textContent = '卡套：' + sleeveName(curSleeve);
-  const pv = document.getElementById('slvPrev'); if (pv) pv.style.backgroundImage = 'url(' + sleeveFile(curSleeve) + ')';
+  syncFootSummary();
 }
 
 function apply(t, save) {
@@ -110,36 +236,45 @@ function applySleeve(s, save) {
 }
 
 function ui() {
+  // 1. 大廳右上角獨立「外觀」按鈕（若 HTML 沒有就動態補上）
+  const ltools = document.querySelector('#lobby > .ltools');
+  let bLook = document.getElementById('bLook');
+  if (ltools && !bLook) {
+    bLook = document.createElement('button');
+    bLook.type = 'button';
+    bLook.id = 'bLook';
+    bLook.className = 'btn dark sm';
+    bLook.textContent = '外觀';
+    const bLSet = document.getElementById('bLSet');
+    ltools.insertBefore(bLook, bLSet || null);
+  }
+  if (bLook) bLook.onclick = () => openLook('theme');
+
+  // 2. 大廳「設定」選單內保留一個精簡外觀捷徑列（點一下就開啟大縮圖視窗）
   const main = document.getElementById('lobbySet') || document.getElementById('menuMain');
-  if (main && !main.querySelector('.themerow')) {
-    const row = document.createElement('div'); row.className = 'themerow';
-    row.innerHTML = '<span>場景主題</span><select id="selTheme" aria-label="場景主題">' +
-      THEMES.map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') +
-      '</select>';
-    const sel = row.querySelector('#selTheme');
-    sel.addEventListener('change', () => apply(sel.value, true));
+  if (main && !main.querySelector('.lookrow')) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'lookrow';
+    row.innerHTML =
+      '<span class="lkmini"><i class="lkm-bg" id="lsetLookBg"></i><i class="lkm-slv" id="lsetLookSlv"></i></span>' +
+      '<span class="lkmeta"><small>場地與卡套外觀</small><b id="lsetLookTxt"></b></span>' +
+      '<em class="lkgo">更換 ›</em>';
+    row.onclick = () => openLook('theme');
     main.insertBefore(row, main.firstChild);
   }
-  if (main && !main.querySelector('.sleeverow')) {
-    const srow = document.createElement('div'); srow.className = 'sleeverow';
-    srow.innerHTML = '<span>卡套</span><i class="slvprev" id="slvPrev"></i><select id="selSleeve" aria-label="卡套">' +
-      SLEEVES.map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') +
-      '</select>';
-    const ssel = srow.querySelector('#selSleeve');
-    ssel.addEventListener('change', () => applySleeve(ssel.value, true));
-    const tr = main.querySelector('.themerow');
-    main.insertBefore(srow, tr ? tr.nextSibling : main.firstChild);
-  }
+
+  // 3. 對戰齒輪選單內的「場景」「卡套」直接開啟對應分頁的大縮圖視窗
   const g = document.getElementById('bTheme');
-  if (g) g.onclick = () => { const i = THEMES.findIndex(x => x[0] === cur); apply(THEMES[(i + 1) % THEMES.length][0], true); };
+  if (g) g.onclick = () => openLook('theme');
   const gs = document.getElementById('bSleeve');
-  if (gs) gs.onclick = () => { const i = SLEEVES.findIndex(x => x[0] === curSleeve); applySleeve(SLEEVES[(i + 1) % SLEEVES.length][0], true); };
+  if (gs) gs.onclick = () => openLook('sleeve');
 }
 
 // 立即設定 --back 變數避免首幀閃爍
 document.documentElement.style.setProperty('--back', 'url(' + sleeveFile(curSleeve) + ')');
-window.FWTHEME = { apply: t => apply(t, true), get: () => cur, list: THEMES };
-window.FWSLEEVE = { apply: s => applySleeve(s, true), get: () => curSleeve, url: () => 'url(' + sleeveFile(curSleeve) + ')', file: () => sleeveFile(curSleeve), list: SLEEVES };
+window.FWTHEME = { apply: t => apply(t, true), get: () => cur, list: THEMES, open: tab => openLook(tab || 'theme') };
+window.FWSLEEVE = { apply: s => applySleeve(s, true), get: () => curSleeve, url: () => 'url(' + sleeveFile(curSleeve) + ')', file: () => sleeveFile(curSleeve), list: SLEEVES, open: () => openLook('sleeve') };
 ui();
 apply(cur, false);
 applySleeve(curSleeve, false);

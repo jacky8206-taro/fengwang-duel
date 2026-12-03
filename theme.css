@@ -1,11 +1,64 @@
-/* 封王決鬥 — 場景主題（12 套）與卡套（11 套） */
-/* ===== 主題與卡套選擇 ===== */
-.themerow,.sleeverow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(6,18,40,.75);border:1px solid rgba(233,200,119,.45)}
-.themerow span,.sleeverow span{flex:none;font-size:13px;letter-spacing:.1em;color:#d8e8f0;margin:0 4px}
-.themerow select,.sleeverow select{flex:1;min-width:0;min-height:36px;padding:5px 28px 5px 10px;border-radius:9px;border:1px solid rgba(233,200,119,.45);background:rgba(10,30,60,.85) linear-gradient(45deg,transparent 50%,var(--gold) 50%) right 10px center/7px 7px no-repeat;color:#ffe9a8;font:inherit;font-size:14px;font-weight:700;letter-spacing:.06em;cursor:pointer;appearance:none;-webkit-appearance:none;outline:none}
-.themerow select:focus,.sleeverow select:focus{border-color:#fff3c4;box-shadow:0 0 10px rgba(233,200,119,.45)}
-.themerow select option,.sleeverow select option{background:#091a36;color:#fbecc0}
-.slvprev{flex:none;width:24px;height:35px;border-radius:3px;border:1px solid rgba(233,200,119,.7);background:var(--back) center/cover no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+/* 封王決鬥 — 場景主題（12 套）與卡套（11 套）獨立大縮圖外觀視窗 */
+/* ===== 大廳工具列換行保護 ===== */
+#lobby>.ltools:not(#orbit){flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 24px)}
+
+/* ===== 設定選單內精簡外觀捷徑列 ===== */
+.lookrow{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:12px;background:rgba(6,18,40,.78);border:1px solid rgba(233,200,119,.48);color:#fbecc0;font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,filter .15s}
+.lookrow:hover{border-color:#fff3c4;filter:brightness(1.1)}
+.lookrow .lkmini{position:relative;flex:none;width:54px;height:36px}
+.lookrow .lkm-bg{position:absolute;left:0;top:2px;width:44px;height:32px;border-radius:5px;border:1px solid rgba(233,200,119,.6);background:center/cover no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.55)}
+.lookrow .lkm-slv{position:absolute;right:0;bottom:0;width:22px;height:32px;border-radius:3px;border:1px solid rgba(255,236,170,.85);background:center/cover no-repeat;box-shadow:0 2px 8px rgba(0,0,0,.75)}
+.lookrow .lkmeta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lookrow .lkmeta small{font-size:11px;letter-spacing:.08em;color:#9fc0d8}
+.lookrow .lkmeta b{font-size:13.5px;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lookrow .lkgo{flex:none;font-style:normal;font-size:12.5px;font-weight:700;color:#e9c877;letter-spacing:.06em}
+
+/* ===== 獨立大縮圖外觀彈窗 ===== */
+.lookin{width:min(860px,95vw);max-height:88vh}
+.looktabs{grid-template-columns:repeat(2,1fr);margin-bottom:0}
+.looktabs button.on{color:#fff7d6;text-shadow:0 1px 3px rgba(0,0,0,.88)}
+.lookbody{overflow-y:auto;overflow-x:hidden;padding:4px 4px 6px;min-height:240px;max-height:62vh;-webkit-overflow-scrolling:touch}
+.lookgrid{display:grid;gap:12px}
+.lookgrid.themes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lookgrid.sleeves{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+.lkcard{position:relative;display:flex;flex-direction:column;gap:7px;padding:7px;border-radius:12px;border:1.5px solid rgba(233,200,119,.35);background:linear-gradient(180deg,rgba(12,34,66,.86),rgba(5,16,34,.92));color:#e6eef8;font:inherit;cursor:pointer;text-align:center;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease}
+.lkcard:hover{transform:translateY(-2px);border-color:rgba(255,233,168,.8);box-shadow:0 8px 22px rgba(0,0,0,.5)}
+.lkcard.on{border-color:#fff3c4;background:linear-gradient(180deg,rgba(56,42,16,.92),rgba(20,16,10,.96));box-shadow:0 0 0 1px rgba(255,243,196,.65) inset,0 0 18px rgba(233,200,119,.5)}
+
+/* 場地大縮圖：背景＋迷你戰場桌墊＋回合圓章合成預覽 */
+.lkthumb{position:relative;width:100%;aspect-ratio:16/10;border-radius:8px;overflow:hidden;background:#071226;border:1px solid rgba(255,255,255,.12)}
+.lkthumb .lkbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.92)}
+.lkthumb .lkboard{position:absolute;left:50%;top:50%;height:82%;width:auto;max-width:56%;transform:translate(-50%,-50%) perspective(240px) rotateX(18deg);border-radius:5px;border:1.5px solid rgba(233,200,119,.75);box-shadow:0 6px 16px rgba(0,0,0,.78);object-fit:cover;display:block}
+.lkthumb .lkmedal{position:absolute;right:7px;bottom:6px;width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85));display:block}
+
+/* 卡套大縮圖：完整 560:816 比例高清晰展示 */
+.lksthumb{position:relative;width:100%;aspect-ratio:560/816;border-radius:8px;overflow:hidden;background:#071226;border:1px solid rgba(233,200,119,.35);box-shadow:0 6px 14px rgba(0,0,0,.6)}
+.lksthumb img{width:100%;height:100%;object-fit:cover;display:block}
+
+.lkbadge{position:absolute;left:6px;top:6px;padding:2px 8px;border-radius:999px;font-style:normal;font-size:11px;font-weight:900;letter-spacing:.08em;background:linear-gradient(180deg,#fff3c4,#ecc96f 50%,#b98a2e);color:#2a1606;box-shadow:0 2px 8px rgba(0,0,0,.7);opacity:0;transform:scale(.85);transition:opacity .15s,transform .15s;pointer-events:none}
+.lkcard.on .lkbadge{opacity:1;transform:scale(1)}
+
+.lkname{font-size:13.5px;font-weight:700;letter-spacing:.08em;color:#f4ead0;line-height:1.25;padding:1px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lkcard.on .lkname{color:#fff3c4;text-shadow:0 0 8px rgba(233,200,119,.5)}
+
+.lookfoot{align-items:center;justify-content:space-between;gap:10px}
+.lookcur{font-size:13px;color:#c9dced;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+@media (max-width:760px){
+  .lookgrid.themes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .lookgrid.sleeves{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+}
+@media (max-width:480px){
+  .lookin{padding:30px 12px 14px}
+  .lookgrid.themes{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .lookgrid.sleeves{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .lkcard{padding:5px;gap:5px}
+  .lkthumb .lkmedal{width:28px;height:28px;right:5px;bottom:4px}
+  .lkname{font-size:12.5px}
+  .lookfoot{flex-direction:column;align-items:stretch}
+  .lookcur{text-align:center}
+}
 
 /* ===== 聖誕雪夜 ===== */
 body.theme-xmas #bg{background-image:url(xmas_bg.webp)}
