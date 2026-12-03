@@ -42,6 +42,14 @@
 .lkname{font-size:13.5px;font-weight:700;letter-spacing:.08em;color:#f4ead0;line-height:1.25;padding:1px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lkcard.on .lkname{color:#fff3c4;text-shadow:0 0 8px rgba(233,200,119,.5)}
 
+.lookopt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-radius:10px;background:rgba(6,18,40,.75);border:1px solid rgba(233,200,119,.38)}
+.lookopt-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lookopt-txt b{font-size:13.5px;color:#fbecc0;letter-spacing:.06em}
+.lookopt-txt small{font-size:11.5px;color:#9fc0d8;font-family:var(--text)}
+.looktog{flex:none;min-width:74px;min-height:34px;padding:5px 14px;border-radius:999px;border:1px solid rgba(233,200,119,.45);background:rgba(14,28,50,.88);color:#9bb0c6;font:inherit;font-size:12.5px;font-weight:700;letter-spacing:.08em;cursor:pointer;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+.looktog:hover{border-color:#ffe9a8;color:#fff3c4}
+.looktog.on{background:linear-gradient(180deg,rgba(28,128,136,.92),rgba(12,68,86,.95));border-color:#9ff0ea;color:#ffffff;box-shadow:0 0 12px rgba(51,225,234,.35)}
+
 .lookfoot{align-items:center;justify-content:space-between;gap:10px}
 .lookcur{font-size:13px;color:#c9dced;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
@@ -202,3 +210,72 @@ body.theme-sky #status{border-color:rgba(195,235,255,.58)}
 .dlgin .mbtns{flex-wrap:wrap}
 #dkDlgAlt[hidden]{display:none}
 .deckrow{flex-wrap:wrap;row-gap:8px}.deckrow .dkinfo{flex:1 1 calc(100% - 60px)}.deckrow .btn{flex:1 1 0;min-width:0}.deckrow #bDeckCode{flex:.7 1 0}
+
+/* ===== 對手半場外觀（上半桌墊＋上半卡區與空牌堆＋中線分隔） ===== */
+#plane>.half,#plane>.divider{position:relative;z-index:1}
+#plane .oboard{position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;background-position:center;background-size:cover;background-repeat:no-repeat;clip-path:inset(0 0 50% 0);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 44%,rgba(0,0,0,.78) 47.5%,rgba(0,0,0,0) 50%);mask-image:linear-gradient(to bottom,#000 0%,#000 44%,rgba(0,0,0,.78) 47.5%,rgba(0,0,0,0) 50%);opacity:0;transition:opacity .28s ease}
+#plane[data-otheme] .oboard{opacity:1}
+#plane[data-otheme="classic"] .oboard{background-image:url(ui_board.webp)}
+#plane[data-otheme="xmas"] .oboard{background-image:url(xmas_board.webp)}
+#plane[data-otheme="phoenix"] .oboard{background-image:url(phoenix_board.webp)}
+#plane[data-otheme="ocean"] .oboard{background-image:url(ocean_board.webp)}
+#plane[data-otheme="cyber"] .oboard{background-image:url(cyber_board.webp)}
+#plane[data-otheme="sakura"] .oboard{background-image:url(sakura_board.webp)}
+#plane[data-otheme="cosmos"] .oboard{background-image:url(cosmos_board.webp)}
+#plane[data-otheme="steam"] .oboard{background-image:url(steam_board.webp)}
+#plane[data-otheme="frost"] .oboard{background-image:url(frost_board.webp)}
+#plane[data-otheme="lava"] .oboard{background-image:url(lava_board.webp)}
+#plane[data-otheme="temple"] .oboard{background-image:url(temple_board.webp)}
+#plane[data-otheme="sky"] .oboard{background-image:url(sky_board.webp)}
+
+#plane[data-otheme] .divider::before{content:"";position:absolute;left:calc(var(--cw)*-.26);right:calc(var(--cw)*-.26);top:50%;height:2px;transform:translateY(-50%);pointer-events:none;background:linear-gradient(90deg,rgba(233,200,119,.2),rgba(255,238,176,.88) 18%,rgba(255,248,218,.98) 50%,rgba(255,238,176,.88) 82%,rgba(233,200,119,.2));box-shadow:0 0 10px rgba(233,200,119,.75),0 1px 4px rgba(0,0,0,.85)}
+#plane[data-otheme] .divider i{background:linear-gradient(90deg,transparent,rgba(255,240,185,.95),transparent)}
+#plane[data-otheme] .divider b{color:#fff3c4;text-shadow:0 0 12px rgba(255,220,120,.95),0 1px 3px #000}
+
+.half.opp.otheme-classic .zone.mz::before{background-image:url(ui_pad_m.webp)}
+.half.opp.otheme-classic .zone.sz::before{background-image:url(ui_pad_s.webp)}
+.half.opp.otheme-classic .pile.empty{background-image:url(ui_pad_p.webp)!important}
+
+.half.opp.otheme-xmas .zone.mz::before{background-image:url(xmas_pad_m.webp)}
+.half.opp.otheme-xmas .zone.sz::before{background-image:url(xmas_pad_s.webp)}
+.half.opp.otheme-xmas .pile.empty{background-image:url(xmas_pad_p.webp)!important}
+
+.half.opp.otheme-phoenix .zone.mz::before{background-image:url(phoenix_pad_m.webp)}
+.half.opp.otheme-phoenix .zone.sz::before{background-image:url(phoenix_pad_s.webp)}
+.half.opp.otheme-phoenix .pile.empty{background-image:url(phoenix_pad_p.webp)!important}
+
+.half.opp.otheme-ocean .zone.mz::before{background-image:url(ocean_pad_m.webp)}
+.half.opp.otheme-ocean .zone.sz::before{background-image:url(ocean_pad_s.webp)}
+.half.opp.otheme-ocean .pile.empty{background-image:url(ocean_pad_p.webp)!important}
+
+.half.opp.otheme-cyber .zone.mz::before{background-image:url(cyber_pad_m.webp)}
+.half.opp.otheme-cyber .zone.sz::before{background-image:url(cyber_pad_s.webp)}
+.half.opp.otheme-cyber .pile.empty{background-image:url(cyber_pad_p.webp)!important}
+
+.half.opp.otheme-sakura .zone.mz::before{background-image:url(sakura_pad_m.webp)}
+.half.opp.otheme-sakura .zone.sz::before{background-image:url(sakura_pad_s.webp)}
+.half.opp.otheme-sakura .pile.empty{background-image:url(sakura_pad_p.webp)!important}
+
+.half.opp.otheme-cosmos .zone.mz::before{background-image:url(cosmos_pad_m.webp)}
+.half.opp.otheme-cosmos .zone.sz::before{background-image:url(cosmos_pad_s.webp)}
+.half.opp.otheme-cosmos .pile.empty{background-image:url(cosmos_pad_p.webp)!important}
+
+.half.opp.otheme-steam .zone.mz::before{background-image:url(steam_pad_m.webp)}
+.half.opp.otheme-steam .zone.sz::before{background-image:url(steam_pad_s.webp)}
+.half.opp.otheme-steam .pile.empty{background-image:url(steam_pad_p.webp)!important}
+
+.half.opp.otheme-frost .zone.mz::before{background-image:url(frost_pad_m.webp)}
+.half.opp.otheme-frost .zone.sz::before{background-image:url(frost_pad_s.webp)}
+.half.opp.otheme-frost .pile.empty{background-image:url(frost_pad_p.webp)!important}
+
+.half.opp.otheme-lava .zone.mz::before{background-image:url(lava_pad_m.webp)}
+.half.opp.otheme-lava .zone.sz::before{background-image:url(lava_pad_s.webp)}
+.half.opp.otheme-lava .pile.empty{background-image:url(lava_pad_p.webp)!important}
+
+.half.opp.otheme-temple .zone.mz::before{background-image:url(temple_pad_m.webp)}
+.half.opp.otheme-temple .zone.sz::before{background-image:url(temple_pad_s.webp)}
+.half.opp.otheme-temple .pile.empty{background-image:url(temple_pad_p.webp)!important}
+
+.half.opp.otheme-sky .zone.mz::before{background-image:url(sky_pad_m.webp)}
+.half.opp.otheme-sky .zone.sz::before{background-image:url(sky_pad_s.webp)}
+.half.opp.otheme-sky .pile.empty{background-image:url(sky_pad_p.webp)!important}

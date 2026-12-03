@@ -3,6 +3,7 @@
 'use strict';
 const KEY = 'fwduel-theme';
 const SKEY = 'fwduel-sleeve';
+const OKEY = 'fwduel-show-opp-look';
 const THEMES = [
   ['classic', '經典遺跡'],
   ['xmas', '聖誕雪夜'],
@@ -37,7 +38,11 @@ let cur = 'classic';
 try { const v = localStorage.getItem(KEY); if (THEMES.some(t => t[0] === v)) cur = v; } catch (e) { }
 let curSleeve = 'default';
 try { const v = localStorage.getItem(SKEY); if (SLEEVES.some(s => s[0] === v)) curSleeve = v; } catch (e) { }
+let showOppLook = true;
+try { showOppLook = localStorage.getItem(OKEY) !== '0'; } catch (e) { }
 
+const validTheme = t => THEMES.some(x => x[0] === t) ? t : 'classic';
+const validSleeve = s => SLEEVES.some(x => x[0] === s) ? s : 'default';
 const name = t => (THEMES.find(x => x[0] === t) || THEMES[0])[1];
 const themeAsset = (t, part) => (t === 'classic' ? 'ui_' : t + '_') + part + '.webp';
 const sleeveObj = s => SLEEVES.find(x => x[0] === s) || SLEEVES[0];
@@ -46,16 +51,18 @@ const sleeveName = s => sleeveObj(s)[1];
 
 const loaded = {};
 function preload(t) {
-  if (t === 'classic' || loaded[t]) return Promise.resolve();
-  loaded[t] = 1;
-  return Promise.all(PARTS.map(n => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = t + '_' + n + '.webp'; })));
+  t = validTheme(t);
+  if (t === 'classic') return Promise.resolve();
+  if (loaded[t]) return loaded[t];
+  loaded[t] = Promise.all(PARTS.map(n => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = t + '_' + n + '.webp'; })));
+  return loaded[t];
 }
 const sleeveLoaded = {};
 function preloadSleeve(s) {
   const f = sleeveFile(s);
-  if (sleeveLoaded[f]) return Promise.resolve();
-  sleeveLoaded[f] = 1;
-  return new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = f; });
+  if (sleeveLoaded[f]) return sleeveLoaded[f];
+  sleeveLoaded[f] = new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = f; });
+  return sleeveLoaded[f];
 }
 
 /* 飄雪：背景一層（在棋盤後面），前景一層少量大雪花（僅聖誕雪夜） */
@@ -95,6 +102,10 @@ function ensureModal() {
         '<div class="lookgrid themes" id="lookThemes"></div>' +
         '<div class="lookgrid sleeves" id="lookSleeves" hidden></div>' +
       '</div>' +
+      '<div class="lookopt">' +
+        '<div class="lookopt-txt"><b>顯示對手外觀</b><small>關閉時對手半場改用自己的主題與卡套</small></div>' +
+        '<button type="button" class="looktog" id="bShowOpp" role="switch" aria-checked="true"></button>' +
+      '</div>' +
       '<div class="mbtns lookfoot">' +
         '<span class="lookcur" id="lookCur"></span>' +
         '<button type="button" class="btn" id="lookClose">完成</button>' +
@@ -106,6 +117,7 @@ function ensureModal() {
   ov.addEventListener('pointerdown', e => e.stopPropagation());
   ov.addEventListener('click', e => { if (e.target === ov) closeLook(); });
   ov.querySelector('#lookClose').onclick = closeLook;
+  ov.querySelector('#bShowOpp').onclick = () => setShowOpp(!showOppLook);
   ov.querySelector('#lookTabs').addEventListener('click', e => {
     const b = e.target.closest('[data-tab]');
     if (b) setLookTab(b.dataset.tab);
@@ -173,6 +185,7 @@ function openLook(tab) {
   setLookTab(tab || lookTab);
   labels();
   sleeveLabels();
+  syncOppToggle();
   const lset = document.getElementById('lobbySet');
   if (lset && !lset.hidden) {
     lset.hidden = true;
@@ -271,10 +284,42 @@ function ui() {
   if (gs) gs.onclick = () => openLook('sleeve');
 }
 
+function syncOppToggle() {
+  const b = document.getElementById('bShowOpp');
+  if (!b) return;
+  b.classList.toggle('on', showOppLook);
+  b.setAttribute('aria-checked', showOppLook ? 'true' : 'false');
+  b.textContent = showOppLook ? '已開啟' : '已關閉';
+}
+function setShowOpp(v) {
+  showOppLook = !!v;
+  try { localStorage.setItem(OKEY, showOppLook ? '1' : '0'); } catch (e) { }
+  syncOppToggle();
+  document.dispatchEvent(new CustomEvent('fwopplook', { detail: showOppLook }));
+}
+
 // 立即設定 --back 變數避免首幀閃爍
 document.documentElement.style.setProperty('--back', 'url(' + sleeveFile(curSleeve) + ')');
-window.FWTHEME = { apply: t => apply(t, true), get: () => cur, list: THEMES, open: tab => openLook(tab || 'theme') };
-window.FWSLEEVE = { apply: s => applySleeve(s, true), get: () => curSleeve, url: () => 'url(' + sleeveFile(curSleeve) + ')', file: () => sleeveFile(curSleeve), list: SLEEVES, open: () => openLook('sleeve') };
+window.FWTHEME = {
+  apply: t => apply(t, true),
+  get: () => cur,
+  valid: validTheme,
+  preload,
+  showOpp: () => showOppLook,
+  setShowOpp,
+  list: THEMES,
+  open: tab => openLook(tab || 'theme')
+};
+window.FWSLEEVE = {
+  apply: s => applySleeve(s, true),
+  get: () => curSleeve,
+  valid: validSleeve,
+  preload: preloadSleeve,
+  url: s => 'url(' + sleeveFile(s == null ? curSleeve : s) + ')',
+  file: s => sleeveFile(s == null ? curSleeve : s),
+  list: SLEEVES,
+  open: () => openLook('sleeve')
+};
 ui();
 apply(cur, false);
 applySleeve(curSleeve, false);
