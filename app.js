@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1203cfx1';
+const CV = '?v=1203fix2';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰鬥', main2: '主要 2', end: '結束' };
@@ -115,7 +115,17 @@ let HIDE = 34; // 手牌往下藏的比例（%）
 function fitHand() {
   const h = $('#h0'); if (!h) return; const cs = [...h.children]; const n = cs.length; if (!n) return;
   const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh')) || 160;
-  const w = hh * .69, avail = h.clientWidth - 12; let m = 4;
+  /* 手牌不要排到左下角的生命值名牌或右下角按鈕底下：量出它們實際蓋到手牌的範圍，把那段讓出來 */
+  h.style.paddingLeft = h.style.paddingRight = '0px';
+  const hr = h.getBoundingClientRect(), top = hr.bottom - hh * .62; let padL = 0, padR = 0;
+  for (const sel of ['#plate0', '#gear', '#bInfo', '#bLog', '#phaseBtn']) {
+    const el = document.querySelector(sel); if (!el || el.offsetParent === null) continue; const r = el.getBoundingClientRect();
+    if (r.bottom <= top || r.top >= hr.bottom || r.right <= hr.left || r.left >= hr.right) continue;
+    if (r.left + r.width / 2 < hr.left + hr.width / 2) padL = Math.max(padL, r.right - hr.left + 6); else padR = Math.max(padR, hr.right - r.left + 6);
+  }
+  const room = hr.width - padL - padR; if (room < hr.width * .55) { padL = padR = 0; }
+  h.style.paddingLeft = padL + 'px'; h.style.paddingRight = padR + 'px';
+  const w = hh * .69, avail = hr.width - padL - padR - 12 - w * .25; let m = 4;
   if (n * (w + 2 * m) > avail) m = (avail / n - w) / 2;
   h.style.setProperty('--hm', m.toFixed(1) + 'px');
   cs.forEach((c, i) => { const o = i - (n - 1) / 2; c.style.setProperty('--hr', Math.max(-14, Math.min(14, o * 3)).toFixed(1) + 'deg'); c.style.setProperty('--hy', (HIDE + Math.min(14, Math.abs(o) * Math.abs(o) * .9)).toFixed(1) + '%'); });
@@ -530,13 +540,20 @@ async function say(m, T) {
 /* ---------- 佇列 ---------- */
 function uiNotify(m) { Q.push({ t: 'sync', m, s: SESSION }); pump(); }
 function uiAsk(req) { return new Promise(res => { Q.push({ t: 'ask', req, res, s: SESSION }); pump(); }); }
+/* 演出保險：單一段演出超過時間還沒結束，就直接略過並回報，避免畫面停住、看起來像電腦不動 */
+let STUCK = 0;
+function playSafe(e) {
+  const lim = (FAST ? 4000 : Math.max(8000, OPPSEC * 1000 + 6000)) * (SPD > 1 ? SPD : 1); let t = 0;
+  const guard = new Promise(r => { t = setTimeout(() => r('stuck'), lim); });
+  return Promise.race([play(e).then(() => 'ok'), guard]).then(r => { clearTimeout(t); if (r === 'stuck') { STUCK++; const was = PLAYING; PLAYING = true; skipNow(); PLAYING = was; if (window.FWCloud && STUCK <= 3) FWCloud.reportError(new Error('演出卡住已自動略過：' + (e && e.t)), { where: 'stuck', ev: e && e.t, k: e && e.k, hidden: document.hidden }); } });
+}
 async function pump() {
-  if (busy) return; busy = true;
-  while (Q.length) {
+  if (busy) return; busy = true; const my = SESSION;
+  while (Q.length && my === SESSION) {
     const it = Q.shift(); if (it.s !== SESSION) continue;
     if (it.t === 'sync') {
       if (!V) { V = it.m.view; if (!FAST && it.m.ev.some(e => e.t === 'start')) PRE = { on: true, dropped: [false, false], dealt: [0, 0] }; render(); }
-      for (const e of it.m.ev) { if (it.s !== SESSION) break; SKIP = false; PLAYING = true; clearTimeout(hintT); if (!FAST && e.t !== 'log') hintT = setTimeout(() => { if (!document.querySelector('#fx .showwrap.long')) skipHint(true); }, 650); try { await play(e); } catch (err) { console.error(err); if (window.FWCloud) FWCloud.reportError(err, { where: 'play', ev: e && e.t }); } clearTimeout(hintT); skipHint(false); }
+      for (const e of it.m.ev) { if (it.s !== SESSION) break; SKIP = false; PLAYING = true; clearTimeout(hintT); if (!FAST && e.t !== 'log') hintT = setTimeout(() => { if (!document.querySelector('#fx .showwrap.long')) skipHint(true); }, 650); try { await playSafe(e); } catch (err) { console.error(err); if (window.FWCloud) FWCloud.reportError(err, { where: 'play', ev: e && e.t }); } clearTimeout(hintT); skipHint(false); }
       PLAYING = false; SKIP = false;
       if (it.s !== SESSION) continue;
       V = it.m.view; render();
@@ -547,7 +564,7 @@ async function pump() {
       if (it.s === SESSION) it.res(a);
     }
   }
-  busy = false;
+  if (my === SESSION) busy = false;
 }
 /* ---------- 提示 ---------- */
 function hideAll() { $('#modal').hidden = true; $('#pickBar').hidden = true; $('#msheet').hidden = true; $('#phaseMenu').hidden = true; closeBubble(); }
@@ -689,6 +706,15 @@ function saveResult(result) {
   C.recordMatch({ nick: V.names[V.me], mode: MODE === 'ai' ? 'ai' : 'pvp', result, turns: V.turn, reason: V.reason, oppNick: V.names[1 - V.me], oppUid: MODE === 'ai' ? null : oppUid, deckName: FWDECK.activeName(), deckCode: FWDECK.code() })
     .then(r => { if (s === SESSION) note.textContent = r.ok ? '戰績已計入排行榜' : '戰績沒有記錄成功'; }, () => { if (s === SESSION) note.textContent = '戰績沒有記錄成功'; });
 }
+const AI_NAME = '封王之主';
+/* 卡住偵測：電腦練習中超過 25 秒畫面與狀態都沒有前進、也不是在等玩家操作時，記一筆回報，方便找出原因 */
+let AI_WAIT = null, lastSig = '', lastSigT = 0, stallSent = 0;
+setInterval(() => {
+  if (MODE !== 'ai' || !V || V.over || document.hidden) { lastSigT = Date.now(); return; }
+  const sig = [V.turn, V.phase, V.tp, V.pl[0].lp, V.pl[1].lp, V.pl[0].hand.length, V.pl[1].hand.length, Q.length, busy, !!PROMPT].join('|');
+  if (sig !== lastSig || PROMPT) { lastSig = sig; lastSigT = Date.now(); return; }
+  if (Date.now() - lastSigT > 25000 && stallSent < 2 && window.FWCloud) { stallSent++; lastSigT = Date.now(); FWCloud.reportError(new Error('電腦對手停住'), { where: 'aistall', busy, q: Q.length, ai: AI_WAIT ? AI_WAIT.k + ':' + Math.round((Date.now() - AI_WAIT.t) / 1000) + 's' : null, playing: PLAYING }); }
+}, 5000);
 function duelErr(e) { console.error(e); toast('發生錯誤：' + e.message, 6000); if (window.FWCloud) FWCloud.reportError(e, { where: 'duel' }); }
 function startLocal(opt) {
   resetGame(); MODE = 'ai'; TUTOR = !!(opt && opt.tutor); show('game');
@@ -696,10 +722,10 @@ function startLocal(opt) {
   const ai = FWAI.makeAI(D); let av = null; const s = SESSION;
   const io = {
     notify(v, m) { if (s !== SESSION) return; if (v === 0) uiNotify(m); else av = m.view; },
-    ask(p, req) { if (s !== SESSION) return new Promise(() => { }); if (p === 0) return uiAsk(req); return sleep(FAST ? 120 : (req.kind === 'response' ? 900 : req.kind === 'idle' ? 1500 : 1200) * SPD).then(() => s === SESSION ? ai(req, av) : new Promise(() => { })); }
+    ask(p, req) { if (s !== SESSION) return new Promise(() => { }); if (p === 0) return uiAsk(req); AI_WAIT = { k: req.kind, t: Date.now() }; return sleep(FAST ? 120 : (req.kind === 'response' ? 900 : req.kind === 'idle' ? 1500 : 1200) * SPD).then(() => { if (s !== SESSION) return new Promise(() => { }); try { return ai(req, av); } finally { AI_WAIT = null; } }); }
   };
   const aiDeck = FW.AI_DECKS[Math.floor(Math.random() * FW.AI_DECKS.length)];
-  duel = new FW.Duel(io, TUTOR ? { names: [nick(), '教練'], decks: [FW.DEFAULT_DECK, FW.DEFAULT_DECK], first: 0, lp: [8000, 4000] } : { names: [nick(), '電腦'], decks: [FWDECK.active(), aiDeck] }); duel.run().catch(duelErr);
+  duel = new FW.Duel(io, TUTOR ? { names: [nick(), '教練'], decks: [FW.DEFAULT_DECK, FW.DEFAULT_DECK], first: 0, lp: [8000, 4000] } : { names: [nick(), AI_NAME], decks: [FWDECK.active(), aiDeck] }); duel.run().catch(duelErr);
 }
 function startHost() {
   resetGame(); MODE = 'host'; show('game'); const s = SESSION;

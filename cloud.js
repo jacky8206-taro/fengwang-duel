@@ -17,7 +17,7 @@ function errCtx() { const c = { path: location.pathname.slice(-40) }; try { cons
 function reportError(err, extra) {
   try {
     let msg = String(err && err.message || err || '').slice(0, 500); const stack = String(err && err.stack || '').slice(0, 4000);
-    if (!msg || /^Script error\.?$/.test(msg) || /ResizeObserver loop/.test(msg)) return;
+    if (!msg || /^Script error\.?$/.test(msg) || /ResizeObserver loop|runtime\.sendMessage|Extension context/.test(msg) || /-extension:\/\//.test(stack)) return;
     const key = msg + '|' + stack.slice(0, 200); if (errSeen.has(key) || errN >= 5) return; errSeen.add(key); errN++;
     const row = { msg, stack: stack || null, ctx: Object.assign(errCtx(), extra || {}), ua: navigator.userAgent.slice(0, 300), ver: VER || null };
     if (user) row.uid = user.id;
