@@ -8,8 +8,15 @@ const VOL = { click: .35, draw: .5, place: .6, absorb: .35, stat_up: .5, stat_dn
 const LOOP = { duel: 58.1818, lobby: 45.7143, xmas: 58.1818 };
 const V = '?v=1201snd';
 let ctx = null, master, musicBus, sfxBus, comp;
-let musicOn = true, sfxOn = true;
-try { musicOn = localStorage.getItem('fwduel-music') !== 'off'; sfxOn = localStorage.getItem('fwduel-sfx') !== 'off'; } catch (e) { }
+let musicOn = true, sfxOn = true, musicVol = 1, sfxVol = 1;
+try {
+  musicOn = localStorage.getItem('fwduel-music') !== 'off';
+  sfxOn = localStorage.getItem('fwduel-sfx') !== 'off';
+  const mv = parseFloat(localStorage.getItem('fwduel-music-vol')); if (mv >= 0 && mv <= 1) musicVol = mv;
+  const sv = parseFloat(localStorage.getItem('fwduel-sfx-vol')); if (sv >= 0 && sv <= 1) sfxVol = sv;
+} catch (e) { }
+const mGain = () => musicOn ? .42 * musicVol : 0;
+const sGain = () => sfxOn ? .9 * sfxVol : 0;
 const bufs = {}, loading = {};
 let want = null, cur = null; // 想播的曲目、正在播的 {name, src, gain}
 const last = {};
@@ -20,8 +27,8 @@ function setup() {
   ctx = new AC();
   comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2;
   master = ctx.createGain(); master.gain.value = .9;
-  musicBus = ctx.createGain(); musicBus.gain.value = musicOn ? .42 : 0;
-  sfxBus = ctx.createGain(); sfxBus.gain.value = sfxOn ? .9 : 0;
+  musicBus = ctx.createGain(); musicBus.gain.value = mGain();
+  sfxBus = ctx.createGain(); sfxBus.gain.value = sGain();
   musicBus.connect(comp); sfxBus.connect(comp); comp.connect(master); master.connect(ctx.destination);
   SFX.forEach(n => load('sfx_' + n));
   return ctx;
@@ -79,30 +86,56 @@ function music(name) {
 }
 /* 致命一擊、結算時把配樂壓低 */
 function duck(level, sec) {
-  if (!ctx || !musicOn) return; const now = ctx.currentTime, g = musicBus.gain;
-  g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(.42 * level, now + .15);
-  if (sec) g.linearRampToValueAtTime(.42, now + sec);
+  if (!ctx || !musicOn) return; const now = ctx.currentTime, g = musicBus.gain, base = mGain();
+  g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(base * level, now + .15);
+  if (sec) g.linearRampToValueAtTime(base, now + sec);
 }
-function setMusic(on) { musicOn = !!on; try { localStorage.setItem('fwduel-music', on ? 'on' : 'off'); } catch (e) { } if (ctx) { const now = ctx.currentTime; musicBus.gain.cancelScheduledValues(now); musicBus.gain.setTargetAtTime(on ? .42 : 0, now, .15); } labels(); }
-function setSfx(on) { sfxOn = !!on; try { localStorage.setItem('fwduel-sfx', on ? 'on' : 'off'); } catch (e) { } if (ctx) sfxBus.gain.setTargetAtTime(on ? .9 : 0, ctx.currentTime, .05); labels(); }
+function setMusic(on) { musicOn = !!on; try { localStorage.setItem('fwduel-music', on ? 'on' : 'off'); } catch (e) { } if (ctx) { const now = ctx.currentTime; musicBus.gain.cancelScheduledValues(now); musicBus.gain.setTargetAtTime(mGain(), now, .15); } labels(); }
+function setSfx(on) { sfxOn = !!on; try { localStorage.setItem('fwduel-sfx', on ? 'on' : 'off'); } catch (e) { } if (ctx) sfxBus.gain.setTargetAtTime(sGain(), ctx.currentTime, .05); labels(); }
+function setMusicVol(v) { musicVol = Math.max(0, Math.min(1, +v || 0)); try { localStorage.setItem('fwduel-music-vol', musicVol.toFixed(2)); } catch (e) { } if (ctx) { const now = ctx.currentTime; musicBus.gain.cancelScheduledValues(now); musicBus.gain.setTargetAtTime(mGain(), now, .08); } labels(); }
+function setSfxVol(v) { sfxVol = Math.max(0, Math.min(1, +v || 0)); try { localStorage.setItem('fwduel-sfx-vol', sfxVol.toFixed(2)); } catch (e) { } if (ctx) sfxBus.gain.setTargetAtTime(sGain(), ctx.currentTime, .05); labels(); }
 function labels() {
   document.querySelectorAll('[data-snd="music"]').forEach(b => { b.classList.toggle('on', musicOn); b.textContent = (b.dataset.short ? '音樂 ' : '音樂：') + (musicOn ? '開' : '關'); });
   document.querySelectorAll('[data-snd="sfx"]').forEach(b => { b.classList.toggle('on', sfxOn); b.textContent = (b.dataset.short ? '音效 ' : '音效：') + (sfxOn ? '開' : '關'); });
+  const mp = Math.round(musicVol * 100), sp = Math.round(sfxVol * 100);
+  document.querySelectorAll('input[data-vol="music"]').forEach(r => { if (+r.value !== mp) r.value = String(mp); });
+  document.querySelectorAll('input[data-vol="sfx"]').forEach(r => { if (+r.value !== sp) r.value = String(sp); });
+  document.querySelectorAll('[data-vol-lbl="music"]').forEach(s => { s.textContent = mp + '%'; });
+  document.querySelectorAll('[data-vol-lbl="sfx"]').forEach(s => { s.textContent = sp + '%'; });
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-snd]');
   if (t) { if (t.dataset.snd === 'music') setMusic(!musicOn); else setSfx(!sfxOn); }
   if (e.target.closest('button,.btn')) sfx('click');
 });
+document.addEventListener('input', e => {
+  const r = e.target.closest && e.target.closest('input[data-vol]');
+  if (!r) return;
+  const v = (+r.value || 0) / 100;
+  if (r.dataset.vol === 'music') setMusicVol(v); else setSfxVol(v);
+});
+function makeVolBox() {
+  const box = document.createElement('div'); box.className = 'volbox';
+  box.innerHTML =
+    '<label><span>音樂音量</span><input type="range" min="0" max="100" step="5" data-vol="music"><em data-vol-lbl="music"></em></label>' +
+    '<label><span>音效音量</span><input type="range" min="0" max="100" step="5" data-vol="sfx"><em data-vol-lbl="sfx"></em></label>';
+  return box;
+}
 function ui() {
   const main = document.getElementById('lobbySet') || document.getElementById('menuMain');
   if (main && !main.querySelector('.sndrow')) {
     const row = document.createElement('div'); row.className = 'sndrow';
     row.innerHTML = '<span>聲音</span><button type="button" data-snd="music" data-short="1"></button><button type="button" data-snd="sfx" data-short="1"></button>';
     const tr = main.querySelector('.themerow'); main.insertBefore(row, tr ? tr.nextSibling : null);
+    row.after(makeVolBox());
+  }
+  const gm = document.getElementById('gearMenu');
+  if (gm && !gm.querySelector('.volbox')) {
+    const sfxBtn = gm.querySelector('[data-snd="sfx"]');
+    if (sfxBtn) sfxBtn.after(makeVolBox()); else gm.appendChild(makeVolBox());
   }
   labels();
 }
 document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ui) : ui();
-window.FWSND = { dbg: () => ({ state: ctx && ctx.state, loaded: Object.keys(bufs).length, music: cur && cur.name, want }), sfx, music, duck, setMusic, setSfx, get musicOn() { return musicOn; }, get sfxOn() { return sfxOn; } };
+window.FWSND = { dbg: () => ({ state: ctx && ctx.state, loaded: Object.keys(bufs).length, music: cur && cur.name, want }), sfx, music, duck, setMusic, setSfx, setMusicVol, setSfxVol, get musicOn() { return musicOn; }, get sfxOn() { return sfxOn; }, get musicVol() { return musicVol; }, get sfxVol() { return sfxVol; } };
 })();

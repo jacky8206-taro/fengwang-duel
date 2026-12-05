@@ -933,3 +933,66 @@ body.narrow .emobub b{font-size:13.5px}
 body.port #oppSay.dock .osbody{min-width:0}
 body.port #oppSay.dock .osname{font-size:9.5px;letter-spacing:.1em;line-height:1.3}
 body.port #oppSay.dock .ostext{font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ===== 電腦對手牌組選擇／邀請連結／通常出勤標記／紀錄卡名／猜拳視窗 ===== */
+.aideckrow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--gold);padding:0 2px}
+.aideckrow span{flex:none;letter-spacing:.08em}
+.aideckrow select{flex:1;min-width:0;min-height:38px;padding:6px 24px 6px 10px;border-radius:8px;border:1px solid rgba(233,200,119,.45);background:rgba(4,14,32,.86) linear-gradient(45deg,transparent 50%,var(--gold) 50%) right 9px center/7px 7px no-repeat;color:#fbecc0;font:inherit;font-size:13px;font-weight:700;appearance:none;-webkit-appearance:none;cursor:pointer;outline:none}
+.aideckrow select:focus{border-color:#ffe9a8}
+.roomacts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.roomacts .btn{flex:1;min-width:120px}
+
+#nsBadge{position:absolute;z-index:8;left:calc(50% + (var(--aL,300px) - var(--aR,120px))/2);bottom:calc(var(--aB,130px) + 6px);transform:translateX(-50%);padding:3px 12px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.08em;pointer-events:none;background:rgba(5,20,42,.88);border:1px solid rgba(51,225,234,.65);color:#9ff0ea;box-shadow:0 4px 14px rgba(0,0,0,.55);white-space:nowrap}
+#nsBadge.used{border-color:rgba(200,180,150,.35);color:#9aa8bc;background:rgba(12,16,28,.82)}
+body.port #nsBadge{left:50%;bottom:auto;top:calc(var(--aT) - 24px);font-size:10.5px;padding:2px 9px}
+body.land #nsBadge{left:50%;bottom:auto;top:28px;font-size:10.5px;padding:2px 9px}
+
+.logcard{display:inline;padding:0 2px;margin:0;border:0;background:none;color:#ffe699;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(233,200,119,.55);text-underline-offset:2px}
+.logcard:hover{color:#ffffff;text-decoration-color:#fff3c4}
+
+.rpsin{width:min(480px,94vw);text-align:center}
+.rpsmsg{margin:2px 0 4px;font-size:15px;color:#fbecc0;letter-spacing:.06em;line-height:1.5}
+.rpsstage{display:flex;align-items:center;justify-content:center;gap:22px;padding:12px 8px;border-radius:12px;background:rgba(4,14,34,.78);border:1px solid rgba(233,200,119,.35)}
+.rpsside{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:92px}
+.rpsside small{font-size:12px;color:#9fc0d8;letter-spacing:.08em}
+.rpsside b{font-size:48px;line-height:1.1;display:block;animation:rpsPop .28s cubic-bezier(.2,1.4,.4,1) both}
+.rpsvs{font-family:var(--serif);font-weight:900;font-size:20px;color:var(--gold);letter-spacing:.12em}
+@keyframes rpsPop{from{transform:scale(.4) rotate(-14deg);opacity:0}to{transform:none;opacity:1}}
+.rpsbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rpsbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;padding:10px 6px}
+.rpsbtn i{font-style:normal;font-size:30px;line-height:1}
+.rpsbtn span{font-size:14px;font-weight:900}
+.rpsfoot{margin-top:2px}
+
+/* ===== 牌組統計與模擬起手試抽 ===== */
+.dktestin{width:min(760px,95vw);max-height:88vh}
+.dkstatbox{display:flex;flex-direction:column;gap:9px;padding:10px 12px;border-radius:10px;background:rgba(4,14,32,.78);border:1px solid rgba(233,200,119,.35)}
+.dkbar3{display:flex;height:12px;border-radius:999px;overflow:hidden;background:rgba(0,0,0,.45)}
+.dkbar3 .bm{background:linear-gradient(90deg,#d98434,#f2b857)}
+.dkbar3 .bs{background:linear-gradient(90deg,#189982,#42e0c4)}
+.dkbar3 .bt{background:linear-gradient(90deg,#b0327e,#ec6cb8)}
+.dklegend{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:12.5px}
+.dklegend i{font-style:normal;font-weight:700}
+.dklegend .km{color:#f5c570}.dklegend .ks{color:#6af2da}.dklegend .kt{color:#ff9ad5}
+.dklvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dklvls div{display:flex;align-items:center;gap:6px;font-size:12px;color:#c9dced}
+.dklvls span{flex:none;white-space:nowrap}
+.dklvls p{flex:1;margin:0;height:7px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+.dklvls p i{display:block;height:100%;background:linear-gradient(90deg,#28a0d8,#e9c877);border-radius:inherit}
+.dklvls b{flex:none;min-width:18px;text-align:right;color:#ffe9a8}
+.dkchips{display:flex;flex-wrap:wrap;gap:6px}
+.dkchips span{padding:3px 10px;border-radius:999px;background:rgba(16,44,82,.8);border:1px solid rgba(233,200,119,.3);font-size:12px;color:#c9dced}
+.dkchips b{color:#ffe9a8;margin-left:4px}
+.dkhandhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dkhandhead b{font-size:14.5px;color:#ffe9a8;letter-spacing:.08em}
+.dkhandhead span{font-size:12px;color:#9fc0d8}
+.dkhandacts{margin-left:auto;display:flex;gap:6px}
+.dktesth{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;overflow-y:auto;max-height:42vh;padding:4px 2px}
+.dkth{display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px;border-radius:10px;border:1px solid rgba(233,200,119,.35);background:rgba(8,24,48,.78);color:#fbecc0;font:inherit;cursor:pointer;transition:transform .12s,border-color .12s}
+.dkth:hover{transform:translateY(-2px);border-color:#fff3c4}
+.dkth .dki{width:100%;aspect-ratio:560/812;border-radius:6px;background:center/cover no-repeat;box-shadow:0 4px 12px rgba(0,0,0,.6)}
+.dkth span{font-size:11.5px;font-family:var(--text);font-weight:700;line-height:1.25;text-align:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:640px){
+  .dklvls{grid-template-columns:1fr}
+  .dktesth{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+}

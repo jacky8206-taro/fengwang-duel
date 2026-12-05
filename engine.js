@@ -253,7 +253,7 @@ class Duel {
   }
   view(v) {
     return {
-      me: v, turn: this.turn, tp: this.tp, phase: this.phase, over: this.over, winner: this.winner, reason: this.reason, names: this.names,
+      me: v, turn: this.turn, tp: this.tp, phase: this.phase, nsUsed: this.nsUsed, over: this.over, winner: this.winner, reason: this.reason, names: this.names,
       pl: this.P.map((pl, p) => ({
         lp: pl.lp, deck: pl.deck.length,
         hand: pl.hand.map(c => p === v ? { u: c.uid, i: c.img } : { u: 0, i: 0 }),
@@ -1769,6 +1769,7 @@ const AI_DECKS = [
     116, 116, 117, 118, 119, 119, 120, 120, 83, 22, 31,
     121, 121, 122, 122, 36, 60, 34]
 ];
-const api = { Duel, D, TYPES, GameOver, validDeck, DEFAULT_DECK, CARD_IDS, TOKEN_IDS, isCardId, AI_DECKS, LIMIT, maxCopies };
+const AI_DECK_NAMES = ['封王預設牌組', '蒸汽智謀牌組', '帝王技術牌組', '老機台牌組'];
+const api = { Duel, D, TYPES, GameOver, validDeck, DEFAULT_DECK, CARD_IDS, TOKEN_IDS, isCardId, AI_DECKS, AI_DECK_NAMES, LIMIT, maxCopies, HANDFX: [...HANDFX] };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FW = api;
 })(typeof window !== 'undefined' ? window : globalThis);

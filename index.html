@@ -24,9 +24,9 @@ window.FWSW = new Promise(function (done) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1203opp1">
-<link rel="stylesheet" href="duelfx.css?v=1203opp1">
-<link rel="stylesheet" href="theme.css?v=1203opp1">
+<link rel="stylesheet" href="style.css?v=1205big1">
+<link rel="stylesheet" href="duelfx.css?v=1205big1">
+<link rel="stylesheet" href="theme.css?v=1205big1">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
@@ -45,14 +45,15 @@ window.FWSW = new Promise(function (done) {
     <label class="fld"><span>暱稱</span><input id="nick" maxlength="8" placeholder="決鬥者"></label>
     <div class="deckrow"><i class="ico ic-deck"></i><div class="dkinfo"><small>使用牌組</small><b id="deckName">封王預設牌組</b><em id="deckN">40 張</em></div><button class="btn blue" id="bDeck">編輯牌組</button><button class="btn dark" id="bDeckCode">代碼</button></div>
     <div class="airow"><button class="btn big" id="bAI">電腦練習</button><button class="btn big teal" id="bTutor">新手教學</button></div>
-    <button class="btn big" id="bHost">建立房間</button>
+    <label class="aideckrow"><span>電腦牌組</span><select id="aiDeckSel" aria-label="選擇電腦對手牌組"></select></label>
+    <div class="hostrow"><button class="btn big" id="bHost">建立房間</button><button class="btn big blue" id="bPublic">公開大廳</button></div>
     <div class="joinrow"><input id="code" maxlength="4" placeholder="房號" autocomplete="off" autocapitalize="characters"><button class="btn" id="bJoin">加入房間</button></div>
   </div>
   <div class="panel" id="menuRoom" hidden>
     <div class="roomlbl">房號</div>
     <div class="roomcode" id="roomCode">----</div>
     <p class="hint" id="roomMsg">把房號告訴朋友，等待對手加入…</p>
-    <button class="btn ghost" id="bCancel">取消</button>
+    <div class="roomacts"><button class="btn blue sm" id="bCopyRoom" hidden>複製邀請連結</button><button class="btn teal sm" id="bPubRoom" hidden>公開到大廳</button><button class="btn ghost sm" id="bCancel">取消</button></div>
   </div>
   <div id="loading"><div class="lbar"><span id="loadBar"></span></div><div id="loadTxt">載入素材…</div></div>
 </section>
@@ -79,7 +80,7 @@ window.FWSW = new Promise(function (done) {
       <div class="dkpm"><button class="btn red" id="dkMinus"><i class="ico ic-minus"></i>1</button><button class="btn teal" id="dkPlus"><i class="ico ic-plus"></i>1</button></div>
     </aside>
     <section class="dkpanel dkmain">
-      <div class="dkbar"><b>主牌組</b><span id="dkCount"></span><span id="dkMix" class="dkmix"></span><span class="sp"></span><button class="btn teal xs" id="dkCodeOut">複製代碼</button><button class="btn blue xs" id="dkCodeIn">輸入代碼</button><button class="btn blue xs" id="dkPreBtn">推薦牌組</button><button class="btn dark xs" id="dkReset">換回預設</button><button class="btn dark xs" id="dkClear">清空</button></div>
+      <div class="dkbar"><b>主牌組</b><span id="dkCount"></span><span id="dkMix" class="dkmix"></span><span class="sp"></span><button class="btn teal xs" id="dkTest">統計／試抽</button><button class="btn teal xs" id="dkCodeOut">複製代碼</button><button class="btn blue xs" id="dkCodeIn">輸入代碼</button><button class="btn blue xs" id="dkPreBtn">推薦牌組</button><button class="btn dark xs" id="dkReset">換回預設</button><button class="btn dark xs" id="dkClear">清空</button></div>
       <div id="dkWarn" class="dkwarn" hidden></div>
       <div id="dkGrid" class="dkgrid"></div>
     </section>
@@ -114,6 +115,7 @@ window.FWSW = new Promise(function (done) {
   <div id="emoMe" class="emobub me" aria-hidden="true"></div>
   <div id="emoOpp" class="emobub opp" aria-hidden="true"></div>
 
+  <div id="nsBadge" hidden></div>
   <div id="status"></div>
   <div id="oppSay" hidden><div class="osav" id="osAv">敵</div><div class="osbody"><div class="osname" id="osName">對手</div><div class="ostext" id="osText"></div></div></div>
 
@@ -147,6 +149,7 @@ window.FWSW = new Promise(function (done) {
   <aside id="logDrawer"><div class="logh">對戰紀錄<button class="x" id="logClose">✕</button></div><div id="log"></div></aside>
   <div id="chainStack"></div>
   <div id="pickBar" hidden><div id="pkTitle"></div><div id="pkBtns"></div></div>
+  <div id="replayBar" hidden><b id="rplProg">回放中</b><button type="button" class="btn xs blue" id="rplPause">暫停</button><button type="button" class="btn xs dark" id="rplSpd">速度 1x</button><button type="button" class="btn xs red" id="rplExit">結束回放</button></div>
   <div id="bubble" hidden></div>
 </section>
 
@@ -165,27 +168,31 @@ window.FWSW = new Promise(function (done) {
 <h3>新手教學與排行榜</h3><p>第一次玩可以從大廳的「新手教學」開始：對手只有 4000 生命值，過程中會一步步提示該怎麼做。用 Google 登入後，「電腦練習」與連線對戰的結果會記到右上角的「排行榜」（教學場不計；玩家對戰中途離開算輸）。</p>
 <h3>操作</h3><p>發光的卡片代表可以行動，點一下會在卡片上方出現行動選單。右側的圓形按鈕切換回合階段（進入戰鬥、結束回合）。選擇對象時直接點戰場上發光的卡片。點休假區、辭退區可查看內容。</p>
 </div><div class="mbtns"><button class="btn" id="helpClose">了解</button></div></div></div>
-<div id="result" class="ov" hidden><div class="resin"><div class="rays"></div><div class="resorn">◆ DUEL END ◆</div><h2 id="resT">勝利</h2><p id="resR"></p><p id="resNote" class="resnote"></p><div class="mbtns"><button class="btn" id="bAgain">再戰一次</button><button class="btn ghost" id="bBack">回到大廳</button></div></div></div>
+<div id="result" class="ov" hidden><div class="resin"><div class="rays"></div><div class="resorn">◆ DUEL END ◆</div><h2 id="resT">勝利</h2><p id="resR"></p><p id="resNote" class="resnote"></p><div class="mbtns"><button class="btn" id="bAgain">再戰一次</button><button class="btn blue" id="bWatchReplay" hidden>觀看回放</button><button class="btn ghost" id="bBack">回到大廳</button></div></div></div>
 <div id="dkDlg" class="ov" hidden><div class="modalin dlgin"><div class="ribbon" id="dkDlgT"></div><p id="dkDlgM"></p><input id="dkDlgI" class="dlginput" maxlength="12"><div class="mbtns"><button class="btn" id="dkDlgOk">確定</button><button class="btn dark" id="dkDlgNo">取消</button></div></div></div>
-<div id="rank" class="ov" hidden><div class="modalin rankin"><div class="ribbon">排行榜</div><div class="dktabs rtabs" id="rankTabs"><button data-k="pvp" class="on">玩家對戰</button><button data-k="ai">電腦練習</button><button data-k="me">我的戰績</button></div><div id="rankBody" class="rankbody"></div><div class="mbtns"><button class="btn" id="rankClose">關閉</button></div></div></div>
+<div id="rank" class="ov" hidden><div class="modalin rankin"><div class="ribbon">排行榜</div><div class="dktabs rtabs" id="rankTabs"><button data-k="pvp" class="on">玩家對戰</button><button data-k="ai">電腦練習</button><button data-k="me">我的戰績</button><button data-k="decks">公開牌組</button></div><div id="rankBody" class="rankbody"></div><div class="mbtns"><button class="btn" id="rankClose">關閉</button></div></div></div>
 <div id="dkPre" class="ov" hidden><div class="modalin dlgin"><div class="ribbon">推薦牌組</div><p>選一副現成的牌組帶入，之後可以再自己調整。會取代目前編輯中的內容，記得按「儲存」。</p><div id="dkPreList" class="prelist"></div><div class="mbtns"><button class="btn dark" id="dkPreNo">取消</button></div></div></div>
+<div id="dkTestModal" class="ov" hidden><div class="modalin dktestin"><div class="ribbon">牌組統計與起手試抽</div><div id="dkStatBox" class="dkstatbox"></div><div class="dkhandhead"><b>模擬起手</b><span id="dkRem"></span><div class="dkhandacts"><button type="button" class="btn blue xs" id="dkDraw1">再抽 1 張</button><button type="button" class="btn teal xs" id="dkRedraw">重洗抽 5 張</button></div></div><div id="dkTestHand" class="dktesth"></div><div class="mbtns"><button type="button" class="btn" id="dkTestClose">關閉</button></div></div></div>
+<div id="rpsModal" class="ov" hidden><div class="modalin rpsin"><div class="ribbon">決定先攻・後攻</div><p id="rpsMsg" class="rpsmsg">請出拳決定由誰選擇先後攻</p><div id="rpsStage" class="rpsstage" hidden><div class="rpsside"><small id="rpsMeLbl">你</small><b id="rpsMeHand">✊</b></div><span class="rpsvs">VS</span><div class="rpsside"><small id="rpsOppLbl">對手</small><b id="rpsOppHand">✊</b></div></div><div id="rpsPick" class="rpsbtns"><button type="button" class="btn rpsbtn" data-rps="0"><i>✊</i><span>石頭</span></button><button type="button" class="btn rpsbtn" data-rps="1"><i>✌️</i><span>剪刀</span></button><button type="button" class="btn rpsbtn" data-rps="2"><i>✋</i><span>布</span></button></div><div id="rpsOrder" class="mbtns" hidden><button type="button" class="btn" data-first="1">我先攻</button><button type="button" class="btn blue" data-first="0">我後攻</button></div><div class="mbtns rpsfoot"><button type="button" class="btn dark sm" id="rpsRand" hidden>直接隨機決定</button><button type="button" class="btn ghost sm" id="rpsCancel">取消</button></div></div></div>
 <div id="coach" hidden><div class="coav">教</div><div class="cobody"><div class="cotitle" id="coTitle">新手教學</div><div class="cotext" id="coText"></div><div class="cobtns"><span id="coN"></span><button class="btn sm" id="coOk">知道了</button><button class="btn dark xs" id="coOff">關閉教學提示</button></div></div></div>
 <div id="toast"></div>
 <div id="skipHint">點一下畫面略過</div>
 
 <script src="supabase.min.js"></script>
-<script src="cloud.js?v=1203opp1"></script>
+<script src="cloud.js?v=1205big1"></script>
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1203opp1"></script>
-<script src="cards.js?v=1203opp1"></script>
-<script src="ai.js?v=1203opp1"></script>
-<script src="duelfx.js?v=1203opp1"></script>
-<script src="audio.js?v=1203opp1"></script>
-<script src="app.js?v=1203opp1"></script>
-<script src="theme.js?v=1203opp1"></script>
-<script src="deck.js?v=1203opp1"></script>
-<script src="tutor.js?v=1203opp1"></script>
-<script src="orbit.js?v=1203opp1"></script>
-<script src="pwa.js?v=1203opp1"></script>
+<script src="engine.js?v=1205big1"></script>
+<script src="cards.js?v=1205big1"></script>
+<script src="ai.js?v=1205big1"></script>
+<script src="duelfx.js?v=1205big1"></script>
+<script src="audio.js?v=1205big1"></script>
+<script src="app.js?v=1205big1"></script>
+<script src="theme.js?v=1205big1"></script>
+<script src="deck.js?v=1205big1"></script>
+<script src="gallery.js?v=1205big1"></script>
+<script src="replay.js?v=1205big1"></script>
+<script src="tutor.js?v=1205big1"></script>
+<script src="orbit.js?v=1205big1"></script>
+<script src="pwa.js?v=1205big1"></script>
 </body>
 </html>

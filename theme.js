@@ -65,21 +65,49 @@ function preloadSleeve(s) {
   return sleeveLoaded[f];
 }
 
-/* 飄雪：背景一層（在棋盤後面），前景一層少量大雪花（僅聖誕雪夜） */
-function flakes(box, n, big) {
+/* 環境粒子：各主題專屬輕量 CSS 粒子（背景一層＋前景少量），尊重減少動態效果 */
+const AMBIENT = {
+  xmas:    { kind: 'snow',    n: [72, 12], dur: [11, 9],  sz: [1.5, 3.2, 4, 5],   dx: 18 },
+  sakura:  { kind: 'sakura',  n: [44, 10], dur: [10, 8],  sz: [5, 5, 8, 6],       dx: 24 },
+  lava:    { kind: 'ember',   n: [46, 10], dur: [7, 5.5], sz: [2, 3.5, 4, 4],     dx: 16 },
+  phoenix: { kind: 'gold',    n: [42, 9],  dur: [8, 6.5], sz: [2, 3.5, 4.5, 4],   dx: 18 },
+  ocean:   { kind: 'bubble',  n: [38, 8],  dur: [11, 9],  sz: [3.5, 6, 7, 6],     dx: 12 },
+  cyber:   { kind: 'neon',    n: [40, 8],  dur: [5.5, 4.5], sz: [1.5, 2, 2.5, 2], dx: 4  },
+  cosmos:  { kind: 'star',    n: [50, 8],  dur: [14, 11], sz: [1.5, 3, 3.5, 3],   dx: 8  },
+  frost:   { kind: 'frost',   n: [52, 10], dur: [11, 8.5], sz: [2, 3.5, 5, 4.5],  dx: 16 },
+  temple:  { kind: 'lantern', n: [34, 7],  dur: [11, 9],  sz: [3, 4.5, 5.5, 4],   dx: 14 },
+  steam:   { kind: 'steam',   n: [32, 6],  dur: [10, 8],  sz: [5, 8, 10, 8],      dx: 14 },
+  sky:     { kind: 'sky',     n: [36, 7],  dur: [12, 9.5], sz: [2.5, 4, 5, 4],    dx: 16 }
+};
+let curAmbient = '';
+function fillParticles(box, cfg, n, big) {
+  const [sMin, sSpan, bMin, bSpan] = cfg.sz;
+  const baseDur = big ? cfg.dur[1] : cfg.dur[0];
   for (let k = 0; k < n; k++) {
     const f = document.createElement('i'); f.className = 'flk';
-    const s = big ? 4 + Math.random() * 5 : 1.5 + Math.random() * 3.2;
-    f.style.cssText = '--x:' + (Math.random() * 100).toFixed(1) + 'vw;--s:' + s.toFixed(1) + 'px;--d:' + ((big ? 9 : 11) + Math.random() * 10).toFixed(1) + 's;--dl:-' + (Math.random() * 20).toFixed(1) + 's;--dx:' + ((Math.random() - .5) * 18).toFixed(1) + 'vw;--o:' + (big ? .55 + Math.random() * .3 : .45 + Math.random() * .45).toFixed(2);
+    const s = (big ? bMin + Math.random() * bSpan : sMin + Math.random() * sSpan);
+    const o = big ? (.48 + Math.random() * .32) : (.38 + Math.random() * .44);
+    f.style.cssText = '--x:' + (Math.random() * 100).toFixed(1) + 'vw;--s:' + s.toFixed(1) + 'px;--d:' + (baseDur + Math.random() * (baseDur * .85)).toFixed(1) + 's;--dl:-' + (Math.random() * 20).toFixed(1) + 's;--dx:' + ((Math.random() - .5) * cfg.dx).toFixed(1) + 'vw;--o:' + o.toFixed(2) + ';--r:' + Math.round(Math.random() * 360) + 'deg';
     box.appendChild(f);
   }
 }
-function snow(on) {
+function snow(themeId) {
+  const cfg = typeof themeId === 'string' ? AMBIENT[themeId] : (themeId ? AMBIENT.xmas : null);
   let back = document.getElementById('snowBack'), front = document.getElementById('snowFront');
-  if (!on || RM.matches) { if (back) back.remove(); if (front) front.remove(); return; }
+  if (!cfg || RM.matches) {
+    if (back) back.remove(); if (front) front.remove();
+    curAmbient = ''; return;
+  }
+  if (curAmbient === cfg.kind && back && front) return;
+  if (back) back.remove(); if (front) front.remove();
+  curAmbient = cfg.kind;
   const lite = innerWidth < 700;
-  if (!back) { back = document.createElement('div'); back.id = 'snowBack'; flakes(back, lite ? 40 : 80, false); const bg = document.getElementById('bg'); (bg || document.body).appendChild(back); }
-  if (!front) { front = document.createElement('div'); front.id = 'snowFront'; flakes(front, lite ? 8 : 14, true); document.body.appendChild(front); }
+  back = document.createElement('div'); back.id = 'snowBack'; back.dataset.pt = cfg.kind;
+  fillParticles(back, cfg, lite ? Math.round(cfg.n[0] * .5) : cfg.n[0], false);
+  const bg = document.getElementById('bg'); (bg || document.body).appendChild(back);
+  front = document.createElement('div'); front.id = 'snowFront'; front.dataset.pt = cfg.kind;
+  fillParticles(front, cfg, lite ? Math.round(cfg.n[1] * .55) : cfg.n[1], true);
+  document.body.appendChild(front);
 }
 
 /* ---------- 獨立外觀挑選視窗（場地主題＋卡套大縮圖） ---------- */
@@ -227,7 +255,7 @@ function apply(t, save) {
   cur = THEMES.some(x => x[0] === t) ? t : 'classic';
   const go = () => {
     THEMES.forEach(([k]) => document.body.classList.toggle('theme-' + k, k === cur));
-    snow(cur === 'xmas');
+    snow(cur);
     labels();
     document.dispatchEvent(new CustomEvent('fwtheme', { detail: cur }));
   };
