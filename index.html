@@ -24,9 +24,9 @@ window.FWSW = new Promise(function (done) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1205big1">
-<link rel="stylesheet" href="duelfx.css?v=1205big1">
-<link rel="stylesheet" href="theme.css?v=1205big1">
+<link rel="stylesheet" href="style.css?v=1205ai1">
+<link rel="stylesheet" href="duelfx.css?v=1205ai1">
+<link rel="stylesheet" href="theme.css?v=1205ai1">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
@@ -45,6 +45,7 @@ window.FWSW = new Promise(function (done) {
     <label class="fld"><span>暱稱</span><input id="nick" maxlength="8" placeholder="決鬥者"></label>
     <div class="deckrow"><i class="ico ic-deck"></i><div class="dkinfo"><small>使用牌組</small><b id="deckName">封王預設牌組</b><em id="deckN">40 張</em></div><button class="btn blue" id="bDeck">編輯牌組</button><button class="btn dark" id="bDeckCode">代碼</button></div>
     <div class="airow"><button class="btn big" id="bAI">電腦練習</button><button class="btn big teal" id="bTutor">新手教學</button></div>
+    <div class="aidiffrow" id="aiDiffRow" role="group" aria-label="選擇電腦難度"><span>電腦難度</span><div class="aidiffbtns"><button type="button" data-diff="easy" title="出牌較寬鬆、較少連鎖打斷，適合新手練習">輕鬆</button><button type="button" data-diff="normal" class="on" title="均衡攻防與連鎖反應，適合日常練習">標準</button><button type="button" data-diff="hard" title="優先清後台、精準斬殺與嚴密手坑反制">困難</button></div></div>
     <label class="aideckrow"><span>電腦牌組</span><select id="aiDeckSel" aria-label="選擇電腦對手牌組"></select></label>
     <div class="hostrow"><button class="btn big" id="bHost">建立房間</button><button class="btn big blue" id="bPublic">公開大廳</button></div>
     <div class="joinrow"><input id="code" maxlength="4" placeholder="房號" autocomplete="off" autocapitalize="characters"><button class="btn" id="bJoin">加入房間</button></div>
@@ -179,20 +180,20 @@ window.FWSW = new Promise(function (done) {
 <div id="skipHint">點一下畫面略過</div>
 
 <script src="supabase.min.js"></script>
-<script src="cloud.js?v=1205big1"></script>
+<script src="cloud.js?v=1205ai1"></script>
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1205big1"></script>
-<script src="cards.js?v=1205big1"></script>
-<script src="ai.js?v=1205big1"></script>
-<script src="duelfx.js?v=1205big1"></script>
-<script src="audio.js?v=1205big1"></script>
-<script src="app.js?v=1205big1"></script>
-<script src="theme.js?v=1205big1"></script>
-<script src="deck.js?v=1205big1"></script>
-<script src="gallery.js?v=1205big1"></script>
-<script src="replay.js?v=1205big1"></script>
-<script src="tutor.js?v=1205big1"></script>
-<script src="orbit.js?v=1205big1"></script>
-<script src="pwa.js?v=1205big1"></script>
+<script src="engine.js?v=1205ai1"></script>
+<script src="cards.js?v=1205ai1"></script>
+<script src="ai.js?v=1205ai1"></script>
+<script src="duelfx.js?v=1205ai1"></script>
+<script src="audio.js?v=1205ai1"></script>
+<script src="app.js?v=1205ai1"></script>
+<script src="theme.js?v=1205ai1"></script>
+<script src="deck.js?v=1205ai1"></script>
+<script src="gallery.js?v=1205ai1"></script>
+<script src="replay.js?v=1205ai1"></script>
+<script src="tutor.js?v=1205ai1"></script>
+<script src="orbit.js?v=1205ai1"></script>
+<script src="pwa.js?v=1205ai1"></script>
 </body>
 </html>

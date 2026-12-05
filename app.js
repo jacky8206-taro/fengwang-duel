@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1205big1';
+const CV = '?v=1205ai1';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 let oppLook = null, oppRoomLook = null, oppLookSeq = 0;
@@ -1025,6 +1025,27 @@ setInterval(() => {
 }, 5000);
 function duelErr(e) { console.error(e); toast('發生錯誤：' + e.message, 6000); if (window.FWCloud) FWCloud.reportError(e, { where: 'duel' }); }
 const AI_DECK_KEY = 'fwduel-ai-deck';
+const AI_DIFF_KEY = 'fwduel-ai-diff';
+let aiDiff = 'normal';
+try { const v = localStorage.getItem(AI_DIFF_KEY); if (v === 'easy' || v === 'normal' || v === 'hard') aiDiff = v; } catch (e) { }
+function aiLevelObj() {
+  const ls = (window.FWAI && FWAI.LEVELS) || [];
+  return ls.find(x => x.id === aiDiff) || { id: 'normal', name: '標準', oppName: AI_NAME };
+}
+function aiOppName() { return aiLevelObj().oppName || AI_NAME; }
+function syncAiDiffUI() {
+  const row = $('#aiDiffRow'); if (!row) return;
+  row.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('on', b.dataset.diff === aiDiff));
+}
+if ($('#aiDiffRow')) {
+  $('#aiDiffRow').onclick = e => {
+    const b = e.target.closest('[data-diff]'); if (!b) return;
+    aiDiff = b.dataset.diff;
+    try { localStorage.setItem(AI_DIFF_KEY, aiDiff); } catch (err) { }
+    syncAiDiffUI();
+  };
+  syncAiDiffUI();
+}
 function refreshAiDeckSel() {
   const sel = $('#aiDeckSel'); if (!sel) return;
   let saved = 'rand';
@@ -1105,7 +1126,11 @@ function resolveRpsHands() {
     $('#rpsMsg').textContent = '你贏了！請選擇先攻或後攻';
     $('#rpsOrder').hidden = false;
   } else if (RPS.mode === 'ai') {
-    const aiFirst = Math.random() < 0.5 ? 1 : 0;
+    let aiFirst = Math.random() < 0.5 ? 1 : 0;
+    if (aiDiff === 'hard') {
+      const selV = ($('#aiDeckSel') && $('#aiDeckSel').value) || '';
+      aiFirst = selV === 'ai:3' ? 0 : 1; // 困難 AI：老機台偏愛後攻爆發，其餘偏愛先攻佈陣
+    }
     $('#rpsMsg').textContent = aiFirst === 1 ? '對手獲勝，對手選擇先攻！' : '對手獲勝，對手選擇後攻（你先攻）！';
     RPS.t = setTimeout(() => { closeRps(); startLocal({ first: aiFirst }); }, 900);
   } else {
@@ -1165,13 +1190,15 @@ function startLocal(opt) {
     applyOppLook();
   }
   if (TUTOR && window.FWTUTOR) FWTUTOR.start();
-  const ai = FWAI.makeAI(D); let av = null; const s = SESSION;
+  let av = null; const s = SESSION;
   const chosen = pickAiDeck();
   const myDeck = FWDECK.active();
+  const oppLabel = TUTOR ? '教練' : aiOppName();
   const firstP = TUTOR ? 0 : (opt && (opt.first === 0 || opt.first === 1) ? opt.first : (Math.random() < 0.5 ? 0 : 1));
   const seed = (Math.random() * 0xffffffff) >>> 0;
+  const ai = FWAI.makeAI(D, { level: TUTOR ? 'easy' : aiDiff, rng: window.FWREPLAY ? FWREPLAY.rng(seed ^ 0x9e3779b9) : Math.random });
   if (!TUTOR && window.FWREPLAY) {
-    FWREPLAY.startRec({ mode: 'ai', names: [nick(), AI_NAME], decks: [myDeck, chosen.deck], first: firstP, lp: [8000, 8000], seed, looks: [myLook(), oppLook], viewMe: 0 });
+    FWREPLAY.startRec({ mode: 'ai', names: [nick(), oppLabel], decks: [myDeck, chosen.deck], first: firstP, lp: [8000, 8000], seed, looks: [myLook(), oppLook], viewMe: 0 });
   }
   const io = {
     notify(v, m) { if (s !== SESSION) return; if (v === 0) uiNotify(m); else av = m.view; },
@@ -1191,7 +1218,7 @@ function startLocal(opt) {
   };
   const duelOpt = TUTOR
     ? { names: [nick(), '教練'], decks: [FW.DEFAULT_DECK, FW.DEFAULT_DECK], first: 0, lp: [8000, 4000] }
-    : { names: [nick(), AI_NAME], decks: [myDeck, chosen.deck], first: firstP, rng: window.FWREPLAY ? FWREPLAY.rng(seed) : Math.random };
+    : { names: [nick(), oppLabel], decks: [myDeck, chosen.deck], first: firstP, rng: window.FWREPLAY ? FWREPLAY.rng(seed) : Math.random };
   duel = new FW.Duel(io, duelOpt); duel.run().catch(duelErr);
 }
 function startHost(nextOppLook, first) {
@@ -1435,7 +1462,7 @@ $('#bCopyRoom').onclick = async () => {
     }
   } catch (e) { }
 })();
-$('#bAI').onclick = () => whenReady(() => openRps('ai', AI_NAME));
+$('#bAI').onclick = () => whenReady(() => openRps('ai', aiOppName()));
 $('#bTutor').onclick = () => whenReady(() => startLocal({ tutor: true }));
 $('#bHost').onclick = () => whenReady(() => host());
 if ($('#bPublic')) $('#bPublic').onclick = () => whenReady(() => { if (window.FWCloud && FWCloud.openPublicLobby) FWCloud.openPublicLobby(); });
@@ -1450,7 +1477,7 @@ $('#bQuit').onclick = () => {
 };
 $('#bBack').onclick = () => { send({ t: 'bye' }); setTimeout(() => toLobby(), 60); };
 $('#bAgain').onclick = () => {
-  if (MODE === 'ai') return openRps('ai', AI_NAME);
+  if (MODE === 'ai') return openRps('ai', aiOppName());
   again.me = true; send({ t: 'again', look: myLook() }); $('#bAgain').disabled = true; $('#bAgain').textContent = '等待對手…'; tryAgain();
 };
 const ASSETS = []; for (let i = 0; i <= 40; i++) ASSETS.push('c' + String(i).padStart(2, '0') + '.webp' + CV);

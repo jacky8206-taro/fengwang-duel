@@ -936,6 +936,14 @@ body.port #oppSay.dock .ostext{font-size:12.5px;line-height:1.4;display:-webkit-
 
 /* ===== 電腦對手牌組選擇／邀請連結／通常出勤標記／紀錄卡名／猜拳視窗 ===== */
 .aideckrow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--gold);padding:0 2px}
+.aidiffrow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--gold);padding:0 2px}
+.aidiffrow span{flex:none;letter-spacing:.08em}
+.aidiffbtns{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.aidiffbtns button{min-height:34px;padding:4px 6px;border-radius:8px;border:1px solid rgba(233,200,119,.35);background:rgba(4,14,32,.84);color:#9bb0c6;font:inherit;font-size:13px;font-weight:700;letter-spacing:.08em;cursor:pointer;transition:border-color .14s,color .14s,background .14s,box-shadow .14s}
+.aidiffbtns button:hover{border-color:rgba(255,233,168,.75);color:#fbecc0}
+.aidiffbtns button.on{border-color:#ffe9a8;color:#fff6d6;background:linear-gradient(180deg,rgba(165,120,38,.78),rgba(86,56,14,.92));box-shadow:0 0 10px rgba(233,200,119,.35)}
+.aidiffbtns button[data-diff="easy"].on{border-color:#88f0e4;color:#eafffc;background:linear-gradient(180deg,rgba(26,128,126,.85),rgba(10,64,70,.94));box-shadow:0 0 10px rgba(51,225,234,.35)}
+.aidiffbtns button[data-diff="hard"].on{border-color:#ff9aa6;color:#fff0f2;background:linear-gradient(180deg,rgba(168,38,56,.88),rgba(88,14,28,.95));box-shadow:0 0 12px rgba(255,70,96,.4)}
 .aideckrow span{flex:none;letter-spacing:.08em}
 .aideckrow select{flex:1;min-width:0;min-height:38px;padding:6px 24px 6px 10px;border-radius:8px;border:1px solid rgba(233,200,119,.45);background:rgba(4,14,32,.86) linear-gradient(45deg,transparent 50%,var(--gold) 50%) right 9px center/7px 7px no-repeat;color:#fbecc0;font:inherit;font-size:13px;font-weight:700;appearance:none;-webkit-appearance:none;cursor:pointer;outline:none}
 .aideckrow select:focus{border-color:#ffe9a8}

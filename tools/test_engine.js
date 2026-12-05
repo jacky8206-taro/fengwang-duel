@@ -182,6 +182,30 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     }
   });
 
+  await test('7. AI 三階難度（easy／normal／hard）無頭對戰與確定性驗證', async () => {
+    assert.ok(Array.isArray(FWAI.LEVELS) && FWAI.LEVELS.length === 3, 'FWAI.LEVELS 應有 3 個難度');
+    for (const lv of ['easy', 'normal', 'hard']) {
+      const runOne = async () => {
+        const ais = [
+          FWAI.makeAI(FW.D, { level: lv, rng: mulberry32(12345) }),
+          FWAI.makeAI(FW.D, { level: 'normal', rng: mulberry32(54321) })
+        ];
+        const views = [null, null];
+        let steps = 0;
+        const d = new FW.Duel({
+          notify(v, m) { views[v] = m.view; },
+          async ask(p, req) { if (++steps > 4000) throw new Error('超步數'); return ais[p](req, views[p]); }
+        }, { decks: [FW.AI_DECKS[1], FW.AI_DECKS[3]], first: 0, rng: mulberry32(777) });
+        await d.run();
+        return { over: d.over, winner: d.winner, turn: d.turn, lp0: d.P[0].lp, lp1: d.P[1].lp };
+      };
+      const a = await runOne();
+      const b = await runOne();
+      assert.strictEqual(a.over, true, `難度 ${lv} 應正常完賽`);
+      assert.deepStrictEqual(a, b, `難度 ${lv} 使用相同種子應完全確定性一致`);
+    }
+  });
+
   console.log(`\n結果：${passed} 通過 / ${failed} 失敗`);
   process.exit(failed ? 1 : 0);
 })();

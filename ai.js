@@ -7,7 +7,18 @@ const VAL = { 1: 95, 2: 80, 3: 70, 4: 55, 5: 62, 6: 58, 7: 50, 8: 45, 9: 52, 10:
   85: 76, 86: 66, 87: 70, 88: 64, 89: 55, 90: 72, 91: 66, 92: 64, 93: 74, 94: 78, 95: 80, 96: 72, 97: 74, 98: 72, 99: 74, 100: 80, 101: 70, 102: 40, 103: 66, 104: 74, 105: 0,
   106: 70, 107: 78, 108: 40, 109: 50, 110: 66, 111: 60, 112: 58, 113: 52, 114: 68, 115: 60, 116: 58, 117: 70, 118: 50, 119: 55, 120: 60, 121: 62, 122: 55 };
 const FLIPS = new Set(['faith', 'fiber', 'jar', 'vindictive', 'penguin', 'merchant']);
-function makeAI(D) {
+const LEVELS = [
+  { id: 'easy',   name: '輕鬆', oppName: '封王實習生', desc: '出牌較寬鬆、較少連鎖打斷，適合新手練習' },
+  { id: 'normal', name: '標準', oppName: '封王之主',   desc: '均衡攻防與連鎖反應，適合日常練習' },
+  { id: 'hard',   name: '困難', oppName: '封王宗師',   desc: '優先清後台、精準斬殺與嚴密手坑反制' }
+];
+const THREAT_FX = new Set(['jinzo', 'kycoo', 'bls', 'chaos', 'commander', 'breaker', 'agiant', 'adragon', 'adark', 'sangan']);
+
+function makeAI(D, opt) {
+  opt = opt || {};
+  const level = (opt.level === 'easy' || opt.level === 'hard') ? opt.level : 'normal';
+  const rng = typeof opt.rng === 'function' ? opt.rng : Math.random;
+  const isEasy = level === 'easy', isHard = level === 'hard';
   const S = { turn: -1, n: 0, banned: new Set(), plan: 0, lastU: 0 };
   const d = i => D[i] || {};
   function ctxOf(v) {
@@ -16,12 +27,14 @@ function makeAI(D) {
     const ofu = om.filter(c => c.fu), mfu = mm.filter(c => c.fu);
     const oMax = ofu.reduce((a, c) => Math.max(a, c.pos === 'atk' ? c.atk : c.atk), 0);
     const mMax = mfu.reduce((a, c) => Math.max(a, c.atk), 0);
-    return { me, my, op, mm, om, ofu, mfu, oMax, mMax, oST: op.sz.filter(Boolean), mST: my.sz.filter(Boolean), find: u => mm.concat(om).find(c => c.u === u) };
+    const myAtkSum = mfu.filter(c => c.pos === 'atk').reduce((a, c) => a + c.atk, 0);
+    const lethalOpen = !om.length && myAtkSum >= op.lp && v.turn > 1;
+    return { me, my, op, mm, om, ofu, mfu, oMax, mMax, myAtkSum, lethalOpen, oST: op.sz.filter(Boolean), mST: my.sz.filter(Boolean), find: u => mm.concat(om).find(c => c.u === u) };
   }
   function attackScore(c, A, v, a) {
     // a: 攻擊者 view, 回傳 [score, targetUid]
     let best = [-99, 0];
-    if (!c.om.length) return [60 + A / 100, 0];
+    if (!c.om.length) return [60 + A / 100 + (isHard && A >= c.op.lp ? 40 : 0), 0];
     const lily = d(a.i).fx === 'lily' && c.my.lp > 2000;
     for (const t of c.om) {
       let s = -5; let AA = A;
@@ -31,10 +44,15 @@ function makeAI(D) {
         if (lily && (t.pos === 'atk' ? t.atk >= 1600 : t.def >= 1500)) AA = A + 3000;
         if (f === 'lily' && t.pos === 'atk' && c.op.lp > 2000 && AA < 3400) s = -50;
         else if (f === 'reaper') s = t.pos === 'atk' && AA > t.atk ? 20 + (AA - t.atk) / 100 : -3;
-        else if (t.pos === 'atk') s = AA > t.atk ? 50 + (AA - t.atk) / 100 + t.atk / 200 : (AA === t.atk && AA > 0 && c.mm.length > c.om.length ? 5 : -20);
+        else if (t.pos === 'atk') {
+          s = AA > t.atk ? 50 + (AA - t.atk) / 100 + t.atk / 200 : (AA === t.atk && AA > 0 && c.mm.length > c.om.length ? 5 : -20);
+          if (isHard && AA > t.atk && AA - t.atk >= c.op.lp) s += 80; // 直接斬殺最優先
+        }
         else s = AA > t.def ? 30 + t.atk / 300 : -10;
-        if (f === 'ddwl' && s > 0 && A >= 1800) s -= 25;
+        if (isHard && s > 0 && THREAT_FX.has(f)) s += 14; // 優先清除核心威脅怪
+        if (f === 'ddwl' && s > 0 && A >= 1800) s -= isHard ? 35 : 25;
       }
+      if (isEasy && s > 0) s += (rng() - 0.5) * 18;
       if (s > best[0]) best = [s, t.u];
     }
     return best;
@@ -53,7 +71,7 @@ function makeAI(D) {
     const bestRev = gy.filter(i => d(i).kind === 'm' && i !== 1).reduce((a, i) => Math.max(a, d(i).atk), 0);
     const behind = (c.om.length + c.oST.length + c.op.hand.length) - (c.mm.length + c.mST.length + hand.length);
     const hasNS = opts.some(o => o.k === 'ns' || o.k === 'ts');
-    let best = null, bs = 0;
+    const scored = [];
     for (const o of opts) {
       let s = 0; const cd = d(o.i), f = cd.fx; const fc = c.find(o.u);
       switch (o.k) {
@@ -98,36 +116,36 @@ function makeAI(D) {
           switch (f) {
             case 'pot': s = 100; break; case 'rota': s = 90; break; case 'sentry': s = 72; break;
             case 'confiscation': s = c.my.lp > 3000 ? 71 : 0; break;
-            case 'storm': s = c.oST.length - c.mST.length >= 1 ? 76 : 0; break;
+            case 'storm': s = c.oST.length - c.mST.length >= 1 ? (isHard ? 92 : 76) : 0; break;
             case 'painful': s = 58; break;
-            case 'vortex': s = (c.ofu.length >= 2 || c.oMax >= 1800) && hand.length >= 3 ? 65 : 0; break;
-            case 'coh': s = c.om.length && v.phase === 'main1' && v.turn > 1 ? (hand.some(h => d(h.i).lvl >= 5 && d(h.i).fx !== 'bls') && hasNS ? 89 : (c.oMax >= 1500 || c.om.length === 1 ? 56 : 0)) : 0; break;
-            case 'snatch': s = c.oMax >= 1500 ? 68 : 0; break;
+            case 'vortex': s = (c.ofu.length >= 2 || c.oMax >= 1800 || (isHard && c.om.length && c.myAtkSum >= c.op.lp)) && hand.length >= 3 ? (isHard ? 80 : 65) : 0; break;
+            case 'coh': s = c.om.length && v.phase === 'main1' && v.turn > 1 ? (hand.some(h => d(h.i).lvl >= 5 && d(h.i).fx !== 'bls') && hasNS ? 89 : (c.oMax >= 1500 || c.om.length === 1 || (isHard && c.myAtkSum + c.oMax >= c.op.lp) ? (isHard ? 82 : 56) : 0)) : 0; break;
+            case 'snatch': s = c.oMax >= 1500 || (isHard && c.om.length && c.myAtkSum + c.oMax >= c.op.lp) ? (isHard ? 80 : 68) : 0; break;
             case 'nobleman': s = c.om.some(m => !m.fu) ? 66 : 0; break;
             case 'swords': s = (c.oMax > c.mMax && c.ofu.length) || c.my.lp < 3500 ? 51 : 0; break;
-            case 'mst': s = c.oST.length ? 41 : 0; break;
+            case 'mst': s = c.oST.length ? (isHard && v.phase === 'main1' ? 78 : 41) : 0; break;
             case 'premature': s = bestRev >= 1600 ? 63 : 0; break;
             case 'dust': s = c.oST.length ? 44 : 0; break;
-            case 'ring': s = c.ofu.some(m => m.atk >= 1800 && (c.my.lp > m.atk || c.op.lp <= m.atk)) ? 52 : 0; break;
+            case 'ring': s = c.ofu.some(m => m.atk >= 1800 && (c.my.lp > m.atk || c.op.lp <= m.atk)) ? (isHard && c.ofu.some(m => m.atk >= c.op.lp) ? 98 : 52) : 0; break;
             case 'call': s = bestRev >= 1500 ? 57 : 0; break;
             case 'hole': s = c.om.length > c.mm.length + 1 || (c.oMax > c.mMax + 500 && c.om.length >= c.mm.length) ? 70 : 0; break;
-            case 'raigeki': s = c.om.length ? 88 : 0; break;
-            case 'charity': s = 86; break; case 'desires': s = 84; break; case 'foolish': s = 0; break;
+            case 'raigeki': s = c.om.length ? (isHard ? 93 : 88) : 0; break;
+            case 'charity': s = isHard ? 96 : 86; break; case 'desires': s = isHard ? 94 : 84; break; case 'foolish': s = 0; break;
             case 'duo': s = c.my.lp > 3000 && c.op.hand.length ? 72 : 0; break;
             case 'reborn': { const both = gy.concat(c.op.gy).filter(i => d(i).kind === 'm').reduce((a, i) => Math.max(a, d(i).atk), 0); s = both >= 1800 ? 80 : 0; break; }
             case 'moon': s = c.ofu.some(m => m.atk >= 2000) && c.mMax < c.oMax ? 40 : 0; break;
-            case 'enemyctl': s = 0; break;
+            case 'enemyctl': s = isHard && c.om.length && c.myAtkSum >= c.op.lp ? 72 : 0; break;
             case 'carddes': s = hand.length <= 2 && c.op.hand.length >= 3 ? 50 : 0; break;
             case 'rookie': case 'council': s = 62; break;
             case 'edict': s = hand.filter(h => d(h.i).lvl >= 5).length >= 2 && c.mm.length >= 2 ? 50 : 0; break;
             case 'steampower': s = c.mfu.some(m => d(m.i).type === '蒸汽派') || hand.some(h => d(h.i).type === '蒸汽派') ? 55 : 0; break;
             case 'cbtg': s = 0; break;
             case 'ttt': s = 77; break;
-            case 'droplet': s = c.ofu.some(m => m.atk > c.mMax && m.atk >= 1800) && hand.length >= 3 && v.phase === 'main1' ? 55 : 0; break;
-            case 'lstorm': s = c.oST.length >= 2 || c.ofu.filter(m => m.pos === 'atk').length >= 2 ? 79 : 0; break;
-            case 'harpie': s = c.oST.length >= 2 ? 79 : c.oST.length ? 50 : 0; break;
-            case 'cosmic': s = c.oST.length && c.my.lp > 3000 ? 42 : 0; break;
-            case 'twin': s = c.oST.length >= 2 && hand.length >= 3 ? 50 : 0; break;
+            case 'droplet': s = c.ofu.some(m => m.atk > c.mMax && m.atk >= 1800) && hand.length >= 3 && v.phase === 'main1' ? (isHard ? 74 : 55) : 0; break;
+            case 'lstorm': s = c.oST.length >= 2 || c.ofu.filter(m => m.pos === 'atk').length >= 2 || (isHard && (c.oST.length >= 1 || c.ofu.length >= 1)) ? (isHard ? 91 : 79) : 0; break;
+            case 'harpie': s = c.oST.length >= 2 ? (isHard ? 92 : 79) : c.oST.length ? (isHard ? 83 : 50) : 0; break;
+            case 'cosmic': s = c.oST.length && c.my.lp > 3000 ? (isHard && v.phase === 'main1' ? 76 : 42) : 0; break;
+            case 'twin': s = c.oST.length >= 2 && hand.length >= 3 ? (isHard ? 78 : 50) : 0; break;
             case 'drnm': s = c.ofu.length && c.oMax > c.mMax && c.mm.length ? 60 : 0; break;
             case 'crossout': s = 0; break;
             case 'astreet': s = c.mST.some(x => x.fu && d(x.i).fx === 'astreet') ? 0 : 64; break;
@@ -140,12 +158,17 @@ function makeAI(D) {
             default: s = 0;
           }
           break;
-        case 'bp': s = c.mm.some(m => m.fu && m.pos === 'atk' && attackScore(c, m.atk, v, m)[0] > 0) ? 10 : 0; break;
+        case 'bp': s = c.mm.some(m => m.fu && m.pos === 'atk' && attackScore(c, m.atk, v, m)[0] > 0) ? (c.lethalOpen && isHard ? 25 : 10) : 0; break;
         case 'ep': s = 1; break;
       }
-      if (s > bs) { bs = s; best = o; }
+      if (isHard && v.phase === 'main1' && o.k === 'act' && ['pot', 'charity', 'desires', 'rota', 'amarch', 'acatapult', 'harpie', 'storm', 'lstorm'].includes(f)) s += 8;
+      if (s > 0) scored.push({ o, s });
     }
-    if (!best) best = opts.find(o => o.k === 'ep');
+    scored.sort((a, b) => b.s - a.s);
+    let best = scored[0] ? scored[0].o : opts.find(o => o.k === 'ep');
+    if (isEasy && scored.length >= 2 && scored[0].o.k !== 'ep' && scored[1].o.k !== 'ep' && rng() < 0.3) {
+      best = scored[1].o;
+    }
     S.lastU = best.u; return best.id;
   }
   function pick(req, v) {
@@ -228,18 +251,19 @@ function makeAI(D) {
         else if (f === 'ring') go = atkr.atk >= 1800 && (c.my.lp > atkr.atk || c.op.lp <= atkr.atk);
         else if (f === 'scapegoat') go = !c.mm.length;
         else if (f === 'call') go = !c.mm.length && bestRev >= 1500;
-        else if (f === 'mirror') go = c.ofu.filter(m => m.pos === 'atk').length >= 2 || atkr.atk >= 1800;
-        else if (f === 'cylinder') go = atkr.atk >= 1600;
+        else if (f === 'mirror') go = c.ofu.filter(m => m.pos === 'atk').length >= 2 || atkr.atk >= (isHard ? 1500 : 1800);
+        else if (f === 'cylinder') go = atkr.atk >= (isHard ? 1400 : 1600) || (isHard && atkr.atk >= c.op.lp);
         else if (f === 'waboku') go = atkr.atk >= 1800 && (!c.mm.length || c.mfu.every(m => m.atk < atkr.atk));
-        else if (f === 'moon') go = atkr.atk >= 2000;
-        else if (f === 'evac') go = atkr.atk >= 2000;
+        else if (f === 'moon' || f === 'evac') go = atkr.atk >= (isHard ? 1700 : 2000);
+        else if (f === 'enemyctl' && isHard) go = atkr.atk >= 1800 && (!c.mm.length || atkr.atk > c.mMax);
       } else if (req.ctx === 'summoning') {
         const big = (req.sumU || []).map(u => c.find(u)).filter(Boolean).reduce((a, m) => Math.max(a, m.atk || 0), 0);
-        if (f === 'judgment') go = big >= 2300 && c.my.lp > 3000; else if (f === 'strike') go = big >= 2000 && c.my.lp > 3000;
+        if (f === 'judgment') go = big >= (isHard ? 1900 : 2300) && c.my.lp > (isHard ? 2000 : 3000);
+        else if (f === 'strike') go = big >= (isHard ? 1700 : 2000) && c.my.lp > (isHard ? 2000 : 3000);
       } else if (req.ctx === 'summon') {
         const mineSummon = (req.sumU || []).some(u => { const x = c.find(u); return x && x.ctl === c.me; });
         if (f === 'bth' || f === 'traphole') go = true;
-        else if (f === 'torrential') { const ot = c.ofu.reduce((a, m) => a + m.atk, 0), mt = c.mfu.reduce((a, m) => a + m.atk, 0); go = !mineSummon && c.om.length > c.mm.length && ot > mt + 800; }
+        else if (f === 'torrential') { const ot = c.ofu.reduce((a, m) => a + m.atk, 0), mt = c.mfu.reduce((a, m) => a + m.atk, 0); go = !mineSummon && c.om.length > c.mm.length && ot > mt + (isHard ? 400 : 800); }
       } else if (req.ctx === 'open' && v.tp !== c.me && !req.show) {
         if (v.phase === 'end') { if (f === 'mst' || f === 'dust') go = c.oST.length > 0; else if (f === 'call') go = bestRev >= 1600; }
         else if (v.phase === 'battle') { if (f === 'ring') go = c.ofu.some(m => m.atk >= 2000 && (c.my.lp > m.atk + 1000 || c.op.lp <= m.atk)); }
@@ -250,11 +274,11 @@ function makeAI(D) {
       if (!go) {
         const lastOpp = req.lastP >= 0 && req.lastP !== c.me;
         if (f === 'ash' || f === 'droll') go = true;
-        else if (f === 'maxx') go = v.tp !== c.me && v.phase === 'standby';
-        else if (f === 'veiler' || f === 'impermanence') go = c.ofu.some(m => d(m.i).fx && d(m.i).fx !== 'token' && (m.atk >= 2000 || ['jinzo', 'kycoo', 'bls', 'chaos', 'commander'].includes(d(m.i).fx))) && (lastOpp || req.ctx === 'summon');
-        else if (f === 'judgment') go = lastOpp && [22, 53, 54, 55, 57, 25, 26, 20, 94, 95].includes(req.lastI) && c.my.lp > 3000;
-        else if (f === 'strike') go = lastOpp && req.lastMon && c.my.lp > 3000;
-        else if (f === 'cbtg') go = c.op.gy.some(i => d(i).kind === 'm' && d(i).atk >= 2000) && v.tp !== c.me && v.phase === 'end';
+        else if (f === 'maxx') go = v.tp !== c.me && (v.phase === 'standby' || (isHard && req.ctx === 'summoning'));
+        else if (f === 'veiler' || f === 'impermanence') go = c.ofu.some(m => d(m.i).fx && d(m.i).fx !== 'token' && (m.atk >= (isHard ? 1600 : 2000) || THREAT_FX.has(d(m.i).fx))) && (lastOpp || req.ctx === 'summon');
+        else if (f === 'judgment') go = lastOpp && [22, 53, 54, 55, 57, 25, 26, 20, 94, 95, 117, 120].includes(req.lastI) && c.my.lp > (isHard ? 2000 : 3000);
+        else if (f === 'strike') go = lastOpp && req.lastMon && c.my.lp > (isHard ? 2000 : 3000);
+        else if (f === 'cbtg') go = c.op.gy.some(i => d(i).kind === 'm' && d(i).atk >= (isHard ? 1600 : 2000)) && v.tp !== c.me && v.phase === 'end';
         else if (f === 'cosmic' || f === 'twin') go = v.tp !== c.me && v.phase === 'end' && c.oST.length > 0 && !req.lastI;
         else if (f === 'evenly') go = req.ctx === 'bpEnd';
         else if (f === 'stoploss') go = c.op.lp <= 1000;
@@ -263,7 +287,10 @@ function makeAI(D) {
         else if (f === 'abomb') { const tg = req.tgtU ? c.find(req.tgtU) : null; const ak = req.atkU ? c.find(req.atkU) : null; go = c.mfu.some(m => (d(m.i).name || '').indexOf('機台') >= 0 && Math.floor(d(m.i).atk / 2) >= c.op.lp) || !!(tg && ak && tg.ctl === c.me && ak.ctl !== c.me && (d(tg.i).name || '').indexOf('機台') >= 0 && ak.atk > (tg.pos === 'atk' ? tg.atk : tg.def)); }
         else if (f === 'crow') go = v.tp !== c.me && v.phase === 'end' && c.op.gy.some(i => d(i).kind === 'm' && d(i).atk >= 1800);
       }
-      if (go) { S.lastU = o.u; return o.id; }
+      if (go) {
+        if (isEasy && rng() > 0.45) continue; // 輕鬆難度：較少即時打斷玩家展開
+        S.lastU = o.u; return o.id;
+      }
     }
     return pass;
   }
@@ -281,5 +308,6 @@ function makeAI(D) {
     const o = req.opts; return req.multi ? o.slice(0, req.min).map(x => x.id) : o[o.length - 1].id;
   };
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { makeAI }; else root.FWAI = { makeAI };
+const api = { makeAI, LEVELS };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FWAI = api;
 })(typeof window !== 'undefined' ? window : globalThis);
