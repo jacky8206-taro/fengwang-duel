@@ -84,116 +84,6 @@ body.theme-xmas #phaseBtn{background-image:url(xmas_medal.webp)}
 body.theme-xmas #banner span{background-image:url(xmas_banner.webp?v=2);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
 body.theme-xmas #status{border-color:rgba(200,230,255,.5)}
 
-/* ===== 鳳凰聖殿 ===== */
-body.theme-phoenix #bg{background-image:url(phoenix_bg.webp)}
-body.theme-phoenix #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(24,8,4,.68) 100%)}
-body.theme-phoenix #plane{background-image:url(phoenix_board.webp);box-shadow:0 0 0 3px #2a1208,0 0 0 7px #d49b42,0 0 0 9px #3b190a,0 0 0 10px rgba(255,205,110,.65),0 40px 80px rgba(0,0,0,.75),0 0 42px rgba(255,145,45,.28)}
-body.theme-phoenix .zone.mz::before{background-image:url(phoenix_pad_m.webp)}
-body.theme-phoenix .zone.sz::before{background-image:url(phoenix_pad_s.webp)}
-body.theme-phoenix .pile.empty{background-image:url(phoenix_pad_p.webp)!important}
-body.theme-phoenix #phaseBtn{background-image:url(phoenix_medal.webp)}
-body.theme-phoenix #banner span{background-image:url(phoenix_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
-body.theme-phoenix #status{border-color:rgba(255,200,120,.55)}
-
-/* ===== 深海水晶宮 ===== */
-body.theme-ocean #bg{background-image:url(ocean_bg.webp)}
-body.theme-ocean #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(2,14,28,.7) 100%)}
-body.theme-ocean #plane{background-image:url(ocean_board.webp);box-shadow:0 0 0 3px #072236,0 0 0 7px #55bfd4,0 0 0 9px #0c2e47,0 0 0 10px rgba(130,235,255,.6),0 40px 80px rgba(0,0,0,.75),0 0 42px rgba(60,210,240,.28)}
-body.theme-ocean .zone.mz::before{background-image:url(ocean_pad_m.webp)}
-body.theme-ocean .zone.sz::before{background-image:url(ocean_pad_s.webp)}
-body.theme-ocean .pile.empty{background-image:url(ocean_pad_p.webp)!important}
-body.theme-ocean #phaseBtn{background-image:url(ocean_medal.webp)}
-body.theme-ocean #banner span{background-image:url(ocean_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
-body.theme-ocean #status{border-color:rgba(120,230,255,.55)}
-
-/* ===== 霓虹不夜城 ===== */
-body.theme-cyber #bg{background-image:url(cyber_bg.webp)}
-body.theme-cyber #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(10,4,26,.72) 100%)}
-body.theme-cyber #plane{background-image:url(cyber_board.webp);box-shadow:0 0 0 3px #14092e,0 0 0 7px #40d6ff,0 0 0 9px #260d4a,0 0 0 10px rgba(255,90,220,.65),0 40px 80px rgba(0,0,0,.78),0 0 44px rgba(190,70,255,.32)}
-body.theme-cyber .zone.mz::before{background-image:url(cyber_pad_m.webp)}
-body.theme-cyber .zone.sz::before{background-image:url(cyber_pad_s.webp)}
-body.theme-cyber .pile.empty{background-image:url(cyber_pad_p.webp)!important}
-body.theme-cyber #phaseBtn{background-image:url(cyber_medal.webp)}
-body.theme-cyber #banner span{background-image:url(cyber_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
-body.theme-cyber #status{border-color:rgba(110,235,255,.55)}
-
-/* ===== 櫻花神社 ===== */
-body.theme-sakura #bg{background-image:url(sakura_bg.webp)}
-body.theme-sakura #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(24,8,18,.66) 100%)}
-body.theme-sakura #plane{background-image:url(sakura_board.webp);box-shadow:0 0 0 3px #2b1220,0 0 0 7px #e5a3b8,0 0 0 9px #3b182c,0 0 0 10px rgba(255,210,225,.65),0 40px 80px rgba(0,0,0,.74),0 0 42px rgba(255,155,195,.28)}
-body.theme-sakura .zone.mz::before{background-image:url(sakura_pad_m.webp)}
-body.theme-sakura .zone.sz::before{background-image:url(sakura_pad_s.webp)}
-body.theme-sakura .pile.empty{background-image:url(sakura_pad_p.webp)!important}
-body.theme-sakura #phaseBtn{background-image:url(sakura_medal.webp)}
-body.theme-sakura #banner span{background-image:url(sakura_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
-body.theme-sakura #status{border-color:rgba(255,190,212,.55)}
-
-/* ===== 星空天文台 ===== */
-body.theme-cosmos #bg{background-image:url(cosmos_bg.webp)}
-body.theme-cosmos #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(4,6,24,.72) 100%)}
-body.theme-cosmos #plane{background-image:url(cosmos_board.webp);box-shadow:0 0 0 3px #0d1030,0 0 0 7px #8b98df,0 0 0 9px #171a48,0 0 0 10px rgba(233,200,119,.62),0 40px 80px rgba(0,0,0,.78),0 0 44px rgba(130,145,255,.3)}
-body.theme-cosmos .zone.mz::before{background-image:url(cosmos_pad_m.webp)}
-body.theme-cosmos .zone.sz::before{background-image:url(cosmos_pad_s.webp)}
-body.theme-cosmos .pile.empty{background-image:url(cosmos_pad_p.webp)!important}
-body.theme-cosmos #phaseBtn{background-image:url(cosmos_medal.webp)}
-body.theme-cosmos #banner span{background-image:url(cosmos_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
-body.theme-cosmos #status{border-color:rgba(175,190,255,.55)}
-
-/* ===== 蒸汽齒輪工廠 ===== */
-body.theme-steam #bg{background-image:url(steam_bg.webp)}
-body.theme-steam #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(18,12,6,.72) 100%)}
-body.theme-steam #plane{background-image:url(steam_board.webp);box-shadow:0 0 0 3px #24180e,0 0 0 7px #b88b50,0 0 0 9px #342214,0 0 0 10px rgba(235,190,115,.6),0 40px 80px rgba(0,0,0,.78),0 0 40px rgba(215,155,80,.26)}
-body.theme-steam .zone.mz::before{background-image:url(steam_pad_m.webp)}
-body.theme-steam .zone.sz::before{background-image:url(steam_pad_s.webp)}
-body.theme-steam .pile.empty{background-image:url(steam_pad_p.webp)!important}
-body.theme-steam #phaseBtn{background-image:url(steam_medal.webp)}
-body.theme-steam #banner span{background-image:url(steam_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
-body.theme-steam #status{border-color:rgba(225,180,115,.55)}
-
-/* ===== 冰封王座 ===== */
-body.theme-frost #bg{background-image:url(frost_bg.webp)}
-body.theme-frost #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(4,14,28,.7) 100%)}
-body.theme-frost #plane{background-image:url(frost_board.webp);box-shadow:0 0 0 3px #0a1d34,0 0 0 7px #8ec9f0,0 0 0 9px #122c4a,0 0 0 10px rgba(190,235,255,.65),0 40px 80px rgba(0,0,0,.75),0 0 44px rgba(130,215,255,.32)}
-body.theme-frost .zone.mz::before{background-image:url(frost_pad_m.webp)}
-body.theme-frost .zone.sz::before{background-image:url(frost_pad_s.webp)}
-body.theme-frost .pile.empty{background-image:url(frost_pad_p.webp)!important}
-body.theme-frost #phaseBtn{background-image:url(frost_medal.webp)}
-body.theme-frost #banner span{background-image:url(frost_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
-body.theme-frost #status{border-color:rgba(175,230,255,.58)}
-
-/* ===== 熔岩魔王城 ===== */
-body.theme-lava #bg{background-image:url(lava_bg.webp)}
-body.theme-lava #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(26,6,4,.74) 100%)}
-body.theme-lava #plane{background-image:url(lava_board.webp);box-shadow:0 0 0 3px #280a06,0 0 0 7px #d95b2b,0 0 0 9px #3b1008,0 0 0 10px rgba(255,140,70,.68),0 40px 80px rgba(0,0,0,.8),0 0 46px rgba(255,85,30,.34)}
-body.theme-lava .zone.mz::before{background-image:url(lava_pad_m.webp)}
-body.theme-lava .zone.sz::before{background-image:url(lava_pad_s.webp)}
-body.theme-lava .pile.empty{background-image:url(lava_pad_p.webp)!important}
-body.theme-lava #phaseBtn{background-image:url(lava_medal.webp)}
-body.theme-lava #banner span{background-image:url(lava_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
-body.theme-lava #status{border-color:rgba(255,135,85,.58)}
-
-/* ===== 廟會夜市 ===== */
-body.theme-temple #bg{background-image:url(temple_bg.webp)}
-body.theme-temple #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(26,8,8,.7) 100%)}
-body.theme-temple #plane{background-image:url(temple_board.webp);box-shadow:0 0 0 3px #2c0d0d,0 0 0 7px #d99b38,0 0 0 9px #451512,0 0 0 10px rgba(255,195,95,.65),0 40px 80px rgba(0,0,0,.76),0 0 42px rgba(255,120,55,.3)}
-body.theme-temple .zone.mz::before{background-image:url(temple_pad_m.webp)}
-body.theme-temple .zone.sz::before{background-image:url(temple_pad_s.webp)}
-body.theme-temple .pile.empty{background-image:url(temple_pad_p.webp)!important}
-body.theme-temple #phaseBtn{background-image:url(temple_medal.webp)}
-body.theme-temple #banner span{background-image:url(temple_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
-body.theme-temple #status{border-color:rgba(255,195,105,.58)}
-
-/* ===== 天空浮島 ===== */
-body.theme-sky #bg{background-image:url(sky_bg.webp)}
-body.theme-sky #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(12,28,54,.58) 100%)}
-body.theme-sky #plane{background-image:url(sky_board.webp);box-shadow:0 0 0 3px #143054,0 0 0 7px #9ad2f5,0 0 0 9px #1f4570,0 0 0 10px rgba(255,232,165,.65),0 40px 80px rgba(0,0,0,.7),0 0 44px rgba(165,225,255,.3)}
-body.theme-sky .zone.mz::before{background-image:url(sky_pad_m.webp)}
-body.theme-sky .zone.sz::before{background-image:url(sky_pad_s.webp)}
-body.theme-sky .pile.empty{background-image:url(sky_pad_p.webp)!important}
-body.theme-sky #phaseBtn{background-image:url(sky_medal.webp)}
-body.theme-sky #banner span{background-image:url(sky_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
-body.theme-sky #status{border-color:rgba(195,235,255,.58)}
-
 /* 環境粒子（11 套主題專屬粒子，遵守減少動態效果） */
 #snowBack,#snowFront{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #snowBack{z-index:1}
@@ -228,6 +118,116 @@ body.theme-sky #status{border-color:rgba(195,235,255,.58)}
 .volbox input[type="range"]{flex:1;min-width:72px;margin:0;padding:0;accent-color:#e9c877;background:none;border:0;height:18px;cursor:pointer}
 .volbox em{flex:none;min-width:34px;text-align:right;font-style:normal;font-size:11.5px;color:#ffe9a8;font-variant-numeric:tabular-nums}
 
+/* ===== 幽靜墓園 ===== */
+body.theme-grave #bg{background-image:url(grave_bg.webp)}
+body.theme-grave #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(10,6,28,.7) 100%)}
+body.theme-grave #plane{background-image:url(grave_board.webp);box-shadow:0 0 0 3px #120a26,0 0 0 7px #8f85d6,0 0 0 9px #1c1238,0 0 0 10px rgba(150,140,235,.62),0 40px 80px rgba(0,0,0,.76),0 0 42px rgba(110,90,230,.3)}
+body.theme-grave .zone.mz::before{background-image:url(grave_pad_m.webp)}
+body.theme-grave .zone.sz::before{background-image:url(grave_pad_s.webp)}
+body.theme-grave .pile.empty{background-image:url(grave_pad_p.webp)!important}
+body.theme-grave #phaseBtn{background-image:url(grave_medal.webp)}
+body.theme-grave #banner span{background-image:url(grave_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-grave #status{border-color:rgba(160,150,240,.58)}
+
+/* ===== 冰雪荒原 ===== */
+body.theme-glacier #bg{background-image:url(glacier_bg.webp)}
+body.theme-glacier #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(4,14,28,.7) 100%)}
+body.theme-glacier #plane{background-image:url(glacier_board.webp);box-shadow:0 0 0 3px #0a1a2e,0 0 0 7px #9fd4ec,0 0 0 9px #12283f,0 0 0 10px rgba(200,240,255,.62),0 40px 80px rgba(0,0,0,.76),0 0 42px rgba(150,215,255,.3)}
+body.theme-glacier .zone.mz::before{background-image:url(glacier_pad_m.webp)}
+body.theme-glacier .zone.sz::before{background-image:url(glacier_pad_s.webp)}
+body.theme-glacier .pile.empty{background-image:url(glacier_pad_p.webp)!important}
+body.theme-glacier #phaseBtn{background-image:url(glacier_medal.webp)}
+body.theme-glacier #banner span{background-image:url(glacier_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-glacier #status{border-color:rgba(175,230,255,.58)}
+
+/* ===== 火山熔爐 ===== */
+body.theme-volcano #bg{background-image:url(volcano_bg.webp)}
+body.theme-volcano #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(26,6,4,.7) 100%)}
+body.theme-volcano #plane{background-image:url(volcano_board.webp);box-shadow:0 0 0 3px #200906,0 0 0 7px #e0662b,0 0 0 9px #30100a,0 0 0 10px rgba(255,150,80,.62),0 40px 80px rgba(0,0,0,.76),0 0 42px rgba(255,90,30,.3)}
+body.theme-volcano .zone.mz::before{background-image:url(volcano_pad_m.webp)}
+body.theme-volcano .zone.sz::before{background-image:url(volcano_pad_s.webp)}
+body.theme-volcano .pile.empty{background-image:url(volcano_pad_p.webp)!important}
+body.theme-volcano #phaseBtn{background-image:url(volcano_medal.webp)}
+body.theme-volcano #banner span{background-image:url(volcano_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-volcano #status{border-color:rgba(255,135,85,.58)}
+
+/* ===== 毒花森林 ===== */
+body.theme-forest #bg{background-image:url(forest_bg.webp)}
+body.theme-forest #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(4,18,10,.7) 100%)}
+body.theme-forest #plane{background-image:url(forest_board.webp);box-shadow:0 0 0 3px #0a1c10,0 0 0 7px #7fbf4a,0 0 0 9px #10281a,0 0 0 10px rgba(200,240,130,.62),0 40px 80px rgba(0,0,0,.76),0 0 42px rgba(120,220,80,.3)}
+body.theme-forest .zone.mz::before{background-image:url(forest_pad_m.webp)}
+body.theme-forest .zone.sz::before{background-image:url(forest_pad_s.webp)}
+body.theme-forest .pile.empty{background-image:url(forest_pad_p.webp)!important}
+body.theme-forest #phaseBtn{background-image:url(forest_medal.webp)}
+body.theme-forest #banner span{background-image:url(forest_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-forest #status{border-color:rgba(160,220,110,.58)}
+
+/* ===== 異形實驗室 ===== */
+body.theme-lab #bg{background-image:url(lab_bg.webp)}
+body.theme-lab #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(2,18,20,.7) 100%)}
+body.theme-lab #plane{background-image:url(lab_board.webp);box-shadow:0 0 0 3px #06181c,0 0 0 7px #3fd4c2,0 0 0 9px #0c2a2e,0 0 0 10px rgba(120,255,230,.62),0 40px 80px rgba(0,0,0,.76),0 0 42px rgba(50,220,200,.3)}
+body.theme-lab .zone.mz::before{background-image:url(lab_pad_m.webp)}
+body.theme-lab .zone.sz::before{background-image:url(lab_pad_s.webp)}
+body.theme-lab .pile.empty{background-image:url(lab_pad_p.webp)!important}
+body.theme-lab #phaseBtn{background-image:url(lab_medal.webp)}
+body.theme-lab #banner span{background-image:url(lab_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-lab #status{border-color:rgba(110,235,215,.58)}
+
+/* ===== 魔法書廊 ===== */
+body.theme-library #bg{background-image:url(library_bg.webp)}
+body.theme-library #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(14,16,26,.7) 100%)}
+body.theme-library #plane{background-image:url(library_board.webp);box-shadow:0 0 0 3px #181a26,0 0 0 7px #d8c48a,0 0 0 9px #242638,0 0 0 10px rgba(255,236,180,.62),0 40px 80px rgba(0,0,0,.76),0 0 42px rgba(150,220,255,.3)}
+body.theme-library .zone.mz::before{background-image:url(library_pad_m.webp)}
+body.theme-library .zone.sz::before{background-image:url(library_pad_s.webp)}
+body.theme-library .pile.empty{background-image:url(library_pad_p.webp)!important}
+body.theme-library #phaseBtn{background-image:url(library_medal.webp)}
+body.theme-library #banner span{background-image:url(library_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-library #status{border-color:rgba(225,205,150,.58)}
+
+/* ===== 齒輪城鎮 ===== */
+body.theme-gears #bg{background-image:url(gears_bg.webp)}
+body.theme-gears #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(24,14,6,.7) 100%)}
+body.theme-gears #plane{background-image:url(gears_board.webp);box-shadow:0 0 0 3px #241408,0 0 0 7px #c98b4a,0 0 0 9px #34200e,0 0 0 10px rgba(255,200,130,.62),0 40px 80px rgba(0,0,0,.76),0 0 42px rgba(230,150,60,.3)}
+body.theme-gears .zone.mz::before{background-image:url(gears_pad_m.webp)}
+body.theme-gears .zone.sz::before{background-image:url(gears_pad_s.webp)}
+body.theme-gears .pile.empty{background-image:url(gears_pad_p.webp)!important}
+body.theme-gears #phaseBtn{background-image:url(gears_medal.webp)}
+body.theme-gears #banner span{background-image:url(gears_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-gears #status{border-color:rgba(215,160,95,.58)}
+
+/* ===== 古代遺跡 ===== */
+body.theme-ruins #bg{background-image:url(ruins_bg.webp)}
+body.theme-ruins #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(4,16,22,.7) 100%)}
+body.theme-ruins #plane{background-image:url(ruins_board.webp);box-shadow:0 0 0 3px #08181e,0 0 0 7px #4fb8c9,0 0 0 9px #102830,0 0 0 10px rgba(130,240,255,.62),0 40px 80px rgba(0,0,0,.76),0 0 42px rgba(60,200,230,.3)}
+body.theme-ruins .zone.mz::before{background-image:url(ruins_pad_m.webp)}
+body.theme-ruins .zone.sz::before{background-image:url(ruins_pad_s.webp)}
+body.theme-ruins .pile.empty{background-image:url(ruins_pad_p.webp)!important}
+body.theme-ruins #phaseBtn{background-image:url(ruins_medal.webp)}
+body.theme-ruins #banner span{background-image:url(ruins_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-ruins #status{border-color:rgba(120,215,230,.58)}
+
+/* ===== 暗黑魔殿 ===== */
+body.theme-demon #bg{background-image:url(demon_bg.webp)}
+body.theme-demon #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(20,6,26,.7) 100%)}
+body.theme-demon #plane{background-image:url(demon_board.webp);box-shadow:0 0 0 3px #1c0a24,0 0 0 7px #d99a3a,0 0 0 9px #2c1236,0 0 0 10px rgba(255,190,90,.62),0 40px 80px rgba(0,0,0,.76),0 0 42px rgba(190,80,230,.3)}
+body.theme-demon .zone.mz::before{background-image:url(demon_pad_m.webp)}
+body.theme-demon .zone.sz::before{background-image:url(demon_pad_s.webp)}
+body.theme-demon .pile.empty{background-image:url(demon_pad_p.webp)!important}
+body.theme-demon #phaseBtn{background-image:url(demon_medal.webp)}
+body.theme-demon #banner span{background-image:url(demon_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-demon #status{border-color:rgba(215,150,90,.58)}
+
+/* ===== 秘境海島 ===== */
+body.theme-island #bg{background-image:url(island_bg.webp)}
+body.theme-island #bg::after{background:radial-gradient(ellipse 70% 65% at 50% 52%,rgba(0,0,0,0) 45%,rgba(6,18,20,.7) 100%)}
+body.theme-island #plane{background-image:url(island_board.webp);box-shadow:0 0 0 3px #0c1c1e,0 0 0 7px #7fc8a0,0 0 0 9px #14302c,0 0 0 10px rgba(200,245,215,.62),0 40px 80px rgba(0,0,0,.76),0 0 42px rgba(110,220,200,.3)}
+body.theme-island .zone.mz::before{background-image:url(island_pad_m.webp)}
+body.theme-island .zone.sz::before{background-image:url(island_pad_s.webp)}
+body.theme-island .pile.empty{background-image:url(island_pad_p.webp)!important}
+body.theme-island #phaseBtn{background-image:url(island_medal.webp)}
+body.theme-island #banner span{background-image:url(island_banner.webp);height:calc(var(--bf) * 3.1);padding-bottom:calc(var(--bf) * 3.1 * .05)}
+body.theme-island #status{border-color:rgba(150,220,185,.58)}
+
 /* ===== 牌組代碼 ===== */
 .deckrow #bDeckCode{min-width:0;padding-left:6px;padding-right:6px}
 .dlginput.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;letter-spacing:.06em;text-align:center;min-height:46px}
@@ -241,16 +241,16 @@ body.theme-sky #status{border-color:rgba(195,235,255,.58)}
 #plane[data-otheme] .oboard{opacity:1}
 #plane[data-otheme="classic"] .oboard{background-image:url(ui_board.webp)}
 #plane[data-otheme="xmas"] .oboard{background-image:url(xmas_board.webp)}
-#plane[data-otheme="phoenix"] .oboard{background-image:url(phoenix_board.webp)}
-#plane[data-otheme="ocean"] .oboard{background-image:url(ocean_board.webp)}
-#plane[data-otheme="cyber"] .oboard{background-image:url(cyber_board.webp)}
-#plane[data-otheme="sakura"] .oboard{background-image:url(sakura_board.webp)}
-#plane[data-otheme="cosmos"] .oboard{background-image:url(cosmos_board.webp)}
-#plane[data-otheme="steam"] .oboard{background-image:url(steam_board.webp)}
-#plane[data-otheme="frost"] .oboard{background-image:url(frost_board.webp)}
-#plane[data-otheme="lava"] .oboard{background-image:url(lava_board.webp)}
-#plane[data-otheme="temple"] .oboard{background-image:url(temple_board.webp)}
-#plane[data-otheme="sky"] .oboard{background-image:url(sky_board.webp)}
+#plane[data-otheme="grave"] .oboard{background-image:url(grave_board.webp)}
+#plane[data-otheme="glacier"] .oboard{background-image:url(glacier_board.webp)}
+#plane[data-otheme="volcano"] .oboard{background-image:url(volcano_board.webp)}
+#plane[data-otheme="forest"] .oboard{background-image:url(forest_board.webp)}
+#plane[data-otheme="lab"] .oboard{background-image:url(lab_board.webp)}
+#plane[data-otheme="library"] .oboard{background-image:url(library_board.webp)}
+#plane[data-otheme="gears"] .oboard{background-image:url(gears_board.webp)}
+#plane[data-otheme="ruins"] .oboard{background-image:url(ruins_board.webp)}
+#plane[data-otheme="demon"] .oboard{background-image:url(demon_board.webp)}
+#plane[data-otheme="island"] .oboard{background-image:url(island_board.webp)}
 
 #plane[data-otheme] .divider::before{content:"";position:absolute;left:calc(var(--cw)*-.26);right:calc(var(--cw)*-.26);top:50%;height:2px;transform:translateY(-50%);pointer-events:none;background:linear-gradient(90deg,rgba(233,200,119,.2),rgba(255,238,176,.88) 18%,rgba(255,248,218,.98) 50%,rgba(255,238,176,.88) 82%,rgba(233,200,119,.2));box-shadow:0 0 10px rgba(233,200,119,.75),0 1px 4px rgba(0,0,0,.85)}
 #plane[data-otheme] .divider i{background:linear-gradient(90deg,transparent,rgba(255,240,185,.95),transparent)}
@@ -264,45 +264,45 @@ body.theme-sky #status{border-color:rgba(195,235,255,.58)}
 .half.opp.otheme-xmas .zone.sz::before{background-image:url(xmas_pad_s.webp)}
 .half.opp.otheme-xmas .pile.empty{background-image:url(xmas_pad_p.webp)!important}
 
-.half.opp.otheme-phoenix .zone.mz::before{background-image:url(phoenix_pad_m.webp)}
-.half.opp.otheme-phoenix .zone.sz::before{background-image:url(phoenix_pad_s.webp)}
-.half.opp.otheme-phoenix .pile.empty{background-image:url(phoenix_pad_p.webp)!important}
+.half.opp.otheme-grave .zone.mz::before{background-image:url(grave_pad_m.webp)}
+.half.opp.otheme-grave .zone.sz::before{background-image:url(grave_pad_s.webp)}
+.half.opp.otheme-grave .pile.empty{background-image:url(grave_pad_p.webp)!important}
 
-.half.opp.otheme-ocean .zone.mz::before{background-image:url(ocean_pad_m.webp)}
-.half.opp.otheme-ocean .zone.sz::before{background-image:url(ocean_pad_s.webp)}
-.half.opp.otheme-ocean .pile.empty{background-image:url(ocean_pad_p.webp)!important}
+.half.opp.otheme-glacier .zone.mz::before{background-image:url(glacier_pad_m.webp)}
+.half.opp.otheme-glacier .zone.sz::before{background-image:url(glacier_pad_s.webp)}
+.half.opp.otheme-glacier .pile.empty{background-image:url(glacier_pad_p.webp)!important}
 
-.half.opp.otheme-cyber .zone.mz::before{background-image:url(cyber_pad_m.webp)}
-.half.opp.otheme-cyber .zone.sz::before{background-image:url(cyber_pad_s.webp)}
-.half.opp.otheme-cyber .pile.empty{background-image:url(cyber_pad_p.webp)!important}
+.half.opp.otheme-volcano .zone.mz::before{background-image:url(volcano_pad_m.webp)}
+.half.opp.otheme-volcano .zone.sz::before{background-image:url(volcano_pad_s.webp)}
+.half.opp.otheme-volcano .pile.empty{background-image:url(volcano_pad_p.webp)!important}
 
-.half.opp.otheme-sakura .zone.mz::before{background-image:url(sakura_pad_m.webp)}
-.half.opp.otheme-sakura .zone.sz::before{background-image:url(sakura_pad_s.webp)}
-.half.opp.otheme-sakura .pile.empty{background-image:url(sakura_pad_p.webp)!important}
+.half.opp.otheme-forest .zone.mz::before{background-image:url(forest_pad_m.webp)}
+.half.opp.otheme-forest .zone.sz::before{background-image:url(forest_pad_s.webp)}
+.half.opp.otheme-forest .pile.empty{background-image:url(forest_pad_p.webp)!important}
 
-.half.opp.otheme-cosmos .zone.mz::before{background-image:url(cosmos_pad_m.webp)}
-.half.opp.otheme-cosmos .zone.sz::before{background-image:url(cosmos_pad_s.webp)}
-.half.opp.otheme-cosmos .pile.empty{background-image:url(cosmos_pad_p.webp)!important}
+.half.opp.otheme-lab .zone.mz::before{background-image:url(lab_pad_m.webp)}
+.half.opp.otheme-lab .zone.sz::before{background-image:url(lab_pad_s.webp)}
+.half.opp.otheme-lab .pile.empty{background-image:url(lab_pad_p.webp)!important}
 
-.half.opp.otheme-steam .zone.mz::before{background-image:url(steam_pad_m.webp)}
-.half.opp.otheme-steam .zone.sz::before{background-image:url(steam_pad_s.webp)}
-.half.opp.otheme-steam .pile.empty{background-image:url(steam_pad_p.webp)!important}
+.half.opp.otheme-library .zone.mz::before{background-image:url(library_pad_m.webp)}
+.half.opp.otheme-library .zone.sz::before{background-image:url(library_pad_s.webp)}
+.half.opp.otheme-library .pile.empty{background-image:url(library_pad_p.webp)!important}
 
-.half.opp.otheme-frost .zone.mz::before{background-image:url(frost_pad_m.webp)}
-.half.opp.otheme-frost .zone.sz::before{background-image:url(frost_pad_s.webp)}
-.half.opp.otheme-frost .pile.empty{background-image:url(frost_pad_p.webp)!important}
+.half.opp.otheme-gears .zone.mz::before{background-image:url(gears_pad_m.webp)}
+.half.opp.otheme-gears .zone.sz::before{background-image:url(gears_pad_s.webp)}
+.half.opp.otheme-gears .pile.empty{background-image:url(gears_pad_p.webp)!important}
 
-.half.opp.otheme-lava .zone.mz::before{background-image:url(lava_pad_m.webp)}
-.half.opp.otheme-lava .zone.sz::before{background-image:url(lava_pad_s.webp)}
-.half.opp.otheme-lava .pile.empty{background-image:url(lava_pad_p.webp)!important}
+.half.opp.otheme-ruins .zone.mz::before{background-image:url(ruins_pad_m.webp)}
+.half.opp.otheme-ruins .zone.sz::before{background-image:url(ruins_pad_s.webp)}
+.half.opp.otheme-ruins .pile.empty{background-image:url(ruins_pad_p.webp)!important}
 
-.half.opp.otheme-temple .zone.mz::before{background-image:url(temple_pad_m.webp)}
-.half.opp.otheme-temple .zone.sz::before{background-image:url(temple_pad_s.webp)}
-.half.opp.otheme-temple .pile.empty{background-image:url(temple_pad_p.webp)!important}
+.half.opp.otheme-demon .zone.mz::before{background-image:url(demon_pad_m.webp)}
+.half.opp.otheme-demon .zone.sz::before{background-image:url(demon_pad_s.webp)}
+.half.opp.otheme-demon .pile.empty{background-image:url(demon_pad_p.webp)!important}
 
-.half.opp.otheme-sky .zone.mz::before{background-image:url(sky_pad_m.webp)}
-.half.opp.otheme-sky .zone.sz::before{background-image:url(sky_pad_s.webp)}
-.half.opp.otheme-sky .pile.empty{background-image:url(sky_pad_p.webp)!important}
+.half.opp.otheme-island .zone.mz::before{background-image:url(island_pad_m.webp)}
+.half.opp.otheme-island .zone.sz::before{background-image:url(island_pad_s.webp)}
+.half.opp.otheme-island .pile.empty{background-image:url(island_pad_p.webp)!important}
 
 /* ===== 全卡圖鑑・立繪鑑賞 ===== */
 .galin{width:min(920px,96vw);max-height:90vh}

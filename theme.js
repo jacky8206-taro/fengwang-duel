@@ -7,16 +7,16 @@ const OKEY = 'fwduel-show-opp-look';
 const THEMES = [
   ['classic', '經典遺跡'],
   ['xmas', '聖誕雪夜'],
-  ['phoenix', '鳳凰聖殿'],
-  ['ocean', '深海水晶宮'],
-  ['cyber', '霓虹不夜城'],
-  ['sakura', '櫻花神社'],
-  ['cosmos', '星空天文台'],
-  ['steam', '蒸汽齒輪工廠'],
-  ['frost', '冰封王座'],
-  ['lava', '熔岩魔王城'],
-  ['temple', '廟會夜市'],
-  ['sky', '天空浮島']
+  ['grave', '幽靜墓園'],
+  ['glacier', '冰雪荒原'],
+  ['volcano', '火山熔爐'],
+  ['forest', '毒花森林'],
+  ['lab', '異形實驗室'],
+  ['library', '魔法書廊'],
+  ['gears', '齒輪城鎮'],
+  ['ruins', '古代遺跡'],
+  ['demon', '暗黑魔殿'],
+  ['island', '秘境海島']
 ];
 const SLEEVES = [
   ['default', '原版', 'c00.webp'],
@@ -68,16 +68,16 @@ function preloadSleeve(s) {
 /* 環境粒子：各主題專屬輕量 CSS 粒子（背景一層＋前景少量），尊重減少動態效果 */
 const AMBIENT = {
   xmas:    { kind: 'snow',    n: [72, 12], dur: [11, 9],  sz: [1.5, 3.2, 4, 5],   dx: 18 },
-  sakura:  { kind: 'sakura',  n: [44, 10], dur: [10, 8],  sz: [5, 5, 8, 6],       dx: 24 },
-  lava:    { kind: 'ember',   n: [46, 10], dur: [7, 5.5], sz: [2, 3.5, 4, 4],     dx: 16 },
-  phoenix: { kind: 'gold',    n: [42, 9],  dur: [8, 6.5], sz: [2, 3.5, 4.5, 4],   dx: 18 },
-  ocean:   { kind: 'bubble',  n: [38, 8],  dur: [11, 9],  sz: [3.5, 6, 7, 6],     dx: 12 },
-  cyber:   { kind: 'neon',    n: [40, 8],  dur: [5.5, 4.5], sz: [1.5, 2, 2.5, 2], dx: 4  },
-  cosmos:  { kind: 'star',    n: [50, 8],  dur: [14, 11], sz: [1.5, 3, 3.5, 3],   dx: 8  },
-  frost:   { kind: 'frost',   n: [52, 10], dur: [11, 8.5], sz: [2, 3.5, 5, 4.5],  dx: 16 },
-  temple:  { kind: 'lantern', n: [34, 7],  dur: [11, 9],  sz: [3, 4.5, 5.5, 4],   dx: 14 },
-  steam:   { kind: 'steam',   n: [32, 6],  dur: [10, 8],  sz: [5, 8, 10, 8],      dx: 14 },
-  sky:     { kind: 'sky',     n: [36, 7],  dur: [12, 9.5], sz: [2.5, 4, 5, 4],    dx: 16 }
+  grave: { kind: 'star',   n: [50, 8],  dur: [14, 11], sz: [1.5, 3, 3.5, 3],   dx: 8  },
+  glacier: { kind: 'frost',   n: [52, 10], dur: [11, 8.5], sz: [2, 3.5, 5, 4.5],  dx: 16 },
+  volcano: { kind: 'ember',   n: [46, 10], dur: [7, 5.5], sz: [2, 3.5, 4, 4],     dx: 16 },
+  forest: { kind: 'sky',     n: [36, 7],  dur: [12, 9.5], sz: [2.5, 4, 5, 4],    dx: 16 },
+  lab: { kind: 'bubble',  n: [38, 8],  dur: [11, 9],  sz: [3.5, 6, 7, 6],     dx: 12 },
+  library: { kind: 'star',   n: [50, 8],  dur: [14, 11], sz: [1.5, 3, 3.5, 3],   dx: 8  },
+  gears: { kind: 'steam',   n: [32, 6],  dur: [10, 8],  sz: [5, 8, 10, 8],      dx: 14 },
+  ruins: { kind: 'frost',   n: [52, 10], dur: [11, 8.5], sz: [2, 3.5, 5, 4.5],  dx: 16 },
+  demon: { kind: 'ember',   n: [46, 10], dur: [7, 5.5], sz: [2, 3.5, 4, 4],     dx: 16 },
+  island: { kind: 'sky',     n: [36, 7],  dur: [12, 9.5], sz: [2.5, 4, 5, 4],    dx: 16 }
 };
 let curAmbient = '';
 function fillParticles(box, cfg, n, big) {
