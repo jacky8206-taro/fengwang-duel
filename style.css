@@ -1249,3 +1249,8 @@ body.theme-xmas #banner{--x0:0.1;--y0:0.3;--x1:0.9;--y1:0.7;--asp:1180/168}
 .pht-node.cur i,.pht-node.go i{background:url(ui_medal.webp) center/100% 100% no-repeat!important;border:0!important}
 .pht-node.cur i::before{background:radial-gradient(circle at 50% 40%,#c8921c,#4a2a04 80%)}
 .pht-node.go i::before{background:radial-gradient(circle at 50% 40%,#4a9aff,#0b2a6a 80%)}
+/* 橫幅放大：素材本身留白多，窄螢幕讓橫幅超出螢幕左右、文字更大 */
+#banner{--bs:min(100vw,760px)}
+body[class*="theme-"]:not(.theme-xmas) #banner{--bs:min(150vw,980px)}
+#banner span,#banner.opp span,body[class] #banner span{width:var(--bs)!important;margin-left:calc(50% - var(--bs)/2)!important;margin-right:0!important}
+#banner b,#banner.start b,body.narrow #banner b,body.narrow #banner.start b{font-size:min(calc((var(--y1) - var(--y0))*100cqh*.8),calc((var(--x1) - var(--x0))*100cqw/4.6))}
