@@ -338,18 +338,15 @@ FX.statDelta = function (zone, delta) {
 };
 
 /* ---------- 傷害 ---------- */
+const CRK_N = 6, CRK_Q = (() => { const sc = document.querySelector('script[src*="duelfx.js"]'); const m = sc && sc.src.match(/\?v=[^&]*/); return m ? m[0] : ''; })();
+const crackUrl = k => 'ui_crack_0' + k + '.webp' + CRK_Q;
+const pickCrack = (() => { let last = 0; return () => { let k; do { k = 1 + Math.floor(Math.random() * CRK_N); } while (k === last); last = k; return k; }; })();
+try { for (let k = 1; k <= CRK_N; k++) { const im = new Image(); im.src = crackUrl(k); } } catch (e) { }
 function crackAt(x, y, R) {
-  const ns = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'crack'); const B = Math.ceil(R * 1.6); svg.setAttribute('width', B * 2); svg.setAttribute('height', B * 2); svg.setAttribute('viewBox', (x - B) + ' ' + (y - B) + ' ' + B * 2 + ' ' + B * 2); svg.style.left = (x - B) + 'px'; svg.style.top = (y - B) + 'px';
-  let d = '';
-  const arms = lite() ? 7 : 11;
-  for (let k = 0; k < arms; k++) {
-    let a = k / arms * Math.PI * 2 + rnd(-.2, .2), px = x, py = y; d += 'M' + px.toFixed(0) + ' ' + py.toFixed(0);
-    const segs = 4 + Math.floor(rnd(0, 4)), len = R * rnd(.6, 1.2);
-    for (let s = 0; s < segs; s++) { a += rnd(-.45, .45); px += Math.cos(a) * len / segs; py += Math.sin(a) * len / segs * .75; d += 'L' + px.toFixed(0) + ' ' + py.toFixed(0);
-      if (Math.random() < .35) { const b = a + rnd(-1, 1); d += 'M' + px.toFixed(0) + ' ' + py.toFixed(0) + 'l' + (Math.cos(b) * len * .2).toFixed(0) + ' ' + (Math.sin(b) * len * .15).toFixed(0) + 'M' + px.toFixed(0) + ' ' + py.toFixed(0); } }
-  }
-  for (const cls of ['cr-glow', 'cr-dark', 'cr-lite']) { const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); p.setAttribute('class', cls); svg.appendChild(p); }
-  layer().appendChild(svg); setTimeout(() => svg.remove(), 2600);
+  const sz = R * 2.6;
+  const im = document.createElement('img'); im.className = 'crack'; im.alt = ''; im.draggable = false; im.src = crackUrl(pickCrack());
+  im.style.cssText = 'left:' + (x - sz / 2).toFixed(0) + 'px;top:' + (y - sz / 2).toFixed(0) + 'px;width:' + sz.toFixed(0) + 'px;height:' + sz.toFixed(0) + 'px;--rot:' + Math.floor(rnd(0, 360)) + 'deg;--fl:' + (Math.random() < .5 ? -1 : 1);
+  layer().appendChild(im); setTimeout(() => im.remove(), 2600);
   for (let k = 0; k < (lite() ? 8 : 18); k++) { const s = at(mk('debris'), x, y); const z = rnd(5, 14); size(s, z, z * rnd(.6, 1.2)); const a = rnd(0, Math.PI * 2), dd = rnd(R * .4, R * 1.2);
     anim(s, [{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * dd + 'px),calc(-50% + ' + (Math.sin(a) * dd * .7 - 60) + 'px)) rotate(' + rnd(-400, 400) + 'deg)', opacity: 1, offset: .55 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * dd * 1.2 + 'px),calc(-50% + ' + (Math.sin(a) * dd * .7 + 80) + 'px)) rotate(' + rnd(-600, 600) + 'deg)', opacity: 0 }], { duration: rnd(800, 1300), easing: 'cubic-bezier(.2,.6,.5,1)' }).then(() => s.remove()); }
 }
@@ -369,39 +366,11 @@ function addPersistentCrack(side, screenPt) {
   ly = side === 1
     ? Math.max(ph * .08, Math.min(ph * .44, ly))
     : Math.max(ph * .56, Math.min(ph * .92, ly));
-  const R = Math.max(24, pw * .12);
-  const B = Math.ceil(R * 1.5);
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('class', 'pcrack');
-  svg.setAttribute('width', B * 2);
-  svg.setAttribute('height', B * 2);
-  svg.setAttribute('viewBox', (-B) + ' ' + (-B) + ' ' + (B * 2) + ' ' + (B * 2));
-  svg.style.left = (lx - B).toFixed(1) + 'px';
-  svg.style.top = (ly - B).toFixed(1) + 'px';
-  let d = '';
-  const arms = lite() ? 6 : 9;
-  for (let k = 0; k < arms; k++) {
-    let a = k / arms * Math.PI * 2 + rnd(-.22, .22), px = 0, py = 0;
-    d += 'M0 0';
-    const segs = 3 + Math.floor(rnd(0, 3)), len = R * rnd(.62, 1.15);
-    for (let s = 0; s < segs; s++) {
-      a += rnd(-.45, .45);
-      px += Math.cos(a) * len / segs;
-      py += Math.sin(a) * len / segs * .8;
-      d += 'L' + px.toFixed(1) + ' ' + py.toFixed(1);
-      if (Math.random() < .35) {
-        const b = a + rnd(-1, 1);
-        d += 'M' + px.toFixed(1) + ' ' + py.toFixed(1) + 'l' + (Math.cos(b) * len * .22).toFixed(1) + ' ' + (Math.sin(b) * len * .18).toFixed(1) + 'M' + px.toFixed(1) + ' ' + py.toFixed(1);
-      }
-    }
-  }
-  for (const cls of ['cr-glow', 'cr-dark', 'cr-lite']) {
-    const p = document.createElementNS(ns, 'path');
-    p.setAttribute('d', d); p.setAttribute('class', cls);
-    svg.appendChild(p);
-  }
-  cr.appendChild(svg);
+  const sz = Math.max(60, pw * rnd(.30, .42));
+  const im = document.createElement('img');
+  im.className = 'pcrack'; im.alt = ''; im.draggable = false; im.src = crackUrl(pickCrack());
+  im.style.cssText = 'left:' + (lx - sz / 2).toFixed(1) + 'px;top:' + (ly - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px;--rot:' + Math.floor(rnd(0, 360)) + 'deg;--fl:' + (Math.random() < .5 ? -1 : 1);
+  cr.appendChild(im);
   while (cr.children.length > 12) cr.removeChild(cr.firstChild);
 }
 FX.clearCracks = function () {
