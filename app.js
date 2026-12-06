@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1206ux3';
+const CV = '?v=1206ux4';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 let oppLook = null, oppRoomLook = null, oppLookSeq = 0;
@@ -1265,7 +1265,7 @@ $('#phaseBtn').onclick = () => {
   closeBubble(); hideTip();
   const optByK = {};
   PROMPT.req.opts.filter(o => !o.u).forEach(o => { optByK[o.k] = o; });
-  m.innerHTML = '<div class="pht-hd">請選擇要轉移的階段</div><div class="pht-rail"></div><button type="button" class="pht-cancel">取消</button>';
+  m.innerHTML = '<div class="pht-hd">請選擇要轉移的階段</div><div class="pht-lg"><b class="lc">目前階段</b><b class="lg2">可前往</b><b class="ln">無法前往</b></div><div class="pht-rail"></div><button type="button" class="pht-cancel">取消</button>';
   const rail = m.querySelector('.pht-rail');
   PH_TRACK.forEach(([ph, abbr, lbl, gk]) => {
     const isCur = V && V.phase === ph;
@@ -1274,7 +1274,7 @@ $('#phaseBtn').onclick = () => {
     nd.type = 'button';
     nd.className = 'pht-node' + (isCur ? ' cur' : targetO ? ' go' : '');
     nd.disabled = !targetO;
-    nd.innerHTML = '<i>' + abbr + '</i><span>' + lbl + '</span>';
+    nd.innerHTML = '<i>' + abbr + '</i><span>' + lbl + '</span><em>' + (isCur ? '目前' : targetO ? '點選前往' : '無法前往') + '</em>';
     if (targetO) nd.onclick = () => { haptic(8); answer(targetO.id); };
     rail.appendChild(nd);
   });
