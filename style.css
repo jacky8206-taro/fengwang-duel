@@ -1254,3 +1254,26 @@ body.theme-xmas #banner{--x0:0.1;--y0:0.3;--x1:0.9;--y1:0.7;--asp:1180/168}
 body[class*="theme-"]:not(.theme-xmas) #banner{--bs:min(150vw,980px)}
 #banner span,#banner.opp span,body[class] #banner span{width:var(--bs)!important;margin-left:calc(50% - var(--bs)/2)!important;margin-right:0!important}
 #banner b,#banner.start b,body.narrow #banner b,body.narrow #banner.start b{font-size:min(calc((var(--y1) - var(--y0))*100cqh*.8),calc((var(--x1) - var(--x0))*100cqw/4.6))}
+
+/* ===== GPT 生成素材：動作鈕、硬幣（覆蓋先前的 CSS 臨時版） ===== */
+.actico{width:62px!important;height:62px!important;background-color:transparent!important;box-shadow:none!important;filter:drop-shadow(0 4px 6px rgba(0,0,0,.7))}
+body.port .actico{width:56px!important;height:56px!important}
+.actico::before,.actico::after{display:none!important}
+.actico svg{display:none!important}
+.actbtn.act-sum .actico{background-image:url(ui_btn_sum.webp)!important}
+.actbtn.act-set .actico{background-image:url(ui_btn_set.webp)!important}
+.actbtn.act-eff .actico{background-image:url(ui_btn_act.webp)!important}
+.actbtn.act-atk .actico{background-image:url(ui_btn_atk.webp)!important}
+.actbtn.act-flip .actico{background-image:url(ui_btn_flip.webp)!important}
+.actbtn.act-pos .actico{background-image:url(ui_btn_pos.webp)!important}
+.actbtn:hover .actico{filter:brightness(1.15) drop-shadow(0 0 10px #ffe08a)}
+.cf{background:center/contain no-repeat!important;box-shadow:0 6px 14px rgba(0,0,0,.55)!important}
+.cf.front{background-image:url(ui_coin_head.webp)!important}
+.cf.back{background-image:url(ui_coin_tail.webp)!important}
+.cf b{display:none}
+.coinwrap{width:128px;height:128px}
+.rpsbtn i{display:block;width:44px;height:44px;font-size:0;background:center/contain no-repeat}
+.rpsbtn[data-rps="0"] i{background-image:url(ui_coin_head.webp)}
+.rpsbtn[data-rps="1"] i{background-image:url(ui_coin_tail.webp)}
+.rpsstage{min-height:190px;align-items:center}
+.coinwrap{margin-top:8px}
