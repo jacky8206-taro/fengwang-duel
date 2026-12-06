@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1206ux2';
+const CV = '?v=1206ux3';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 let oppLook = null, oppRoomLook = null, oppLookSeq = 0;
@@ -1474,9 +1474,7 @@ function openRps(mode, oppLbl) {
   closeRps();
   RPS = { mode, myPick: null, oppPick: null, t: 0 };
   const m = $('#rpsModal'); if (!m) return;
-  $('#rpsMsg').textContent = '請出拳決定由誰選擇先攻・後攻';
-  $('#rpsMeLbl').textContent = nick();
-  $('#rpsOppLbl').textContent = oppLbl || '對手';
+  $('#rpsMsg').textContent = '請選擇正面或反面，由硬幣決定誰選擇先攻・後攻';
   $('#rpsStage').hidden = true;
   $('#rpsPick').hidden = false;
   $('#rpsOrder').hidden = true;
@@ -1484,41 +1482,43 @@ function openRps(mode, oppLbl) {
   setRpsBtnsEnabled(true);
   m.hidden = false;
 }
+function coinFace() {
+  if (RPS.mode === 'ai') return RPS.face;
+  const h = RPS.mode === 'host' ? RPS.myPick : RPS.oppPick, g = RPS.mode === 'host' ? RPS.oppPick : RPS.myPick;
+  return (h ^ g) & 1;
+}
 function resolveRpsHands() {
-  if (!RPS || RPS.myPick == null || RPS.oppPick == null) return;
-  const a = RPS.myPick, b = RPS.oppPick;
-  $('#rpsMeHand').textContent = RPS_EMOJI[a];
-  $('#rpsOppHand').textContent = RPS_EMOJI[b];
+  if (!RPS || RPS.myPick == null || RPS.oppPick == null || RPS.flipping) return;
+  RPS.flipping = true;
+  const face = coinFace();
+  const iWin = RPS.mode === 'ai' ? face === RPS.myPick : (RPS.mode === 'host' ? face === 0 : face === 1);
   $('#rpsStage').hidden = false;
   $('#rpsPick').hidden = true;
   $('#rpsRand').hidden = true;
-  if (a === b) {
-    $('#rpsMsg').textContent = '平手！請再出一次拳';
-    RPS.t = setTimeout(() => {
-      if (!RPS) return;
-      RPS.myPick = null; RPS.oppPick = null;
-      $('#rpsStage').hidden = true;
-      $('#rpsPick').hidden = false;
-      $('#rpsRand').hidden = RPS.mode !== 'ai';
-      setRpsBtnsEnabled(true);
-    }, 850);
-    return;
-  }
-  const iWin = rpsBeat(a, b);
-  if (iWin) {
-    $('#rpsMsg').textContent = '你贏了！請選擇先攻或後攻';
-    $('#rpsOrder').hidden = false;
-  } else if (RPS.mode === 'ai') {
-    let aiFirst = Math.random() < 0.5 ? 1 : 0;
-    if (aiDiff === 'hard') {
-      const selV = ($('#aiDeckSel') && $('#aiDeckSel').value) || '';
-      aiFirst = selV === 'ai:3' ? 0 : 1; // 困難 AI：老機台偏愛後攻爆發，其餘偏愛先攻佈陣
+  $('#rpsMsg').textContent = '硬幣擲出中…';
+  const c = $('#coin');
+  c.style.transition = 'none'; c.style.transform = 'rotateY(0deg)'; void c.offsetWidth;
+  c.style.transition = 'transform 1.6s cubic-bezier(.15,.7,.25,1)';
+  c.style.transform = 'rotateY(' + (1800 + (face ? 180 : 0)) + 'deg)';
+  c.parentNode.classList.remove('toss'); void c.offsetWidth; c.parentNode.classList.add('toss');
+  RPS.t = setTimeout(() => {
+    if (!RPS) return;
+    const fn = face ? '反面（王）' : '正面（封）';
+    if (iWin) {
+      $('#rpsMsg').textContent = '硬幣落下：' + fn + '！你獲勝，請選擇先攻或後攻';
+      $('#rpsOrder').hidden = false;
+    } else if (RPS.mode === 'ai') {
+      let aiFirst = Math.random() < 0.5 ? 1 : 0;
+      if (aiDiff === 'hard') {
+        const selV = ($('#aiDeckSel') && $('#aiDeckSel').value) || '';
+        aiFirst = selV === 'ai:3' ? 0 : 1; // 困難 AI：老機台偏愛後攻爆發，其餘偏愛先攻佈陣
+      }
+      $('#rpsMsg').textContent = '硬幣落下：' + fn + '！' + (aiFirst === 1 ? '對手獲勝，對手選擇先攻！' : '對手獲勝，對手選擇後攻（你先攻）！');
+      RPS.t = setTimeout(() => { closeRps(); startLocal({ first: aiFirst }); }, 1100);
+    } else {
+      $('#rpsMsg').textContent = '硬幣落下：' + fn + '！對手獲勝，等待對手選擇先攻・後攻…';
     }
-    $('#rpsMsg').textContent = aiFirst === 1 ? '對手獲勝，對手選擇先攻！' : '對手獲勝，對手選擇後攻（你先攻）！';
-    RPS.t = setTimeout(() => { closeRps(); startLocal({ first: aiFirst }); }, 900);
-  } else {
-    $('#rpsMsg').textContent = '對手獲勝，等待對手選擇先攻・後攻…';
-  }
+  }, 1800);
 }
 document.querySelectorAll('#rpsPick .rpsbtn').forEach(btn => {
   btn.onclick = () => {
@@ -1527,10 +1527,10 @@ document.querySelectorAll('#rpsPick .rpsbtn').forEach(btn => {
     RPS.myPick = pick;
     setRpsBtnsEnabled(false);
     if (RPS.mode === 'ai') {
-      RPS.oppPick = Math.floor(Math.random() * 3);
+      RPS.oppPick = 0; RPS.face = Math.random() < 0.5 ? 0 : 1;
       resolveRpsHands();
     } else {
-      $('#rpsMsg').textContent = '你出了 ' + RPS_EMOJI[pick] + '，等待對手出拳…';
+      $('#rpsMsg').textContent = '你選了' + (pick ? '反面' : '正面') + '，等待對手選擇…';
       send({ t: 'rpsPick', pick });
       if (RPS.oppPick != null) resolveRpsHands();
     }
@@ -1726,7 +1726,7 @@ function onData(m) {
       openRps('guest', oppName);
     } break;
     case 'rpsPick': if (RPS && (m.pick === 0 || m.pick === 1 || m.pick === 2)) {
-      RPS.oppPick = m.pick;
+      RPS.oppPick = m.pick & 1;
       if (RPS.myPick != null) resolveRpsHands();
     } break;
     case 'rpsOrder': if (MODE === 'hosting' || MODE === 'host') {

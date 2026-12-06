@@ -1148,3 +1148,63 @@ body.land #pickBar #pkBtns{right:106px;bottom:calc(10px + env(safe-area-inset-bo
 .actbtn:hover .actico{filter:brightness(1.12) drop-shadow(0 0 10px var(--gl,#ffe08a))}
 .actbtn .actlbl{margin-top:1px;letter-spacing:.06em}
 #bubble{background:linear-gradient(180deg,rgba(10,20,40,.88),rgba(4,9,22,.9))!important;border:1px solid rgba(233,200,119,.7)!important;box-shadow:0 0 0 1px rgba(3,7,22,.9),0 12px 30px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,236,170,.25)!important}
+
+/* ===== 修正：縮圖、按鈕文字、首頁分區、手牌遮擋、回合橫幅 ===== */
+/* 1 卡片介紹縮圖：完整顯示整張卡 */
+.ct-img{width:64px;height:auto;aspect-ratio:560/812;align-self:flex-start;background-size:contain!important;background-color:rgba(0,0,0,.55)}
+.ct-body{align-items:flex-start}
+.cs-img{background-size:contain!important;align-self:flex-start}
+/* 2 連鎖面板按鈕：直排、文字不超出 */
+.cs-btns{flex-direction:column;flex-wrap:nowrap}
+.cs-btns .btn{flex:none;width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12px,3.6vw,14px);letter-spacing:.04em;padding-left:4px;padding-right:4px}
+.actlbl{max-width:74px}
+body.port .actlbl{max-width:70px}
+/* 3 首頁分區 */
+.lsec{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+.lsec-h{display:flex;align-items:center;gap:10px;color:#e9c877;font-size:13px;font-weight:900;letter-spacing:.3em;text-indent:.3em}
+.lsec-h::before,.lsec-h::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(233,200,119,.6))}
+.lsec-h::after{transform:scaleX(-1)}
+.lsec .airow .btn,.lsec .hostrow .btn{min-height:50px;font-size:16px}
+.hostrow{display:flex;gap:8px}.hostrow .btn{flex:1;min-width:0}
+.joinrow{align-items:center}.joinrow input{flex:1;min-width:0}.joinrow .btn{flex:0 0 38%;min-height:44px;font-size:15px}
+.deckrow .btn{min-width:0;flex:none;padding-left:4px;padding-right:4px;min-height:38px;font-size:13px}
+.deckrow{flex-wrap:nowrap}
+.deckrow .dkinfo{min-width:0;flex:1}
+.deckrow .dkinfo b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 6 選取手牌時手牌層級高於玩家名牌 */
+.hand:has(.card.sel){z-index:9}
+/* 5 回合橫幅文字限制在橫幅中央飾條內（窄螢幕） */
+body.narrow #banner b{font-size:min(var(--bf),5.4vw);letter-spacing:.1em;text-indent:.1em;white-space:nowrap}
+body.narrow #banner.start b{font-size:min(var(--bf),7vw)}
+body.narrow #banner span{overflow:hidden}
+body.port .ltools,body.narrow .ltools{display:flex;flex-wrap:nowrap;gap:3px;left:6px;right:6px;width:auto;justify-content:space-between}
+body.port .ltools .btn.sm,body.narrow .ltools .btn.sm{flex:1 1 0;min-width:0;font-size:12px;letter-spacing:0;padding:6px 0;--bw:11px;white-space:nowrap}
+/* 擲硬幣 */
+.rpsbtns{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rpsbtn i{font-size:34px;font-weight:900}
+.rpsstage{perspective:700px;min-height:150px}
+.coinwrap{width:112px;height:112px}
+.coinwrap.toss{animation:coinToss 1.7s cubic-bezier(.3,.6,.4,1) both}
+@keyframes coinToss{0%{transform:translateY(0) scale(1)}45%{transform:translateY(-64px) scale(1.25)}100%{transform:translateY(0) scale(1)}}
+.coin{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.cf{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:radial-gradient(circle at 35% 30%,#fff3c4,#e6b947 38%,#9a6a14 78%,#5a3a08);box-shadow:inset 0 0 0 5px #c99a2e,inset 0 0 0 8px #fbe6a0,inset 0 0 0 10px #8a5c10,0 6px 16px rgba(0,0,0,.6)}
+.cf b{font-size:56px;font-weight:900;color:#6b4408;text-shadow:0 2px 0 rgba(255,240,190,.8),0 -1px 0 rgba(60,30,0,.5)}
+.cf.back{transform:rotateY(180deg)}
+.coin.img .cf{background-size:cover}
+
+/* ===== 階段選擇面板質感：金邊面板＋獎章節點＋金屬取消鈕 ===== */
+#phaseMenu.phtrack{background:linear-gradient(180deg,rgba(14,32,64,.97),rgba(4,10,24,.98))!important;border:1px solid #e9c877!important;box-shadow:0 0 0 1px #030716,0 0 0 4px rgba(233,200,119,.18),0 14px 34px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,236,170,.35),inset 0 0 30px rgba(34,99,218,.2)!important}
+.pht-hd{color:#fbecc0;font-size:14px;letter-spacing:.2em;text-shadow:0 2px 4px #000;display:flex;align-items:center;gap:10px;width:100%}
+.pht-hd::before,.pht-hd::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(233,200,119,.7))}
+.pht-hd::after{transform:scaleX(-1)}
+.pht-rail::before{border-top:2px solid rgba(233,200,119,.4)}
+.pht-node i{position:relative;width:46px;height:46px;border:0;background:url(ui_medal.webp) center/100% 100% no-repeat;color:#9fb0c8;font-size:12px;letter-spacing:0;filter:grayscale(.7) brightness(.7);box-shadow:none}
+.pht-node i::before{content:"";position:absolute;inset:14%;border-radius:50%;z-index:-1;background:radial-gradient(circle at 50% 40%,#1b2c4c,#060c1a 80%)}
+.pht-node.cur i{filter:none;color:#fff0b8;text-shadow:0 0 6px #ffd866;box-shadow:0 0 16px rgba(255,216,102,.85);border-radius:50%}
+.pht-node.cur i::before{background:radial-gradient(circle at 50% 40%,#9a6a14,#2a1804 80%)}
+.pht-node.go i{filter:none;color:#fff;text-shadow:0 0 6px #7fd2ff;box-shadow:0 0 16px rgba(120,210,255,.8);border-radius:50%}
+.pht-node.go i::before{background:radial-gradient(circle at 50% 40%,#3a7ae0,#0b1f52 80%)}
+.pht-node span{font-size:11.5px}
+.pht-cancel{border:0 solid transparent;border-width:0 18px;border-image:url(btn_dark.webp) 0 62 fill / 0 18px stretch;background:none;border-radius:0;min-height:40px;padding:8px 14px;color:#f1e6c6;text-shadow:0 1px 3px #000;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));min-width:120px}
+.pht-cancel:hover{background:none;filter:brightness(1.15) drop-shadow(0 4px 6px rgba(0,0,0,.55))}
+@media (max-width:440px){.pht-node i{width:40px;height:40px}.pht-rail::before{top:20px}}
