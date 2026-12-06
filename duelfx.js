@@ -9,7 +9,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 let H = { T: () => 1, big: () => true, BG: i => (window.FWSLEEVE ? FWSLEEVE.url() : 'url(c00.webp)') };
 const FX = { init(h) { H = Object.assign(H, h); } };
-const lite = () => document.body.classList.contains('narrow') || RM.matches;
+const lite = () => (H.fxq ? H.fxq() === 'std' : false) || RM.matches;
 const layer = () => $('#fx');
 function mk(cls, parent, html) { const n = document.createElement('div'); n.className = cls; if (html != null) n.innerHTML = html; (parent || layer()).appendChild(n); return n; }
 /* 場上層級的小特效放在 #fx 最底下，不會蓋住放大的卡片或橫幅 */
@@ -39,6 +39,11 @@ function shake(lv) {
   if (lv >= 2) { const g = $('#game'); g.classList.remove('jolt'); void g.offsetWidth; g.classList.add('jolt'); }
 }
 FX.shake = shake;
+function punchStage() {
+  if (RM.matches) return; const st = $('#stage'); if (!st) return;
+  st.classList.remove('punch'); void st.offsetWidth; st.classList.add('punch');
+  setTimeout(() => st.classList.remove('punch'), 110);
+}
 function flash(kind, ms) { const f = later(mk('scrflash ' + (kind || '')), ms || 260); f.style.animationDuration = (ms || 260) + 'ms'; }
 FX.flash = flash;
 function sparks(x, y, n, cls, dist) {
@@ -210,15 +215,25 @@ FX.miniBreak = function (x) {
     anim(f, [{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * 50 + 'px),calc(-50% + ' + (Math.sin(a) * 40 + 70) + 'px)) rotate(' + rnd(-360, 360) + 'deg)', opacity: 0 }], { duration: 600 }).then(() => f.remove()); }
 };
 
-/* ---------- 階段橫幅 ---------- */
-const PHN = { standby: '準備階段', battle: '戰鬥階段', main2: '主要階段 2', end: '結束階段' };
+/* ---------- 階段橫幅（全 6 階段：斜體英文大字＋11px 中文副標） ---------- */
+const PH_META = {
+  draw:    ['DRAW PHASE',    '抽牌階段'],
+  standby: ['STANDBY PHASE', '準備階段'],
+  main1:   ['MAIN PHASE 1',  '主要階段 1'],
+  battle:  ['BATTLE PHASE',  '戰鬥階段'],
+  main2:   ['MAIN PHASE 2',  '主要階段 2'],
+  end:     ['END PHASE',     '結束階段']
+};
 FX.phase = async function (ph, mine) {
-  if (PHN[ph] && (ph === 'battle' || (H.big() && H.T() >= .5))) snd(ph === 'battle' ? 'battle' : 'phase');
-  const T = H.T(), big = ph === 'battle'; if (!PHN[ph]) return; if (!big && (!H.big() || T < .5)) return;
-  const b = mk('phb' + (big ? ' big' : '') + (mine ? '' : ' o'), null, '<div class="ph-band"><i class="ph-lines"></i><b>' + PHN[ph] + '</b></div>');
-  const ms = (big ? 1250 : 720) * T + 120; b.style.setProperty('--pd', ms + 'ms');
-  if (big) soon(() => shake(1), 260 * T);
-  await wait(ms * (big ? .9 : .75)); later(b, ms * .3 + 60);
+  const meta = PH_META[ph]; if (!meta) return;
+  const T = H.T(), big = ph === 'battle', fastSpd = T < .6;
+  snd(big ? 'battle' : 'phase');
+  const b = mk('phb' + (big ? ' big' : '') + (mine ? '' : ' o'), null, '<div class="ph-band"><i class="ph-lines"></i><b>' + meta[0] + '</b><small>' + meta[1] + '</small></div>');
+  const ms = fastSpd ? 350 : Math.round((big ? 1250 : 650) * T);
+  b.style.setProperty('--pd', ms + 'ms');
+  if (big && !fastSpd) soon(() => shake(1), Math.round(240 * T));
+  await wait(Math.round(ms * (big ? .9 : .78)));
+  later(b, Math.round(ms * .3) + 60);
 };
 
 /* ---------- 攻擊宣言 ---------- */
@@ -256,15 +271,25 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
   await anim(f, [{ transform: back }, { transform: 'translate(' + dx * .86 + 'px,' + dy * .86 + 'px) scale(1.3)' }], { duration: 170 * T + 40, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' });
   // 命中
   LAST_HIT = { x: rb.x, y: rb.y, t: performance.now() };
-  snd('impact'); if (info.def && info.av <= info.dv) snd('block', { delay: .02 }); else if (info.def) snd('chain_break', { vol: .7, rate: .8 });
+  snd('impact'); if (H.haptic) H.haptic(20);
+  if (info.def && info.av <= info.dv) snd('block', { delay: .02 }); else if (info.def) snd('chain_break', { vol: .7, rate: .8 });
   const S = Math.max(rb.w, ra.w);
   const blocked = info.def && info.av <= info.dv, broke = info.def && info.av > info.dv;
   H.vfx('slash', rb.x, rb.y, S * 3.4, S * 1.7, 'v-slash', 560 * T + 100, ang - Math.PI / 6);
   H.vfx('burst', rb.x, rb.y, S * 2.6, S * 2.6, 'v-burst', 640 * T + 100);
   ring(rb.x, rb.y, S * 3.2, 'white', 520); if (!lite()) ring(rb.x, rb.y, S * 4.6, 'gold thin', 760);
-  at(size(later(mk('spdl'), 460), S * 5.5), rb.x, rb.y);
+  if (!blocked) {
+    const waveR = Math.min(innerWidth, innerHeight) * (info.direct ? .65 : .55);
+    ring(rb.x, rb.y, waveR, 'hitwave' + (info.direct ? ' direct' : ''), 420);
+    const sp = later(mk('spdl-scr' + (info.direct ? ' direct' : '')), 300);
+    sp.style.setProperty('--ox', (rb.x / Math.max(1, innerWidth) * 100).toFixed(1) + '%');
+    sp.style.setProperty('--oy', (rb.y / Math.max(1, innerHeight) * 100).toFixed(1) + '%');
+    at(size(later(mk('spdl'), 460), S * 5.5), rb.x, rb.y);
+  }
   sparks(rb.x, rb.y, 22, info.mine ? 'gold' : 'pink', S * 1.6);
-  flash('white', 120); shake(info.direct ? 3 : 2);
+  flash(info.direct && !blocked ? 'direct' : 'white', info.direct && !blocked ? 200 : 120);
+  punchStage();
+  shake(info.direct ? 3 : 2);
   if (tgtEl && !blocked) { const sk = tfig || tgtEl; sk.classList.remove('struck'); void sk.offsetWidth; sk.classList.add('struck'); setTimeout(() => sk.classList.remove('struck'), 500); }
   if (blocked || broke) H.vfx('shield', rb.x, rb.y, S * 2.2, S * 2.2, 'v-shield', 900 * T + 100);
   if (broke) soon(() => shieldShatter(rb.x, rb.y, S * 1.1), 160 * T);
@@ -328,8 +353,65 @@ function crackAt(x, y, R) {
   for (let k = 0; k < (lite() ? 8 : 18); k++) { const s = at(mk('debris'), x, y); const z = rnd(5, 14); size(s, z, z * rnd(.6, 1.2)); const a = rnd(0, Math.PI * 2), dd = rnd(R * .4, R * 1.2);
     anim(s, [{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * dd + 'px),calc(-50% + ' + (Math.sin(a) * dd * .7 - 60) + 'px)) rotate(' + rnd(-400, 400) + 'deg)', opacity: 1, offset: .55 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * dd * 1.2 + 'px),calc(-50% + ' + (Math.sin(a) * dd * .7 + 80) + 'px)) rotate(' + rnd(-600, 600) + 'deg)', opacity: 0 }], { duration: rnd(800, 1300), easing: 'cubic-bezier(.2,.6,.5,1)' }).then(() => s.remove()); }
 }
+function addPersistentCrack(side, screenPt) {
+  const pl = $('#plane'), cr = $('#cracks');
+  if (!pl || !cr) return;
+  const pw = pl.offsetWidth, ph = pl.offsetHeight;
+  if (!pw || !ph) return;
+  const pr = pl.getBoundingClientRect();
+  let lx = pw * (.5 + rnd(-.22, .22));
+  let ly = ph * (side === 1 ? .25 : .75);
+  if (screenPt && pr.width > 10 && pr.height > 10) {
+    lx = (screenPt.x - pr.left) / pr.width * pw + rnd(-16, 16);
+    ly = (screenPt.y - pr.top) / pr.height * ph + rnd(-12, 12);
+  }
+  lx = Math.max(pw * .12, Math.min(pw * .88, lx));
+  ly = side === 1
+    ? Math.max(ph * .08, Math.min(ph * .44, ly))
+    : Math.max(ph * .56, Math.min(ph * .92, ly));
+  const R = Math.max(24, pw * .12);
+  const B = Math.ceil(R * 1.5);
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'pcrack');
+  svg.setAttribute('width', B * 2);
+  svg.setAttribute('height', B * 2);
+  svg.setAttribute('viewBox', (-B) + ' ' + (-B) + ' ' + (B * 2) + ' ' + (B * 2));
+  svg.style.left = (lx - B).toFixed(1) + 'px';
+  svg.style.top = (ly - B).toFixed(1) + 'px';
+  let d = '';
+  const arms = lite() ? 6 : 9;
+  for (let k = 0; k < arms; k++) {
+    let a = k / arms * Math.PI * 2 + rnd(-.22, .22), px = 0, py = 0;
+    d += 'M0 0';
+    const segs = 3 + Math.floor(rnd(0, 3)), len = R * rnd(.62, 1.15);
+    for (let s = 0; s < segs; s++) {
+      a += rnd(-.45, .45);
+      px += Math.cos(a) * len / segs;
+      py += Math.sin(a) * len / segs * .8;
+      d += 'L' + px.toFixed(1) + ' ' + py.toFixed(1);
+      if (Math.random() < .35) {
+        const b = a + rnd(-1, 1);
+        d += 'M' + px.toFixed(1) + ' ' + py.toFixed(1) + 'l' + (Math.cos(b) * len * .22).toFixed(1) + ' ' + (Math.sin(b) * len * .18).toFixed(1) + 'M' + px.toFixed(1) + ' ' + py.toFixed(1);
+      }
+    }
+  }
+  for (const cls of ['cr-glow', 'cr-dark', 'cr-lite']) {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', d); p.setAttribute('class', cls);
+    svg.appendChild(p);
+  }
+  cr.appendChild(svg);
+  while (cr.children.length > 12) cr.removeChild(cr.firstChild);
+}
+FX.clearCracks = function () {
+  const cr = $('#cracks');
+  if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); }
+};
 FX.finalBlow = async function (pt, side) {
-  snd('final'); if (H.duck) H.duck(.25, 4);
+  snd('final'); if (H.haptic) H.haptic([30, 40, 60]);
+  if (H.duck) H.duck(.25, 4);
+  const cr = $('#cracks'); if (cr && cr.children.length) cr.classList.add('final');
   const T = H.T(); const big = H.big();
   if (big) {
     const txt = '<span>' + 'FINAL BLOW ! '.repeat(12) + '</span>';
@@ -349,6 +431,7 @@ FX.damage = async function (side, n, lpEl, plateEl, heal) {
   const hit = !heal && FX.lastHit();
   const cur = +lpEl.textContent || 0, to = Math.max(0, cur + (heal ? n : -n));
   const lethal = !heal && to <= 0 && cur > 0;
+  if (!heal && n > 0) addPersistentCrack(side, hit);
   if (lethal) await FX.finalBlow(hit || pr, side);
   if (!lethal) snd(heal ? 'heal' : 'damage');
   const p = clampPt(hit || H.center(side === 0), Math.min(220, innerWidth * .26), Math.min(150, innerHeight * .2));
@@ -361,7 +444,9 @@ FX.damage = async function (side, n, lpEl, plateEl, heal) {
   const bar = plateEl.querySelector('.lpbar span'), lb = plateEl.querySelector('.lpbar');
   if (bar && lb) { let gh = lb.querySelector('.lpghost'); if (!gh) { gh = document.createElement('i'); gh.className = 'lpghost'; lb.insertBefore(gh, bar); }
     gh.style.transition = 'none'; gh.style.width = Math.max(0, Math.min(100, cur / 80)) + '%'; void gh.offsetWidth; gh.style.transition = ''; bar.style.width = Math.max(0, Math.min(100, to / 80)) + '%'; setTimeout(() => { gh.style.width = Math.max(0, Math.min(100, to / 80)) + '%'; }, 40); }
-  lpEl.classList.remove('drain', 'gain'); void lpEl.offsetWidth; lpEl.classList.add(heal ? 'gain' : 'drain');
+  lpEl.classList.remove('drain', 'gain', 'flash-red'); void lpEl.offsetWidth;
+  lpEl.classList.add(heal ? 'gain' : 'drain');
+  if (!heal) { lpEl.classList.add('flash-red'); setTimeout(() => lpEl.classList.remove('flash-red'), 220); }
   await H.countLP(lpEl, cur, to, (lethal ? 1300 : 700) * T);
   setTimeout(() => lpEl.classList.remove('drain', 'gain'), 500);
   if (lethal) { plateEl.classList.add('ko'); }

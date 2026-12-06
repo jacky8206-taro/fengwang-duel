@@ -303,6 +303,11 @@ function makeAI(D, opt) {
         case 'yesno': return yesno(req, v);
         case 'choice': return choice(req, v);
         case 'response': return response(req, v);
+        case 'zone': {
+          const zord = [2, 1, 3, 0, 4];
+          for (const z of zord) { const f = req.opts.find(o => o.id === z); if (f) return f.id; }
+          return req.opts[0].id;
+        }
       }
     } catch (e) { if (typeof console !== 'undefined') console.error('AI error', e); }
     const o = req.opts; return req.multi ? o.slice(0, req.min).map(x => x.id) : o[o.length - 1].id;

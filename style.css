@@ -1004,3 +1004,134 @@ body.land #nsBadge{left:50%;bottom:auto;top:28px;font-size:10.5px;padding:2px 9p
   .dklvls{grid-template-columns:1fr}
   .dktesth{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 }
+
+/* ================= P0：點卡互動重做、圓形動作鈕、階段軌道、浮動連鎖與選擇條 ================= */
+:root{--sel-ring:#38b6ff}
+
+/* 1-1 頂部卡片資訊提示板（僅 narrow 顯示，整體不攔截點擊，僅縮圖可點放大） */
+#cardTip{position:fixed;z-index:16;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);width:min(94vw,520px);max-height:34vh;display:flex;flex-direction:column;border-radius:8px;overflow:hidden;background:rgba(6,12,24,.88);border:1px solid rgba(233,200,119,.75);box-shadow:0 8px 26px rgba(0,0,0,.68);pointer-events:none;opacity:0;transition:opacity .1s ease,transform .14s ease}
+#cardTip.on{opacity:1;animation:ctIn .14s ease-out both}
+#cardTip.swap{animation:ctSwap .08s ease-out both}
+#cardTip.out{opacity:0;transform:translateX(-50%) translateY(-6px)}
+@keyframes ctIn{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes ctSwap{from{opacity:.55}to{opacity:1}}
+body.land #cardTip{top:calc(8px + env(safe-area-inset-top));width:min(60vw,520px);max-height:42vh}
+body:not(.narrow) #cardTip{display:none!important}
+.ct-hd{display:flex;align-items:center;gap:8px;padding:5px 9px;background:linear-gradient(90deg,#a2581e,#e08a3c 60%,#a2581e);color:#1a0a02;border-bottom:1px solid rgba(233,200,119,.45)}
+#cardTip.s .ct-hd{background:linear-gradient(90deg,#11705f,#28a68c 60%,#11705f);color:#fff}
+#cardTip.t .ct-hd{background:linear-gradient(90deg,#8a1f62,#c84a92 60%,#8a1f62);color:#fff}
+#cardTip.n .ct-hd{background:linear-gradient(90deg,#103967,#195c93 60%,#103967);color:#fbecc0}
+.ct-name{flex:1;min-width:0;font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-meta{flex:none;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:900}
+.ct-attr{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11.5px;background:radial-gradient(circle at 40% 35%,#fff,#d6c69a 70%);color:#2a1206;border:1px solid #2a1206}
+.ct-body{display:flex;gap:9px;padding:7px 9px;overflow-y:auto;min-height:0}
+.ct-img{width:50px;aspect-ratio:560/812;flex:none;border-radius:5px;border:1px solid rgba(233,200,119,.7);background:rgba(0,0,0,.4) center/cover no-repeat;box-shadow:0 3px 10px rgba(0,0,0,.6);pointer-events:auto;cursor:zoom-in}
+.ct-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ct-stats{font-size:12.5px;font-weight:900;color:#ffe9a8;display:flex;flex-wrap:wrap;gap:10px}
+.ct-stats b.up{color:#86ffbd}.ct-stats b.dn{color:#ff8a98}
+.ct-type{font-size:11.5px;color:#e9c877;font-family:var(--text);font-weight:700}
+.ct-txt{padding-top:4px;border-top:1px solid rgba(233,200,119,.24);font-family:var(--text);font-size:13px;line-height:1.5;color:#eef2ff;white-space:pre-line}
+
+/* 1-2 浮動圓形圖示動作鈕組（桌機＋手機統一） */
+#bubble{position:fixed;z-index:22;display:flex;flex-direction:row;align-items:flex-start;justify-content:center;gap:10px;padding:8px 10px;border-radius:14px;background:rgba(8,14,26,.78);border:1px solid rgba(233,200,119,.52);box-shadow:0 10px 28px rgba(0,0,0,.74),0 0 18px rgba(30,90,180,.28);transform:translate(-50%,-100%);animation:none;backdrop-filter:blur(4px)}
+#bubble::after{display:none}
+#bubble.side-r{transform:translate(0,-50%)}
+#bubble.side-l{transform:translate(-100%,-50%)}
+#bubble.below{transform:translate(-50%,0)}
+.actbtn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;margin:0;border:0;background:none;color:#fff;cursor:pointer;min-width:56px;animation:actPop .16s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--ai,0)*30ms)}
+@keyframes actPop{0%{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
+.actbtn:active .actico{transform:scale(.92);filter:brightness(1.35)}
+.actico{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#1c3766,#071022 72%);border:2px solid #e9c877;box-shadow:0 4px 14px rgba(0,0,0,.7),inset 0 0 12px rgba(255,255,255,.12);transition:transform .1s,filter .12s,box-shadow .12s}
+.actico svg{width:56%;height:56%;fill:none;stroke:#ffffff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))}
+.actbtn:hover .actico{filter:brightness(1.2)}
+.actbtn.act-sum .actico{border-color:#e9c877;box-shadow:0 4px 14px rgba(0,0,0,.7),0 0 12px rgba(233,200,119,.45)}
+.actbtn.act-set .actico{border-color:#86a8c8;background:radial-gradient(circle at 35% 30%,#223854,#081120 72%)}
+.actbtn.act-eff .actico{border-color:#ffd84d;box-shadow:0 4px 14px rgba(0,0,0,.7),0 0 14px rgba(255,216,77,.55)}
+.actbtn.act-atk .actico{border-color:#ff4c5e;background:radial-gradient(circle at 35% 30%,#6e1624,#1c060c 72%);box-shadow:0 4px 14px rgba(0,0,0,.7),0 0 16px rgba(255,70,90,.6)}
+.actbtn.act-flip .actico{border-color:#f2c968}
+.actbtn.act-pos .actico{border-color:#4cb6ff;box-shadow:0 4px 14px rgba(0,0,0,.7),0 0 12px rgba(76,182,255,.45)}
+.actlbl{max-width:62px;font-family:var(--text);font-size:12px;font-weight:900;line-height:1.18;text-align:center;color:#ffffff;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 4px rgba(0,0,0,.95);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+.actlbl.sm{font-size:11px}
+body.port .actbtn{min-width:52px}
+body.port .actico{width:52px;height:52px}
+body.port .actlbl{max-width:56px}
+
+/* 1-3 選取狀態（手牌上浮發光、場上怪獸呼吸藍框）＋戰鬥可攻提示 */
+.hand .card.sel{transform:translateY(-10px) rotate(0deg) scale(1.06)!important;box-shadow:0 0 0 2.5px #fff3c4,0 0 22px 6px rgba(233,200,119,.9),0 10px 22px rgba(0,0,0,.75)!important;z-index:11}
+.zone .card.sel{box-shadow:0 0 0 2px var(--sel-ring),0 0 18px 5px rgba(56,182,255,.85)!important;animation:selBreath 1.2s ease-in-out infinite}
+.zone.can-atk .card{box-shadow:0 0 0 2px var(--sel-ring),0 0 16px 4px rgba(56,182,255,.78);animation:selBreath 1.2s ease-in-out infinite}
+@keyframes selBreath{0%,100%{filter:brightness(.82)}50%{filter:brightness(1.16)}}
+
+/* 1-4 階段章（紅／藍＋英文縮寫）與底部階段軌道 */
+#phaseBtn .pe{font-family:var(--serif);font-size:9px;font-weight:900;letter-spacing:.1em;color:#bce8ff;line-height:1.05;text-shadow:0 1px 2px #000;margin-top:1px}
+body.port #phaseBtn .pe,body.land #phaseBtn .pe{font-size:7.5px}
+#phaseBtn.opp{filter:hue-rotate(155deg) saturate(1.45) drop-shadow(0 10px 18px rgba(120,0,24,.7))}
+#phaseBtn.opp .pe{color:#ffd0dc}
+body.port #phaseMenu.phtrack,body.land #phaseMenu.phtrack,#phaseMenu.phtrack{position:fixed;z-index:23;left:50%;right:auto;top:auto;bottom:calc(var(--hh)*var(--hv,.66) + 8px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,560px);padding:12px 14px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(8,22,46,.95),rgba(4,10,24,.97));border:1px solid rgba(233,200,119,.7);box-shadow:0 14px 40px rgba(0,0,0,.78),0 0 22px rgba(34,99,218,.32);display:flex;flex-direction:column;align-items:center;gap:10px;animation:phtIn .18s ease-out both}
+body.land #phaseMenu.phtrack,body:not(.port) #phaseMenu.phtrack{bottom:calc(18px + env(safe-area-inset-bottom))}
+@keyframes phtIn{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.pht-hd{font-size:12.5px;color:#dbe8ff;letter-spacing:.1em;font-family:var(--text);font-weight:700}
+.pht-rail{position:relative;width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;gap:4px;padding:4px 0}
+.pht-rail::before{content:"";position:absolute;left:8%;right:8%;top:22px;border-top:2px dashed rgba(170,200,240,.35);pointer-events:none}
+.pht-node{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;font:inherit;cursor:default;color:#6c7d96}
+.pht-node i{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:900;background:#0c172c;border:2px solid rgba(120,145,180,.35);color:#70839e;transition:transform .12s,box-shadow .15s}
+.pht-node span{font-family:var(--text);font-size:10.5px;font-weight:700;white-space:nowrap}
+.pht-node.cur{color:#ffe9a8}
+.pht-node.cur i{border-color:#ffd866;color:#fff6d2;background:radial-gradient(circle at 40% 35%,#543d10,#1a1204 75%);box-shadow:0 0 14px rgba(255,216,102,.7)}
+.pht-node.go{color:#ffffff;cursor:pointer}
+.pht-node.go i{border-color:#ffffff;color:#ffffff;background:radial-gradient(circle at 40% 35%,#2262b8,#0b1e44 75%);box-shadow:0 0 14px rgba(120,210,255,.75)}
+.pht-node.go:hover i{transform:scale(1.1)}
+.pht-node.go:active i{transform:scale(.92)}
+.pht-cancel{padding:6px 26px;border-radius:999px;border:1.5px solid #e9c877;background:rgba(16,24,42,.9);color:#ffe9a8;font:inherit;font-size:13px;font-weight:700;letter-spacing:.12em;cursor:pointer}
+.pht-cancel:hover{background:rgba(40,54,84,.95)}
+@media (max-width:440px){.pht-node i{width:34px;height:34px;font-size:10px}.pht-rail::before{top:19px}.pht-node span{font-size:9.5px}}
+
+/* 1-5 手機底部浮動連鎖／確認面板（可收合、25% 輕暗化且不擋查看場上） */
+#chainSheet{position:fixed;inset:0;z-index:24;pointer-events:none}
+#chainSheet::before{content:"";position:fixed;inset:0;background:rgba(2,6,18,.25);pointer-events:none;transition:opacity .18s}
+#chainSheet.col::before{opacity:0}
+.cs-box{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94vw,560px);max-height:36vh;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(10,28,56,.96),rgba(4,12,26,.98));border:1px solid var(--gold);box-shadow:0 12px 36px rgba(0,0,0,.78);pointer-events:auto;animation:phtIn .18s ease-out both}
+#chainSheet.col .cs-box{padding:7px 12px}
+.cs-top{display:flex;align-items:center;gap:8px}
+.cs-ttl{flex:1;min-width:0;font-family:var(--text);font-size:13px;font-weight:700;color:#fbecc0;line-height:1.4}
+#chainSheet.col .cs-ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-tog{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid rgba(233,200,119,.6);background:rgba(12,32,64,.9);color:#ffe9a8;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cs-mid{display:flex;align-items:center;gap:12px}
+.cs-img{width:56px;aspect-ratio:560/812;flex:none;border-radius:6px;border:1px solid var(--gold);background:center/cover no-repeat;box-shadow:0 4px 12px rgba(0,0,0,.65);cursor:zoom-in}
+.cs-btns{flex:1;display:flex;gap:8px;flex-wrap:wrap}
+.cs-btns .btn{flex:1;min-width:110px;min-height:42px;padding:8px 6px;font-size:14px}
+#chainSheet.col .cs-mid{display:none}
+
+/* 1-6 頂部細長選擇提示條＋右下膠囊確認／取消＋攻擊紅框＋直接攻擊名牌紅框＋P2 空位黃框 */
+#pickBar{position:fixed;inset:0;z-index:21;pointer-events:none;background:none;border:0;box-shadow:none;padding:0;margin:0;transform:none;max-width:none;animation:none}
+body.port #pickBar,body.land #pickBar{position:fixed;inset:0;left:0;right:0;top:0;bottom:0;width:auto;padding:0;border-radius:0;min-height:0;background:none;border:0;box-shadow:none;transform:none}
+#pickBar #pkTitle{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);width:min(92vw,520px);min-height:32px;display:flex;align-items:center;justify-content:center;padding:5px 14px;border-radius:999px;background:rgba(4,10,22,.86);border:1px solid rgba(233,200,119,.55);color:#ffffff;font-family:var(--text);font-size:13px;font-weight:700;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.65);pointer-events:none}
+#pickBar #pkBtns{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:row;gap:8px;pointer-events:auto}
+body.port #pickBar #pkBtns{bottom:calc(var(--hh)*var(--hv,.66) + 92px + env(safe-area-inset-bottom));right:10px}
+body.land #pickBar #pkBtns{right:106px;bottom:calc(10px + env(safe-area-inset-bottom))}
+#pickBar #pkBtns .btn{min-height:38px;padding:6px 18px;border-radius:999px;font-size:13.5px}
+.zone.pick.atk-pick .card{box-shadow:0 0 0 2.5px #ff4d5e,0 0 22px 6px rgba(255,55,75,.95)!important;animation:atkPick .7s ease-in-out infinite alternate!important}
+.zone.pick.atk-pick .reticle{border-color:rgba(255,70,90,.95)!important}
+@keyframes atkPick{from{box-shadow:0 0 0 2px #ff4d5e,0 0 14px 4px rgba(255,55,75,.75)}to{box-shadow:0 0 0 3px #ffb3bc,0 0 28px 8px rgba(255,60,80,1)}}
+.zone.picked::after{content:"✓";display:flex!important;align-items:center;justify-content:center;position:absolute;right:-4px;top:-4px;z-index:7;width:22px;height:22px;border-radius:50%;background:linear-gradient(180deg,#fff3c4,#ecc96f);color:#1c0f05;font-size:13px;font-weight:900;box-shadow:0 0 0 2px #030716,0 3px 8px rgba(0,0,0,.7);clip-path:none;inset:auto}
+#plate1.direct-tgt{cursor:pointer;animation:directPulse .75s ease-in-out infinite alternate}
+#plate1.direct-tgt .pbody,#plate1.direct-tgt .hex{filter:drop-shadow(0 0 10px rgba(255,60,80,.95)) drop-shadow(0 0 22px rgba(255,40,60,.8))}
+@keyframes directPulse{from{transform:scale(1)}to{transform:scale(1.04)}}
+.zone.zpick{cursor:pointer;border-radius:10px;background:rgba(255,218,72,.2);box-shadow:inset 0 0 0 2.5px #ffe97a,0 0 18px 4px rgba(255,210,50,.9);animation:zpickBox .75s ease-in-out infinite alternate}
+.zone.zpick::before{filter:brightness(1.3) drop-shadow(0 0 8px #fff5b8) drop-shadow(0 0 18px rgba(255,215,65,.98))!important}
+@keyframes zpickBox{from{background:rgba(255,218,72,.14);box-shadow:inset 0 0 0 2px #ffe066,0 0 12px 2px rgba(255,205,40,.75)}to{background:rgba(255,232,120,.32);box-shadow:inset 0 0 0 3px #ffffff,0 0 24px 6px rgba(255,225,85,1)}}
+
+/* P1 回合歸屬光暈與持久裂痕圖層（在卡片下、桌墊上） */
+#plane .turnglow{position:absolute;inset:0;z-index:1;translate:0 0 .5px;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease}
+#plane.t-me .turnglow{opacity:.38;background:radial-gradient(ellipse 95% 42% at 50% 100%,rgba(60,175,255,.78),rgba(40,120,255,.26) 55%,transparent 78%),linear-gradient(90deg,rgba(60,185,255,.45),transparent 12%,transparent 88%,rgba(60,185,255,.45));-webkit-mask-image:linear-gradient(to top,#000 0%,#000 46%,transparent 56%);mask-image:linear-gradient(to top,#000 0%,#000 46%,transparent 56%);animation:tglow 3s ease-in-out infinite}
+#plane.t-opp .turnglow{opacity:.38;background:radial-gradient(ellipse 95% 42% at 50% 0%,rgba(255,72,126,.78),rgba(230,45,95,.26) 55%,transparent 78%),linear-gradient(90deg,rgba(255,75,130,.45),transparent 12%,transparent 88%,rgba(255,75,130,.45));-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 46%,transparent 56%);mask-image:linear-gradient(to bottom,#000 0%,#000 46%,transparent 56%);animation:tglow 3s ease-in-out infinite}
+@keyframes tglow{0%,100%{opacity:.28}50%{opacity:.46}}
+#cracks{position:absolute;inset:0;z-index:2;translate:0 0 1px;border-radius:inherit;overflow:hidden;pointer-events:none}
+#plane .zone .card,#plane .pile{translate:0 0 2px}
+#cracks .pcrack{position:absolute;pointer-events:none;opacity:.62;transition:filter .25s,transform .35s}
+#cracks .pcrack path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1600;stroke-dashoffset:1600;animation:crackDraw .38s ease-out forwards}
+#cracks .pcrack .cr-glow{stroke:rgba(255,195,120,.38);stroke-width:10}
+#cracks .pcrack .cr-dark{stroke:#0e0502;stroke-width:5}
+#cracks .pcrack .cr-lite{stroke:rgba(255,245,215,.85);stroke-width:1.6;transform:translate(1.2px,1.2px)}
+#cracks.final .pcrack{opacity:.95;filter:brightness(3.2) drop-shadow(0 0 8px #fff);transform:scale(1.12)}
+@media (prefers-reduced-motion:reduce){#plane .turnglow{animation:none}.zone .card.sel,.zone.can-atk .card,#plate1.direct-tgt,.zone.zpick{animation:none}}

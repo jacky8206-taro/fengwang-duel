@@ -248,6 +248,54 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     assert.strictEqual(d.ctlCount(1), 0, '處理後對方場上應為 0 張');
   });
 
+  await test('9. P2 手動選擇召喚位置（zone）：取消不消耗卡、指定格位放置、僅剩 1 格略過詢問', async () => {
+    const zoneReqs = [];
+    let mode = 'cancel';
+    const io = {
+      notify() {},
+      async ask(p, req) {
+        if (req.kind === 'zone') {
+          zoneReqs.push({ p, loc: req.loc, cancel: req.cancel, slots: req.opts.map(o => o.id) });
+          return mode === 'cancel' ? null : 4;
+        }
+        return req.opts[req.opts.length - 1].id;
+      }
+    };
+    const d = new FW.Duel(io, { decks: [FW.DEFAULT_DECK, FW.DEFAULT_DECK], first: 0, rng: mulberry32(202), manualZone: [true, false] });
+    d.turn = 1; d.tp = 0; d.phase = 'main1';
+    const mon = d.P[0].deck.find(c => c.d.kind === 'm' && c.d.lvl <= 4);
+    d.moveTo(mon, 'hand');
+    // 1) 取消位置選擇：手牌與通常出勤權皆不消耗
+    const ok1 = await d.doNormal(0, mon, false);
+    assert.strictEqual(ok1, false, '取消選位置應回傳 false');
+    assert.strictEqual(mon.loc, 'hand', '取消後卡片應留在手牌');
+    assert.strictEqual(d.nsUsed, false, '取消後不應消耗通常出勤權');
+    assert.strictEqual(zoneReqs.length, 1);
+    assert.deepStrictEqual(zoneReqs[0].slots, [0, 1, 2, 3, 4]);
+    // 2) 指定格位 4：應精準落到 mz[4]
+    mode = 'pick4';
+    const ok2 = await d.doNormal(0, mon, false);
+    assert.strictEqual(ok2, true);
+    assert.strictEqual(d.P[0].mz[4], mon, '應放在指定的第 4 格');
+    assert.strictEqual(d.nsUsed, true);
+    // 3) 僅剩 1 個空格時直接放置、不再詢問 zone
+    const fillers = d.P[0].deck.filter(c => c.d.kind === 'm' && c.d.lvl <= 4).slice(0, 4);
+    d.place(fillers[0], 0, 'mz', 0);
+    d.place(fillers[1], 0, 'mz', 1);
+    d.place(fillers[2], 0, 'mz', 2);
+    d.nsUsed = false;
+    d.moveTo(fillers[3], 'hand');
+    const prevAsk = zoneReqs.length;
+    const ok3 = await d.doNormal(0, fillers[3], false);
+    assert.strictEqual(ok3, true);
+    assert.strictEqual(zoneReqs.length, prevAsk, '僅剩 1 個空格時不應再詢問 zone');
+    assert.strictEqual(d.P[0].mz[3], fillers[3], '應自動放入唯一空格 mz[3]');
+    // 4) AI 對 zone 詢問回傳合法中心優先格位
+    const ai = FWAI.makeAI(FW.D, { level: 'normal', rng: mulberry32(303) });
+    const aiZ = ai({ kind: 'zone', loc: 'mz', opts: [{ id: 0 }, { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }] }, { turn: 1, phase: 'main1', me: 1, pl: [{}, {}] });
+    assert.strictEqual(aiZ, 2, 'AI 應預設選中間格 2');
+  });
+
   console.log(`\n結果：${passed} 通過 / ${failed} 失敗`);
   process.exit(failed ? 1 : 0);
 })();

@@ -176,6 +176,7 @@ class Duel {
     this.maxx = [{ t: -1, n: 0 }, { t: -1, n: 0 }]; this.monAct = [-1, -1]; this.wab = [-1, -1];
     this.extraTS = [{ t: -1, used: false }, { t: -1, used: false }]; this.lockT = [null, null]; this.opt = [{}, {}];
     this.atkLock = null; this.noSet = [-1, -1]; this.ignoreSS = false;
+    this.manualZone = Array.isArray(opt.manualZone) ? [!!opt.manualZone[0], !!opt.manualZone[1]] : [false, false];
     for (let p = 0; p < 2; p++) {
       const dk = opt.decks && validDeck(opt.decks[p]) ? opt.decks[p] : DEFAULT_DECK;
       dk.forEach(i => this.P[p].deck.push(this.mk(i, p)));
@@ -271,6 +272,22 @@ class Duel {
   freeM(p) { for (const z of ZORD) if (!this.P[p].mz[z]) return z; return -1; }
   freeS(p) { for (const z of ZORD) if (!this.P[p].sz[z]) return z; return -1; }
   freeMCount(p) { return this.P[p].mz.filter(x => !x).length; }
+  freeSlots(p, loc) { const a = []; const arr = this.P[p][loc]; for (let i = 0; i < 5; i++) if (!arr[i]) a.push(i); return a; }
+  async pickZone(p, loc, c, canCancel) {
+    const free = this.freeSlots(p, loc);
+    if (!free.length) return -1;
+    if (!this.manualZone[p] || free.length <= 1) return loc === 'mz' ? this.freeM(p) : this.freeS(p);
+    const a = await this.ask(p, {
+      kind: 'zone',
+      loc,
+      card: c ? c.img : 0,
+      title: '選擇' + (c ? nm(c) : '卡片') + '的位置。',
+      cancel: !!canCancel,
+      opts: free.map(z => ({ id: z, label: String(z + 1) }))
+    });
+    if (a == null) return null;
+    return a;
+  }
   jinzo() { return this.allMon().some(c => c.d.fx === 'jinzo' && this.on(c)); }
   atk(c) {
     let a = c.d.atk + (c.tmp || 0) + (c.lily || 0) + (c.bst || 0);
@@ -425,7 +442,7 @@ class Duel {
       this.fx({ t: 'mats', p, k: 'tribute', us: t.map(m => m.uid), is: t.map(m => m.fu ? m.img : 0), i: c.img });
       t.forEach(m => this.sendGY(m)); this.cleanup(); tributed = true;
     }
-    const z = this.freeM(p); if (z < 0) return false;
+    const z = await this.pickZone(p, 'mz', c, !tributed); if (z == null || z < 0) return false;
     if (this.nsUsed) this.extraTS[p].used = true;
     this.place(c, p, 'mz', z); c.fu = !set; c.pos = set ? 'def' : 'atk'; c.setTurn = c.sumTurn = this.turn; c.proper = true; this.nsUsed = true;
     if (set) { this.log(this.who(p) + ' 蓋放了 1 位同仁'); this.fx({ t: 'set', u: c.uid }); await this.runTrigs(); return true; }
@@ -603,10 +620,11 @@ class Duel {
   async ssChoose(c, p) {
     if (this.freeM(p) < 0 || !this.canSS(p, c)) return false;
     const pos = await this.askPos(p, c, false);
-    return this.ssFromGY(c, p, pos || 'atk');
+    const z = await this.pickZone(p, 'mz', c, false);
+    return this.ssFromGY(c, p, pos || 'atk', z);
   }
-  ssFromGY(c, p, pos) {
-    const z = this.freeM(p); if (z < 0 || !this.canSS(p, c)) return false;
+  ssFromGY(c, p, pos, forceZ) {
+    const z = (forceZ != null && forceZ >= 0 && !this.P[p].mz[forceZ]) ? forceZ : this.freeM(p); if (z < 0 || !this.canSS(p, c)) return false;
     const from = c.loc;
     this.place(c, p, 'mz', z); c.fu = true; c.pos = pos || 'atk'; c.sumTurn = this.turn; c.setTurn = -1; c.sumBy = p;
     if (c.owner !== p) c.forceCtl = p;
@@ -713,7 +731,7 @@ class Duel {
     const f = FX[c.d.fx];
     const r = await f.act(this, p, c, ctx, links || []);
     if (!r) return null;
-    if (c.loc === 'hand') { const z = this.freeS(p); this.place(c, p, 'sz', z); c.setTurn = -1; }
+    if (c.loc === 'hand') { const z = await this.pickZone(p, 'sz', c, false); if (z == null || z < 0) return null; this.place(c, p, 'sz', z); c.setTurn = -1; }
     c.fu = true;
     this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'act' }); this.log(this.who(p) + ' 發動 ' + nm(c));
     if (r.cost) await r.cost();
@@ -917,14 +935,16 @@ class Duel {
         const pos = await this.askPos(p, c, true); if (!pos) break;
         this.fx({ t: 'mats', p, k: 'banish', us: [l[0].uid, dk[0].uid], is: [l[0].img, dk[0].img], i: c.img });
         this.banish(l[0]); this.banish(dk[0]);
-        const z = this.freeM(p); this.place(c, p, 'mz', z); c.fu = true; c.pos = pos; c.sumTurn = this.turn; c.proper = true;
+        const z = await this.pickZone(p, 'mz', c, false); if (z == null || z < 0) break;
+        this.place(c, p, 'mz', z); c.fu = true; c.pos = pos; c.sumTurn = this.turn; c.proper = true;
         this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 }); this.log(this.who(p) + ' 辭退 ' + nm(l[0]) + ' 與 ' + nm(dk[0]) + '，讓 ' + nm(c) + ' 以' + (pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤');
         await this.summoned([c], this.who(p) + ' 讓' + nm(c) + '特殊出勤', null, 1 - p, 'ss', p);
         break;
       }
       case 'ssh': {
-        const z = this.freeM(p); if (z < 0) break;
+        if (this.freeM(p) < 0) break;
         const pos = await this.askPos(p, c, true); if (!pos) break;
+        const z = await this.pickZone(p, 'mz', c, true); if (z == null || z < 0) break;
         if (c.d.fx === 'agear') this.markPT(p, 'agear');
         this.place(c, p, 'mz', z); c.fu = true; c.pos = pos; c.sumTurn = this.turn; c.proper = true; c.sumBy = p;
         this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 }); this.log(this.who(p) + ' 讓 ' + nm(c) + ' 從手牌以' + (pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤');
@@ -949,7 +969,7 @@ class Duel {
         await this.chain({ p, card: c, mon: true, hand: true, label: nm(c) + '的效果', targets: r.targets || [], tags: r.tags, resolve: r.resolve }, open);
         break;
       }
-      case 'sset': { const z = this.freeS(p); this.place(c, p, 'sz', z); c.fu = false; c.setTurn = this.turn; this.fx({ t: 'set', u: c.uid }); this.log(this.who(p) + ' 蓋放了 1 張卡'); break; }
+      case 'sset': { const z = await this.pickZone(p, 'sz', c, true); if (z == null || z < 0) break; this.place(c, p, 'sz', z); c.fu = false; c.setTurn = this.turn; this.fx({ t: 'set', u: c.uid }); this.log(this.who(p) + ' 蓋放了 1 張卡'); break; }
       case 'act': { const l = await this.activateCard(p, c, open, []); if (l) await this.chain(l, open); break; }
       case 'flip': {
         c.fu = true; c.pos = 'atk'; c.posCh = true;

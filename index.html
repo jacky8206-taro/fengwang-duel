@@ -24,9 +24,9 @@ window.FWSW = new Promise(function (done) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1206win1">
-<link rel="stylesheet" href="duelfx.css?v=1206win1">
-<link rel="stylesheet" href="theme.css?v=1206win1">
+<link rel="stylesheet" href="style.css?v=1206ux1">
+<link rel="stylesheet" href="duelfx.css?v=1206ux1">
+<link rel="stylesheet" href="theme.css?v=1206ux1">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
@@ -101,6 +101,8 @@ window.FWSW = new Promise(function (done) {
 <section id="game" class="screen">
   <div id="arena"><div id="stage"><div id="plane">
     <div class="oboard" aria-hidden="true"></div>
+    <div class="turnglow" aria-hidden="true"></div>
+    <div id="cracks" aria-hidden="true"></div>
     <div class="half opp"><div class="piles" id="p1"></div><div class="rows"><div class="zrow" id="s1"></div><div class="zrow" id="m1"></div></div><div class="spacer"></div></div>
     <div class="divider"><i></i><b>◆</b><i></i></div>
     <div class="half me"><div class="spacer"></div><div class="rows"><div class="zrow" id="m0"></div><div class="zrow" id="s0"></div></div><div class="piles" id="p0"></div></div>
@@ -120,14 +122,16 @@ window.FWSW = new Promise(function (done) {
   <div id="status"></div>
   <div id="oppSay" hidden><div class="osav" id="osAv">敵</div><div class="osbody"><div class="osname" id="osName">對手</div><div class="ostext" id="osText"></div></div></div>
 
-  <button id="phaseBtn" aria-label="回合階段"><span class="ring"></span><span class="pt" id="turnNo">回合 1</span><span class="pp" id="phaseName">準備</span><span class="pw" id="phaseWho">對手</span></button>
-  <div id="phaseMenu" hidden></div>
+  <button id="phaseBtn" aria-label="回合階段"><span class="ring"></span><span class="pt" id="turnNo">回合 1</span><span class="pp" id="phaseName">準備</span><span class="pe" id="phaseEng">MAIN 1</span><span class="pw" id="phaseWho">對手</span></button>
+  <div id="phaseMenu" class="phtrack" hidden></div>
 
   <button id="gear" class="rbtn" aria-label="選單">☰</button>
   <div id="gearMenu" class="menu" hidden>
     <button class="btn ghost" id="bHelp2">規則說明</button>
     <button class="btn ghost" id="bSpeed">動畫：一般</button>
+    <button class="btn ghost" id="bFxQ">特效品質：高</button>
     <button class="btn ghost" id="bBigFx">大型演出：開</button>
+    <button class="btn ghost" id="bManualZone">手動選位置：關</button>
     <div class="oprow"><span>對手展示</span><button class="opb" id="bOppM" aria-label="減少秒數">−</button><b id="oppSec">2.5 秒</b><button class="opb" id="bOppP" aria-label="增加秒數">＋</button></div>
     <button class="btn ghost" id="bTheme">場景：經典遺跡</button>
     <button class="btn ghost" id="bSleeve">卡套：原版</button>
@@ -149,7 +153,9 @@ window.FWSW = new Promise(function (done) {
 
   <aside id="logDrawer"><div class="logh">對戰紀錄<button class="x" id="logClose">✕</button></div><div id="log"></div></aside>
   <div id="chainStack"></div>
+  <div id="cardTip" hidden aria-live="polite"></div>
   <div id="pickBar" hidden><div id="pkTitle"></div><div id="pkBtns"></div></div>
+  <div id="chainSheet" hidden></div>
   <div id="replayBar" hidden><b id="rplProg">回放中</b><button type="button" class="btn xs blue" id="rplPause">暫停</button><button type="button" class="btn xs dark" id="rplSpd">速度 1x</button><button type="button" class="btn xs red" id="rplExit">結束回放</button></div>
   <div id="bubble" hidden></div>
 </section>
@@ -180,20 +186,20 @@ window.FWSW = new Promise(function (done) {
 <div id="skipHint">點一下畫面略過</div>
 
 <script src="supabase.min.js"></script>
-<script src="cloud.js?v=1206win1"></script>
+<script src="cloud.js?v=1206ux1"></script>
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1206win1"></script>
-<script src="cards.js?v=1206win1"></script>
-<script src="ai.js?v=1206win1"></script>
-<script src="duelfx.js?v=1206win1"></script>
-<script src="audio.js?v=1206win1"></script>
-<script src="app.js?v=1206win1"></script>
-<script src="theme.js?v=1206win1"></script>
-<script src="deck.js?v=1206win1"></script>
-<script src="gallery.js?v=1206win1"></script>
-<script src="replay.js?v=1206win1"></script>
-<script src="tutor.js?v=1206win1"></script>
-<script src="orbit.js?v=1206win1"></script>
-<script src="pwa.js?v=1206win1"></script>
+<script src="engine.js?v=1206ux1"></script>
+<script src="cards.js?v=1206ux1"></script>
+<script src="ai.js?v=1206ux1"></script>
+<script src="duelfx.js?v=1206ux1"></script>
+<script src="audio.js?v=1206ux1"></script>
+<script src="app.js?v=1206ux1"></script>
+<script src="theme.js?v=1206ux1"></script>
+<script src="deck.js?v=1206ux1"></script>
+<script src="gallery.js?v=1206ux1"></script>
+<script src="replay.js?v=1206ux1"></script>
+<script src="tutor.js?v=1206ux1"></script>
+<script src="orbit.js?v=1206ux1"></script>
+<script src="pwa.js?v=1206ux1"></script>
 </body>
 </html>
