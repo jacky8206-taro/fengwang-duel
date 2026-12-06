@@ -1401,7 +1401,18 @@ function showResult() {
   const savedRec = FINAL_REC;
   const w = fv.winner, me = fv.me; const box = $('#result .resin'); box.classList.toggle('lose', w !== me && w >= 0);
   if (window.FWSND) { FWSND.music(null); setTimeout(() => FWSND.sfx(w >= 0 && w !== me ? 'defeat' : 'victory'), 500); }
-  $('#resT').textContent = w < 0 ? '平手' : w === me ? '勝利' : '敗北'; $('#resR').textContent = fv.reason;
+  const rt = $('#resT');
+  if (w < 0) {
+    rt.className = '';
+    rt.textContent = '平手';
+  } else if (w === me) {
+    rt.className = 'res-img win';
+    rt.innerHTML = '<img src="ui_res_win.webp' + CV + '" alt="勝利">';
+  } else {
+    rt.className = 'res-img lose';
+    rt.innerHTML = '<img src="ui_res_lose.webp' + CV + '" alt="敗北">';
+  }
+  $('#resR').textContent = fv.reason;
   $('#bAgain').hidden = wasReplay;
   $('#bAgain').disabled = false; $('#bAgain').textContent = '再戰一次';
   const wr = $('#bWatchReplay');

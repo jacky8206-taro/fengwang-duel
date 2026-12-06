@@ -259,6 +259,9 @@ input:focus{border-color:var(--gold2);box-shadow:0 0 12px rgba(233,200,119,.4)}
 .resin.lose .rays{background:repeating-conic-gradient(from 0deg,rgba(42,170,234,.14) 0 6deg,transparent 6deg 18deg)}
 .resin h2{position:relative;margin:6px 0;font-size:clamp(64px,16vw,104px);font-weight:900;letter-spacing:.12em;text-indent:.12em;background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(47,174,234,.9)) drop-shadow(0 4px 0 rgba(16,38,101,.9));animation:resin .7s cubic-bezier(.2,1.5,.4,1) both}
 .resin.lose h2{background:linear-gradient(180deg,#eee4ff,#2ab6ce 55%,#15458d);-webkit-background-clip:text;background-clip:text}
+.resin h2.res-img{margin:4px 0 10px;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:transparent;letter-spacing:0;text-indent:0;line-height:0;filter:drop-shadow(0 10px 22px rgba(0,0,0,.82)) drop-shadow(0 0 26px rgba(233,200,119,.62))}
+.resin h2.res-img.lose{filter:drop-shadow(0 10px 22px rgba(0,0,0,.88)) drop-shadow(0 0 24px rgba(72,168,234,.52))}
+.resin h2.res-img img{display:block;width:min(360px,84vw);height:auto;margin:0 auto;pointer-events:none}
 @keyframes resin{from{transform:scale(2.2);opacity:0;filter:blur(8px)}}
 .resorn{position:relative;color:var(--gold);letter-spacing:.5em;font-size:12px}
 .resin p{position:relative;color:#e2d8f7;margin:4px 0 20px;font-size:14px;font-family:var(--text)}
