@@ -20,16 +20,16 @@ const THEMES = [
 ];
 const SLEEVES = [
   ['default', '原版', 'c00.webp'],
-  ['sleeve_01', '鳳凰金羽', 'sleeve_01.webp'],
-  ['sleeve_02', '黑金龍鱗', 'sleeve_02.webp'],
-  ['sleeve_03', '皇家藍紋章', 'sleeve_03.webp'],
-  ['sleeve_04', '電路霓虹', 'sleeve_04.webp'],
-  ['sleeve_05', '櫻花和紙', 'sleeve_05.webp'],
-  ['sleeve_06', '星座星圖', 'sleeve_06.webp'],
-  ['sleeve_07', '黃銅齒輪', 'sleeve_07.webp'],
-  ['sleeve_08', '冰晶雪花', 'sleeve_08.webp'],
-  ['sleeve_09', '熔岩裂紋', 'sleeve_09.webp'],
-  ['sleeve_10', '招財紅包', 'sleeve_10.webp']
+  ['sleeve_01', '幽魂墓碑', 'sleeve_01.webp'],
+  ['sleeve_02', '冰晶雪原', 'sleeve_02.webp'],
+  ['sleeve_03', '熔岩火山', 'sleeve_03.webp'],
+  ['sleeve_04', '毒花藤蔓', 'sleeve_04.webp'],
+  ['sleeve_05', '異形科技', 'sleeve_05.webp'],
+  ['sleeve_06', '魔法符文', 'sleeve_06.webp'],
+  ['sleeve_07', '古銅齒輪', 'sleeve_07.webp'],
+  ['sleeve_08', '遺跡符石', 'sleeve_08.webp'],
+  ['sleeve_09', '暗黑魔紋', 'sleeve_09.webp'],
+  ['sleeve_10', '秘境獸牙', 'sleeve_10.webp']
 ];
 const PARTS = ['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'medal', 'banner'];
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
