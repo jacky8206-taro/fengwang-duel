@@ -1474,7 +1474,7 @@ function openRps(mode, oppLbl) {
   closeRps();
   RPS = { mode, myPick: null, oppPick: null, t: 0 };
   const m = $('#rpsModal'); if (!m) return;
-  $('#rpsMsg').textContent = '請選擇正面或反面，由硬幣決定誰選擇先攻・後攻';
+  $('#rpsMsg').textContent = '請選擇「封」或「王」，由硬幣決定誰選擇先攻・後攻';
   $('#rpsStage').hidden = true;
   $('#rpsPick').hidden = false;
   $('#rpsOrder').hidden = true;
@@ -1503,7 +1503,7 @@ function resolveRpsHands() {
   c.parentNode.classList.remove('toss'); void c.offsetWidth; c.parentNode.classList.add('toss');
   RPS.t = setTimeout(() => {
     if (!RPS) return;
-    const fn = face ? '反面（王）' : '正面（封）';
+    const fn = face ? '「王」' : '「封」';
     if (iWin) {
       $('#rpsMsg').textContent = '硬幣落下：' + fn + '！你獲勝，請選擇先攻或後攻';
       $('#rpsOrder').hidden = false;
@@ -1530,7 +1530,7 @@ document.querySelectorAll('#rpsPick .rpsbtn').forEach(btn => {
       RPS.oppPick = 0; RPS.face = Math.random() < 0.5 ? 0 : 1;
       resolveRpsHands();
     } else {
-      $('#rpsMsg').textContent = '你選了' + (pick ? '反面' : '正面') + '，等待對手選擇…';
+      $('#rpsMsg').textContent = '你選了' + (pick ? '「王」' : '「封」') + '，等待對手選擇…';
       send({ t: 'rpsPick', pick });
       if (RPS.oppPick != null) resolveRpsHands();
     }
