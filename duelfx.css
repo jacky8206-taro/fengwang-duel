@@ -172,6 +172,72 @@
 .spdl-scr{position:fixed;inset:-10vmax;pointer-events:none;z-index:35;background:repeating-conic-gradient(from 0deg at var(--ox,50%) var(--oy,50%),rgba(255,255,255,.92) 0 1deg,transparent 1deg 9deg);-webkit-mask:radial-gradient(circle at var(--ox,50%) var(--oy,50%),transparent 0 16vmin,#000 34vmin);mask:radial-gradient(circle at var(--ox,50%) var(--oy,50%),transparent 0 16vmin,#000 34vmin);animation:spdlScr 280ms ease-out both}
 .spdl-scr.direct{background:repeating-conic-gradient(from 0deg at var(--ox,50%) var(--oy,50%),rgba(255,140,70,.95) 0 1.2deg,transparent 1.2deg 4.5deg)}
 @keyframes spdlScr{0%{opacity:.9;transform:scale(.96)}100%{opacity:0;transform:scale(1.08)}}
+
+/* ===== 程序化動畫衝擊幀（雙段黑白反相閃幀＋極座標放射尖刺＋階梯量化動態＋方向性拖尾粒子） ===== */
+.imp-post{position:fixed;inset:0;z-index:34;pointer-events:none;animation:impPost var(--ipd,92ms) steps(1,end) both}
+.imp-post.lethal{animation-name:impPostLethal}
+@keyframes impPost{
+  0%{backdrop-filter:grayscale(1) contrast(4.4) invert(1) brightness(1.18);-webkit-backdrop-filter:grayscale(1) contrast(4.4) invert(1) brightness(1.18);background:rgba(255,255,255,.12)}
+  50%{backdrop-filter:grayscale(1) contrast(5.2) brightness(.72);-webkit-backdrop-filter:grayscale(1) contrast(5.2) brightness(.72);background:rgba(4,4,10,.26)}
+  100%{backdrop-filter:none;-webkit-backdrop-filter:none;background:transparent}
+}
+@keyframes impPostLethal{
+  0%{backdrop-filter:grayscale(1) contrast(5) invert(1) brightness(1.25);-webkit-backdrop-filter:grayscale(1) contrast(5) invert(1) brightness(1.25);background:rgba(255,255,255,.18)}
+  48%{backdrop-filter:grayscale(1) contrast(6) brightness(.65);-webkit-backdrop-filter:grayscale(1) contrast(6) brightness(.65);background:rgba(2,2,8,.34)}
+  100%{backdrop-filter:none;-webkit-backdrop-filter:none;background:transparent}
+}
+.imp-spikes{position:fixed;inset:0;width:100vw;height:100vh;z-index:36;pointer-events:none;overflow:visible}
+.imp-spikes.full{animation:impSpkFull var(--id,220ms) steps(1,end) both}
+.imp-spikes.full .imp-out{fill:#06060b;animation:impFillA var(--id,220ms) steps(1,end) both}
+.imp-spikes.full .imp-core{fill:#ffffff;stroke:#06060b;stroke-width:3;animation:impCoreA var(--id,220ms) steps(1,end) both}
+.imp-spikes.full.lethal .imp-core{stroke-width:4}
+@keyframes impSpkFull{
+  0%{transform:scale(.88);opacity:1}
+  22%{transform:scale(1.02);opacity:1}
+  44%{transform:scale(1.08);opacity:1}
+  68%{transform:scale(1.18);opacity:.82}
+  84%{transform:scale(1.26);opacity:.4}
+  100%{transform:scale(1.32);opacity:0}
+}
+@keyframes impFillA{
+  0%{fill:#06060b}
+  22%{fill:#ffffff}
+  44%{fill:#ff6b2b}
+  68%{fill:#ffe699}
+  100%{fill:#ffffff}
+}
+@keyframes impCoreA{
+  0%{fill:#ffffff;stroke:#06060b}
+  22%{fill:#06060b;stroke:#ffffff}
+  44%{fill:#ffffff;stroke:#ff4224}
+  68%{fill:#fff3c4;stroke:#ff7a30}
+  100%{fill:#ffffff;stroke:transparent}
+}
+.imp-spikes.light{animation:impSpkLight var(--id,190ms) steps(3,end) both}
+.imp-spikes.light .imp-out{fill:rgba(255,244,205,.88)}
+.imp-spikes.light .imp-core{fill:#ffffff;stroke:#ffd266;stroke-width:2.5}
+.imp-spikes.light.opp .imp-out{fill:rgba(255,214,234,.88)}
+.imp-spikes.light.opp .imp-core{fill:#ffffff;stroke:#ff6fae;stroke-width:2.5}
+@keyframes impSpkLight{
+  0%{transform:scale(.76);opacity:.95}
+  55%{transform:scale(1.1);opacity:.75}
+  100%{transform:scale(1.25);opacity:0}
+}
+.imp-x{position:fixed;translate:-50% -50%;z-index:37;pointer-events:none;transform:rotate(var(--ia,-35deg));animation:impX 220ms steps(3,end) both}
+.imp-x::before,.imp-x::after{content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;border-radius:50%;background:linear-gradient(90deg,transparent,#ffffff 24%,#ffffff 76%,transparent);box-shadow:0 0 18px rgba(255,255,255,.95),0 0 36px rgba(127,243,255,.8)}
+.imp-x::before{width:100%;height:7px}
+.imp-x::after{width:58%;height:4px;transform:rotate(90deg)}
+.imp-x.hot::before,.imp-x.hot::after{box-shadow:0 0 20px #ffffff,0 0 42px rgba(255,95,35,.95)}
+@keyframes impX{
+  0%{scale:.4 1.8;opacity:1;filter:brightness(2)}
+  45%{scale:1.15 .95;opacity:1;filter:brightness(1.3)}
+  100%{scale:1.45 .25;opacity:0}
+}
+.streak{position:absolute;border-radius:999px;pointer-events:none;z-index:35;transform-origin:50% 50%;will-change:transform,opacity}
+.streak.gold{background:linear-gradient(90deg,transparent,rgba(255,210,110,.75) 38%,#ffffff 92%);box-shadow:0 0 10px 2px rgba(255,210,110,.85)}
+.streak.pink{background:linear-gradient(90deg,transparent,rgba(255,105,175,.78) 38%,#ffffff 92%);box-shadow:0 0 10px 2px rgba(255,90,165,.85)}
+.streak.fire{background:linear-gradient(90deg,transparent,rgba(255,80,30,.85) 34%,#ffd87a 76%,#ffffff 96%);box-shadow:0 0 14px 3px rgba(255,95,35,.92)}
+.streak.cyan{background:linear-gradient(90deg,transparent,rgba(80,230,255,.85) 36%,#ffffff 94%);box-shadow:0 0 12px 3px rgba(100,240,255,.9)}
 .hexf{position:absolute;pointer-events:none;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,rgba(230,252,255,.95),rgba(80,200,255,.6));box-shadow:0 0 10px #7ff3ff}
 #plane .card.struck{animation:struck .45s ease-out}
 @keyframes struck{0%{filter:brightness(3) saturate(0)}25%{translate:5px 0}45%{translate:-4px 0}65%{translate:2px 0;filter:brightness(1.6)}100%{translate:0 0;filter:none}}
@@ -254,7 +320,7 @@ body.narrow .ch-big{-webkit-text-stroke-width:2px}
 body.narrow .chv .c-word b{font-size:64px}
 
 @media (prefers-reduced-motion:reduce){
-  .gate,.mats .m-vortex,.chv .c-lines,.spdl,.spdl-scr,.fbm,.crack,.debris,.smoke,.fx-ghost{display:none!important}
+  .gate,.mats .m-vortex,.chv .c-lines,.spdl,.spdl-scr,.imp-post,.imp-spikes,.imp-x,.streak,.fbm,.crack,.debris,.smoke,.fx-ghost{display:none!important}
   #stage.shake2,#stage.shake3,#stage.punch,#game.jolt{animation:none}
   .zone.picked .card{animation:none}
 }

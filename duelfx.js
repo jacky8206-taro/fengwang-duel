@@ -55,6 +55,106 @@ function sparks(x, y, n, cls, dist) {
   }
 }
 FX.sparks = sparks;
+function streaks(x, y, n, cls, dist) {
+  if (RM.matches) return;
+  if (lite()) n = Math.max(4, Math.ceil(n / 2));
+  const D = dist || Math.min(innerWidth, innerHeight) * .3;
+  for (let k = 0; k < n; k++) {
+    const s = at(mk('streak ' + (cls || 'gold')), x, y);
+    const a = rnd(0, Math.PI * 2);
+    const len = rnd(32, 92), th = rnd(2, 4.4);
+    const d0 = rnd(6, 22), d1 = D * rnd(.55, 1.35);
+    size(s, len, th);
+    const x0 = Math.cos(a) * d0, y0 = Math.sin(a) * d0;
+    const x1 = Math.cos(a) * d1, y1 = Math.sin(a) * d1;
+    anim(s, [
+      { transform: 'translate(calc(-50% + ' + x0.toFixed(1) + 'px),calc(-50% + ' + y0.toFixed(1) + 'px)) rotate(' + a.toFixed(3) + 'rad) scaleX(.45)', opacity: 1 },
+      { transform: 'translate(calc(-50% + ' + ((x0 + x1) * .45).toFixed(1) + 'px),calc(-50% + ' + ((y0 + y1) * .45).toFixed(1) + 'px)) rotate(' + a.toFixed(3) + 'rad) scaleX(1.75)', opacity: 1, offset: .26 },
+      { transform: 'translate(calc(-50% + ' + x1.toFixed(1) + 'px),calc(-50% + ' + y1.toFixed(1) + 'px)) rotate(' + a.toFixed(3) + 'rad) scaleX(.18)', opacity: 0 }
+    ], { duration: rnd(300, 520), easing: 'cubic-bezier(.12,.88,.22,1)', fill: 'forwards' }).then(() => s.remove());
+  }
+}
+FX.streaks = streaks;
+function proceduralSpikes(x, y, opt) {
+  const W = innerWidth || 800, H2 = innerHeight || 600;
+  const maxR = Math.hypot(Math.max(x, W - x), Math.max(y, H2 - y)) * 1.18;
+  const minDim = Math.min(W, H2);
+  const full = !!opt.fullFlash;
+  const count = lite() ? (full ? 16 : 12) : (opt.lethal ? 36 : full ? 28 : 18);
+  let outerD = '', coreD = '';
+  // 極座標隨機角度雜訊放射尖刺（重擊延伸至畫面外無斷尾；輕擊收斂為銳利菱形光針）
+  for (let k = 0; k < count; k++) {
+    const baseA = (k / count) * Math.PI * 2 + rnd(-0.14, 0.14);
+    if (full) {
+      const dw = rnd(0.01, 0.048);
+      const r0 = minDim * rnd(0.07, 0.18);
+      const r1 = maxR * rnd(1.05, 1.32);
+      const x0 = x + Math.cos(baseA) * r0, y0 = y + Math.sin(baseA) * r0;
+      const x1 = x + Math.cos(baseA - dw) * r1, y1 = y + Math.sin(baseA - dw) * r1;
+      const x2 = x + Math.cos(baseA + dw) * r1, y2 = y + Math.sin(baseA + dw) * r1;
+      outerD += 'M' + x0.toFixed(1) + ' ' + y0.toFixed(1) + 'L' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'L' + x2.toFixed(1) + ' ' + y2.toFixed(1) + 'Z';
+    } else {
+      const dw = rnd(0.008, 0.022);
+      const r0 = minDim * rnd(0.04, 0.09);
+      const rM = minDim * rnd(0.16, 0.28);
+      const r1 = minDim * rnd(0.34, 0.62);
+      const x0 = x + Math.cos(baseA) * r0, y0 = y + Math.sin(baseA) * r0;
+      const xm1 = x + Math.cos(baseA - dw) * rM, ym1 = y + Math.sin(baseA - dw) * rM;
+      const x1 = x + Math.cos(baseA) * r1, y1 = y + Math.sin(baseA) * r1;
+      const xm2 = x + Math.cos(baseA + dw) * rM, ym2 = y + Math.sin(baseA + dw) * rM;
+      outerD += 'M' + x0.toFixed(1) + ' ' + y0.toFixed(1) + 'L' + xm1.toFixed(1) + ' ' + ym1.toFixed(1) + 'L' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'L' + xm2.toFixed(1) + ' ' + ym2.toFixed(1) + 'Z';
+    }
+  }
+  // 中心不規則漫畫星爆剪影
+  const pts = opt.lethal ? 14 : 10;
+  const coreR = Math.max(opt.S || 70, minDim * 0.14) * (opt.lethal ? 1.55 : full ? 1.25 : 0.9);
+  for (let k = 0; k < pts * 2; k++) {
+    const a = (k / (pts * 2)) * Math.PI * 2 + rnd(-0.08, 0.08);
+    const r = (k % 2 === 0 ? coreR * rnd(0.75, 1.35) : coreR * rnd(0.22, 0.42));
+    const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+    coreD += (k === 0 ? 'M' : 'L') + px.toFixed(1) + ' ' + py.toFixed(1);
+  }
+  coreD += 'Z';
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'imp-spikes ' + (full ? (opt.lethal ? 'full lethal' : 'full') : 'light' + (opt.mine ? '' : ' opp')));
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H2);
+  svg.style.transformOrigin = x.toFixed(1) + 'px ' + y.toFixed(1) + 'px';
+  const pOut = document.createElementNS(ns, 'path');
+  pOut.setAttribute('d', outerD); pOut.setAttribute('class', 'imp-out');
+  const pCore = document.createElementNS(ns, 'path');
+  pCore.setAttribute('d', coreD); pCore.setAttribute('class', 'imp-core');
+  svg.appendChild(pOut); svg.appendChild(pCore);
+  layer().appendChild(svg);
+  const dur = full ? (opt.lethal ? 260 : 220) : 190;
+  svg.style.setProperty('--id', dur + 'ms');
+  setTimeout(() => svg.remove(), dur + 40);
+  return svg;
+}
+async function impactFrame(x, y, opt) {
+  opt = opt || {};
+  const fullFlash = !!(opt.heavy || opt.direct || opt.lethal) && H.big() && !lite() && !RM.matches;
+  const holdMs = fullFlash ? (opt.lethal ? 124 : 92) : (opt.hitStop || 72);
+  if (!RM.matches) proceduralSpikes(x, y, Object.assign({}, opt, { fullFlash }));
+  let post = null;
+  if (fullFlash) {
+    post = mk('imp-post' + (opt.lethal ? ' lethal' : ''));
+    post.style.setProperty('--ipd', holdMs + 'ms');
+    const sl = at(mk('imp-x' + (opt.direct || opt.lethal ? ' hot' : '')), x, y);
+    const sz = Math.min(innerWidth, innerHeight) * (opt.lethal ? .86 : .64);
+    size(sl, sz, sz);
+    sl.style.setProperty('--ia', ((opt.ang || -0.6) * 180 / Math.PI).toFixed(1) + 'deg');
+    later(sl, 240);
+  }
+  await wait(holdMs);
+  if (post) post.remove();
+  // 回彩瞬間：高速方向性拖尾粒子往外噴發
+  const dist = Math.min(innerWidth, innerHeight) * (opt.lethal ? .48 : opt.direct ? .4 : opt.heavy ? .34 : .25);
+  const mainCls = (opt.direct || opt.lethal) ? 'fire' : opt.mine ? 'gold' : 'pink';
+  streaks(x, y, opt.lethal ? 34 : opt.direct ? 26 : opt.heavy ? 22 : 14, mainCls, dist);
+  if (fullFlash) streaks(x, y, opt.lethal ? 12 : 8, 'cyan', dist * 1.12);
+}
+FX.impactFrame = impactFrame;
 function ring(x, y, w, cls, ms) { const r = later(size(at(mk('shock ' + (cls || '')), x, y), w), ms || 600); r.style.animationDuration = (ms || 600) + 'ms'; return r; }
 FX.ring = ring;
 
@@ -275,25 +375,36 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
   if (info.def && info.av <= info.dv) snd('block', { delay: .02 }); else if (info.def) snd('chain_break', { vol: .7, rate: .8 });
   const S = Math.max(rb.w, ra.w);
   const blocked = info.def && info.av <= info.dv, broke = info.def && info.av > info.dv;
-  H.vfx('slash', rb.x, rb.y, S * 3.4, S * 1.7, 'v-slash', 560 * T + 100, ang - Math.PI / 6);
-  H.vfx('burst', rb.x, rb.y, S * 2.6, S * 2.6, 'v-burst', 640 * T + 100);
-  ring(rb.x, rb.y, S * 3.2, 'white', 520); if (!lite()) ring(rb.x, rb.y, S * 4.6, 'gold thin', 760);
+  const heavy = !blocked && (info.direct || (info.av != null && info.av >= 2200));
+  if (tgtEl && !blocked) { const sk = tfig || tgtEl; sk.classList.remove('struck'); void sk.offsetWidth; sk.classList.add('struck'); setTimeout(() => sk.classList.remove('struck'), 500); }
+  if (blocked || broke) H.vfx('shield', rb.x, rb.y, S * 2.2, S * 2.2, 'v-shield', 900 * T + 100);
+  if (broke) soon(() => shieldShatter(rb.x, rb.y, S * 1.1), 160 * T);
   if (!blocked) {
+    // 命中瞬間同步程序化衝擊幀（重擊／直擊：雙段黑白反相閃幀＋命中頓幀；輕擊：命中點放射星爆）
+    H.vfx('slash', rb.x, rb.y, S * 3.4, S * 1.7, 'v-slash', 560 * T + 100, ang - Math.PI / 6);
+    await impactFrame(rb.x, rb.y, { heavy, direct: !!info.direct, mine: !!info.mine, ang, S, hitStop: 80 });
+    // 回彩爆發：衝擊波、粒子、短震與鏡頭衝擊
+    H.vfx('burst', rb.x, rb.y, S * 2.6, S * 2.6, 'v-burst', 640 * T + 100);
+    ring(rb.x, rb.y, S * 3.2, 'white', 520); if (!lite()) ring(rb.x, rb.y, S * 4.6, 'gold thin', 760);
     const waveR = Math.min(innerWidth, innerHeight) * (info.direct ? .65 : .55);
     ring(rb.x, rb.y, waveR, 'hitwave' + (info.direct ? ' direct' : ''), 420);
     const sp = later(mk('spdl-scr' + (info.direct ? ' direct' : '')), 300);
     sp.style.setProperty('--ox', (rb.x / Math.max(1, innerWidth) * 100).toFixed(1) + '%');
     sp.style.setProperty('--oy', (rb.y / Math.max(1, innerHeight) * 100).toFixed(1) + '%');
     at(size(later(mk('spdl'), 460), S * 5.5), rb.x, rb.y);
+    sparks(rb.x, rb.y, 22, info.mine ? 'gold' : 'pink', S * 1.6);
+    flash(info.direct ? 'direct' : 'white', info.direct ? 200 : 120);
+    punchStage();
+    shake(info.direct ? 3 : 2);
+  } else {
+    H.vfx('burst', rb.x, rb.y, S * 2.2, S * 2.2, 'v-burst', 540 * T + 100);
+    ring(rb.x, rb.y, S * 2.8, 'cyan', 480);
+    sparks(rb.x, rb.y, 16, 'cyan', S * 1.4);
+    flash('soft', 110);
+    punchStage();
+    shake(1);
+    await wait(90);
   }
-  sparks(rb.x, rb.y, 22, info.mine ? 'gold' : 'pink', S * 1.6);
-  flash(info.direct && !blocked ? 'direct' : 'white', info.direct && !blocked ? 200 : 120);
-  punchStage();
-  shake(info.direct ? 3 : 2);
-  if (tgtEl && !blocked) { const sk = tfig || tgtEl; sk.classList.remove('struck'); void sk.offsetWidth; sk.classList.add('struck'); setTimeout(() => sk.classList.remove('struck'), 500); }
-  if (blocked || broke) H.vfx('shield', rb.x, rb.y, S * 2.2, S * 2.2, 'v-shield', 900 * T + 100);
-  if (broke) soon(() => shieldShatter(rb.x, rb.y, S * 1.1), 160 * T);
-  await wait(90); // 命中停頓
   // 收回（被擋下時彈回）
   await anim(f, [{ transform: 'translate(' + dx * .86 + 'px,' + dy * .86 + 'px) scale(1.3)' }, { transform: blocked ? 'translate(' + (-dx * .12) + 'px,' + (-dy * .12) + 'px) rotate(' + (rnd(-1, 1) > 0 ? 12 : -12) + 'deg)' : 'translate(' + dx * .4 + 'px,' + dy * .4 + 'px) scale(1.1)', offset: .45 }, { transform: 'none' }], { duration: (blocked ? 520 : 380) * T + 60, easing: 'cubic-bezier(.2,.8,.3,1)' });
   if (fig) { try { fig.getAnimations().forEach(a => a.cancel()); } catch (e) { } } else { f.remove(); aEl.style.visibility = ''; }
@@ -389,7 +500,8 @@ FX.finalBlow = async function (pt, side) {
     await wait(420 * T);
   }
   const p = clampPt(pt || { x: innerWidth / 2, y: innerHeight * .3 }, innerWidth * .2, innerHeight * .2);
-  flash('white', 300); shake(3);
+  await impactFrame(p.x, p.y, { heavy: true, direct: true, lethal: true, mine: true, ang: -0.78, S: Math.min(innerWidth, innerHeight) * .26 });
+  flash('white', 300); punchStage(); shake(3);
   ring(p.x, p.y, Math.min(innerWidth, innerHeight) * 1.1, 'white big', 900); ring(p.x, p.y, Math.min(innerWidth, innerHeight) * .7, 'gold', 700);
   at(size(later(mk('spdl big'), 800), Math.max(innerWidth, innerHeight) * 1.3), p.x, p.y);
   if (big) { const c = side == null ? p : H.center(side === 0); crackAt(c.x, c.y, Math.min(innerWidth, innerHeight) * .42); }
