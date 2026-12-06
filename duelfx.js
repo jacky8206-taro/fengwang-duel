@@ -337,22 +337,39 @@ FX.phase = async function (ph, mine) {
 };
 
 /* ---------- 攻擊宣言 ---------- */
+function startAnim(n, kf, o) {
+  try { const a = n.animate(kf, o); if (H.track) H.track(a); return a; } catch (e) { return null; }
+}
+function clearFigAnims(fig) {
+  if (!fig) return;
+  const sd = fig.closest && fig.closest('.sd');
+  if (sd) sd.classList.remove('rise');
+  try { fig.getAnimations().forEach(a => a.cancel()); } catch (e) { }
+}
 FX.declare = async function (aEl, target, atkVal, mine) {
   snd('declare');
   const T = H.T(); const ra = rect(aEl), rb = target;
   const ang = Math.atan2(rb.y - ra.y, rb.x - ra.x), len = Math.hypot(rb.x - ra.x, rb.y - ra.y);
   // 攻擊者浮起並轉向目標
   const fig = figOf(aEl);
+  if (fig) clearFigAnims(fig);
   const f = fig || at(size(mk('fly atkfly' + (mine ? '' : ' o')), ra.w, ra.h), ra.l, ra.t); if (!fig) { f.style.backgroundImage = aEl.style.backgroundImage; aEl.style.visibility = 'hidden'; }
-  const tilt = Math.max(-18, Math.min(18, (ang * 180 / Math.PI + 90) * (mine ? 1 : -1) * .25));
-  const up = anim(f, [{ transform: 'none' }, { transform: 'translateY(-' + (ra.h * .22) + 'px) scale(1.22) rotate(' + tilt + 'deg)', offset: .35 }, { transform: 'translateY(-' + (ra.h * .22) + 'px) scale(1.22) rotate(' + tilt + 'deg)', offset: .8 }, { transform: 'none' }], { duration: 980 * T + 120, easing: 'cubic-bezier(.3,.9,.3,1)' });
+  const deg = ang * 180 / Math.PI;
+  const tilt = Math.max(-18, Math.min(18, (mine ? deg + 90 : deg - 90) * .25));
+  const upA = startAnim(f, [{ transform: 'none' }, { transform: 'translateY(-' + (ra.h * .22) + 'px) scale(1.22) rotate(' + tilt + 'deg)', offset: .35 }, { transform: 'translateY(-' + (ra.h * .22) + 'px) scale(1.22) rotate(' + tilt + 'deg)', offset: .8 }, { transform: 'none' }], { duration: 980 * T + 120, easing: 'cubic-bezier(.3,.9,.3,1)' });
   // 瞄準線與鎖定準星
   const aim = at(mk('aim' + (mine ? '' : ' o')), ra.x, ra.y); aim.style.width = len + 'px'; aim.style.transform = 'translateY(-50%) rotate(' + ang + 'rad)'; aim.style.setProperty('--ad', (900 * T + 100) + 'ms');
   const lk = size(at(mk('lockon' + (mine ? '' : ' o'), null, '<i></i><i></i>'), rb.x, rb.y), Math.max(70, Math.min(170, rb.w * 1.4))); lk.style.setProperty('--ad', (900 * T + 100) + 'ms');
   // 攻擊力數字
   if (atkVal != null) { const nn = at(mk('atkn' + (mine ? '' : ' o'), null, String(atkVal)), ra.x, ra.t - ra.h * .2); nn.style.setProperty('--ad', (1000 * T + 100) + 'ms'); later(nn, 1000 * T + 120); }
   soon(() => sparks(ra.x, ra.y - ra.h * .2, 12, mine ? 'gold' : 'pink', ra.w), 260 * T);
-  await up; if (!fig) { f.remove(); aEl.style.visibility = ''; } aim.remove(); lk.remove();
+  try {
+    if (upA) await upA.finished.catch(() => { });
+  } finally {
+    if (upA) try { upA.cancel(); } catch (e) { }
+    if (!fig) { f.remove(); aEl.style.visibility = ''; }
+    aim.remove(); lk.remove();
+  }
 };
 
 /* ---------- 戰鬥衝擊 ---------- */
@@ -361,53 +378,65 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
   const T = H.T(); const ra = rect(aEl), rb = tgtEl ? rect(tgtEl) : tgtRect;
   const dx = rb.x - ra.x, dy = rb.y - ra.y, ang = Math.atan2(dy, dx);
   const fig = figOf(aEl), tfig = figOf(tgtEl);
+  if (fig) clearFigAnims(fig);
   const f = fig || at(size(mk('fly atkfly hitting' + (info.mine ? '' : ' o')), ra.w, ra.h), ra.l, ra.t); if (!fig) { f.style.backgroundImage = aEl.style.backgroundImage; aEl.style.visibility = 'hidden'; }
-  // 蓄力後衝刺，留下殘影
-  const back = 'translate(' + (-dx * .08) + 'px,' + (-dy * .08) + 'px) scale(1.15)';
-  soon(() => snd('dash'), 120 * T);
-  await anim(f, [{ transform: 'none' }, { transform: back }], { duration: 160 * T + 40, easing: 'ease-out', fill: 'forwards' });
-  const comet = at(mk('comet' + (info.mine ? '' : ' o')), ra.x, ra.y); comet.style.width = Math.hypot(dx, dy) + 'px'; comet.style.transform = 'translateY(-50%) rotate(' + ang + 'rad)'; later(comet, 520);
-  if (!lite() && !fig) for (let k = 1; k <= 3; k++) soon(() => { const g = at(size(mk('fx-ghost'), ra.w, ra.h), ra.l + dx * k * .22, ra.t + dy * k * .22); g.style.backgroundImage = aEl.style.backgroundImage; later(g, 380); }, k * 34 * T);
-  await anim(f, [{ transform: back }, { transform: 'translate(' + dx * .86 + 'px,' + dy * .86 + 'px) scale(1.3)' }], { duration: 170 * T + 40, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' });
-  // 命中
-  LAST_HIT = { x: rb.x, y: rb.y, t: performance.now() };
-  snd('impact'); if (H.haptic) H.haptic(20);
-  if (info.def && info.av <= info.dv) snd('block', { delay: .02 }); else if (info.def) snd('chain_break', { vol: .7, rate: .8 });
-  const S = Math.max(rb.w, ra.w);
-  const blocked = info.def && info.av <= info.dv, broke = info.def && info.av > info.dv;
-  const heavy = !blocked && (info.direct || (info.av != null && info.av >= 2200));
-  if (tgtEl && !blocked) { const sk = tfig || tgtEl; sk.classList.remove('struck'); void sk.offsetWidth; sk.classList.add('struck'); setTimeout(() => sk.classList.remove('struck'), 500); }
-  if (blocked || broke) H.vfx('shield', rb.x, rb.y, S * 2.2, S * 2.2, 'v-shield', 900 * T + 100);
-  if (broke) soon(() => shieldShatter(rb.x, rb.y, S * 1.1), 160 * T);
-  if (!blocked) {
-    // 命中瞬間同步程序化衝擊幀（重擊／直擊：雙段黑白反相閃幀＋命中頓幀；輕擊：命中點放射星爆）
-    H.vfx('slash', rb.x, rb.y, S * 3.4, S * 1.7, 'v-slash', 560 * T + 100, ang - Math.PI / 6);
-    await impactFrame(rb.x, rb.y, { heavy, direct: !!info.direct, mine: !!info.mine, ang, S, hitStop: 80 });
-    // 回彩爆發：衝擊波、粒子、短震與鏡頭衝擊
-    H.vfx('burst', rb.x, rb.y, S * 2.6, S * 2.6, 'v-burst', 640 * T + 100);
-    ring(rb.x, rb.y, S * 3.2, 'white', 520); if (!lite()) ring(rb.x, rb.y, S * 4.6, 'gold thin', 760);
-    const waveR = Math.min(innerWidth, innerHeight) * (info.direct ? .65 : .55);
-    ring(rb.x, rb.y, waveR, 'hitwave' + (info.direct ? ' direct' : ''), 420);
-    const sp = later(mk('spdl-scr' + (info.direct ? ' direct' : '')), 300);
-    sp.style.setProperty('--ox', (rb.x / Math.max(1, innerWidth) * 100).toFixed(1) + '%');
-    sp.style.setProperty('--oy', (rb.y / Math.max(1, innerHeight) * 100).toFixed(1) + '%');
-    at(size(later(mk('spdl'), 460), S * 5.5), rb.x, rb.y);
-    sparks(rb.x, rb.y, 22, info.mine ? 'gold' : 'pink', S * 1.6);
-    flash(info.direct ? 'direct' : 'white', info.direct ? 200 : 120);
-    punchStage();
-    shake(info.direct ? 3 : 2);
-  } else {
-    H.vfx('burst', rb.x, rb.y, S * 2.2, S * 2.2, 'v-burst', 540 * T + 100);
-    ring(rb.x, rb.y, S * 2.8, 'cyan', 480);
-    sparks(rb.x, rb.y, 16, 'cyan', S * 1.4);
-    flash('soft', 110);
-    punchStage();
-    shake(1);
-    await wait(90);
+  let a1 = null, a2 = null, a3 = null;
+  try {
+    // 蓄力後衝刺，留下殘影
+    const back = 'translate(' + (-dx * .08) + 'px,' + (-dy * .08) + 'px) scale(1.15)';
+    const lunge = 'translate(' + dx * .86 + 'px,' + dy * .86 + 'px) scale(1.3)';
+    soon(() => snd('dash'), 120 * T);
+    a1 = startAnim(f, [{ transform: 'none' }, { transform: back }], { duration: 160 * T + 40, easing: 'ease-out', fill: 'forwards' });
+    if (a1) await a1.finished.catch(() => { });
+    const comet = at(mk('comet' + (info.mine ? '' : ' o')), ra.x, ra.y); comet.style.width = Math.hypot(dx, dy) + 'px'; comet.style.transform = 'translateY(-50%) rotate(' + ang + 'rad)'; later(comet, 520);
+    if (!lite() && !fig) for (let k = 1; k <= 3; k++) soon(() => { const g = at(size(mk('fx-ghost'), ra.w, ra.h), ra.l + dx * k * .22, ra.t + dy * k * .22); g.style.backgroundImage = aEl.style.backgroundImage; later(g, 380); }, k * 34 * T);
+    a2 = startAnim(f, [{ transform: back }, { transform: lunge }], { duration: 170 * T + 40, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' });
+    if (a1) { try { a1.cancel(); } catch (e) { } a1 = null; }
+    if (a2) await a2.finished.catch(() => { });
+    // 命中
+    LAST_HIT = { x: rb.x, y: rb.y, t: performance.now() };
+    snd('impact'); if (H.haptic) H.haptic(20);
+    if (info.def && info.av <= info.dv) snd('block', { delay: .02 }); else if (info.def) snd('chain_break', { vol: .7, rate: .8 });
+    const S = Math.max(rb.w, ra.w);
+    const blocked = info.def && info.av <= info.dv, broke = info.def && info.av > info.dv;
+    const heavy = !blocked && (info.direct || (info.av != null && info.av >= 2200));
+    if (tgtEl && !blocked) { const sk = tfig || tgtEl; sk.classList.remove('struck'); void sk.offsetWidth; sk.classList.add('struck'); setTimeout(() => sk.classList.remove('struck'), 500); }
+    if (blocked || broke) H.vfx('shield', rb.x, rb.y, S * 2.2, S * 2.2, 'v-shield', 900 * T + 100);
+    if (broke) soon(() => shieldShatter(rb.x, rb.y, S * 1.1), 160 * T);
+    if (!blocked) {
+      // 命中瞬間同步程序化衝擊幀（重擊／直擊：雙段黑白反相閃幀＋命中頓幀；輕擊：命中點放射星爆）
+      H.vfx('slash', rb.x, rb.y, S * 3.4, S * 1.7, 'v-slash', 560 * T + 100, ang - Math.PI / 6);
+      await impactFrame(rb.x, rb.y, { heavy, direct: !!info.direct, mine: !!info.mine, ang, S, hitStop: 80 });
+      // 回彩爆發：衝擊波、粒子、短震與鏡頭衝擊
+      H.vfx('burst', rb.x, rb.y, S * 2.6, S * 2.6, 'v-burst', 640 * T + 100);
+      ring(rb.x, rb.y, S * 3.2, 'white', 520); if (!lite()) ring(rb.x, rb.y, S * 4.6, 'gold thin', 760);
+      const waveR = Math.min(innerWidth, innerHeight) * (info.direct ? .65 : .55);
+      ring(rb.x, rb.y, waveR, 'hitwave' + (info.direct ? ' direct' : ''), 420);
+      const sp = later(mk('spdl-scr' + (info.direct ? ' direct' : '')), 300);
+      sp.style.setProperty('--ox', (rb.x / Math.max(1, innerWidth) * 100).toFixed(1) + '%');
+      sp.style.setProperty('--oy', (rb.y / Math.max(1, innerHeight) * 100).toFixed(1) + '%');
+      at(size(later(mk('spdl'), 460), S * 5.5), rb.x, rb.y);
+      sparks(rb.x, rb.y, 22, info.mine ? 'gold' : 'pink', S * 1.6);
+      flash(info.direct ? 'direct' : 'white', info.direct ? 200 : 120);
+      punchStage();
+      shake(info.direct ? 3 : 2);
+    } else {
+      H.vfx('burst', rb.x, rb.y, S * 2.2, S * 2.2, 'v-burst', 540 * T + 100);
+      ring(rb.x, rb.y, S * 2.8, 'cyan', 480);
+      sparks(rb.x, rb.y, 16, 'cyan', S * 1.4);
+      flash('soft', 110);
+      punchStage();
+      shake(1);
+      await wait(90);
+    }
+    // 收回（先啟動收回動畫、立即取消 a2 的 forwards 殘留，避免收回結束瞬間閃回目標點）
+    a3 = startAnim(f, [{ transform: lunge }, { transform: blocked ? 'translate(' + (-dx * .12) + 'px,' + (-dy * .12) + 'px) rotate(' + (rnd(-1, 1) > 0 ? 12 : -12) + 'deg)' : 'translate(' + dx * .4 + 'px,' + dy * .4 + 'px) scale(1.1)', offset: .45 }, { transform: 'none' }], { duration: (blocked ? 520 : 380) * T + 60, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    if (a2) { try { a2.cancel(); } catch (e) { } a2 = null; }
+    if (a3) await a3.finished.catch(() => { });
+  } finally {
+    [a1, a2, a3].forEach(a => { if (a) try { a.cancel(); } catch (e) { } });
+    if (fig) clearFigAnims(fig); else { f.remove(); aEl.style.visibility = ''; }
   }
-  // 收回（被擋下時彈回）
-  await anim(f, [{ transform: 'translate(' + dx * .86 + 'px,' + dy * .86 + 'px) scale(1.3)' }, { transform: blocked ? 'translate(' + (-dx * .12) + 'px,' + (-dy * .12) + 'px) rotate(' + (rnd(-1, 1) > 0 ? 12 : -12) + 'deg)' : 'translate(' + dx * .4 + 'px,' + dy * .4 + 'px) scale(1.1)', offset: .45 }, { transform: 'none' }], { duration: (blocked ? 520 : 380) * T + 60, easing: 'cubic-bezier(.2,.8,.3,1)' });
-  if (fig) { try { fig.getAnimations().forEach(a => a.cancel()); } catch (e) { } } else { f.remove(); aEl.style.visibility = ''; }
 };
 function shieldShatter(x, y, R) {
   for (let k = 0; k < (lite() ? 8 : 14); k++) { const s = at(mk('hexf'), x + rnd(-R * .4, R * .4), y + rnd(-R * .4, R * .4)); const z = rnd(10, 22); size(s, z, z * 1.1); const a = rnd(0, Math.PI * 2), d = rnd(R * .5, R * 1.4);

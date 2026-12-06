@@ -274,35 +274,73 @@ function cardEl(c, zt) {
 /* 同仁立繪：表側在怪獸區時，立繪站在卡片上、頭部略微超出卡片（參考 Master Duel） */
 const STAND = {}; [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 45, 46, 47, 48, 49, 50, 51, 52, 65, 66, 67, 69, 71, 73, 75, 76, 78, 79, 80, 81, 85, 86, 87, 88, 89, 90, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115].forEach(i => { STAND[i] = 'sm' + String(i).padStart(2, '0'); }); STAND[13] = STAND[14] = 'sm12';
 let STAND_SEEN = new Set(), STAND_NOW = new Set(), STAND_BAD = new Set();
-/* 立繪畫在棋盤上方的 2D 圖層，位置跟著場上卡片（避免 3D 排序把立繪吃掉） */
+/* 立繪畫在棋盤上方的 2D 圖層，位置跟著場上格子（避開 .card.enter 3D 飛入與 #stage 震動造成的偏移） */
+function stageOffset() {
+  const st = $('#stage'); if (!st) return { busy: false, dx: 0, dy: 0, anims: [] };
+  const anims = st.getAnimations ? st.getAnimations().filter(a => a.playState === 'running') : [];
+  if (!anims.length) return { busy: false, dx: 0, dy: 0, anims: [] };
+  let dx = 0, dy = 0;
+  try {
+    const tr = getComputedStyle(st).translate;
+    if (tr && tr !== 'none') {
+      const parts = tr.split(/\s+/);
+      dx = parseFloat(parts[0]) || 0;
+      dy = parseFloat(parts[1]) || 0;
+    }
+  } catch (e) { }
+  return { busy: true, dx, dy, anims };
+}
+let standResyncP = null;
 function syncStands() {
   const box = $('#stands'); if (!box) return;
+  const br = box.getBoundingClientRect();
+  const so = stageOffset();
   const want = new Map();
   if (V && $('#game').classList.contains('on')) document.querySelectorAll('#plane .zone.mz .card[data-u]').forEach(el => { const i = +el.dataset.i; if (STAND[i] && !STAND_BAD.has(i) && !el.classList.contains('fd') && !el.classList.contains('own-fd') && !/c00|sleeve_/.test(el.style.backgroundImage)) want.set(el.dataset.u, { el, i }); });
   box.querySelectorAll('.sd:not(.gone)').forEach(d => { if (!want.has(d.dataset.u)) { d.classList.add('gone'); setTimeout(() => d.remove(), 650); } });
   document.querySelectorAll('#plane .zone.mz.hasfig').forEach(z => { const c = z.querySelector('.card[data-u]'); if (!c || !want.has(c.dataset.u)) z.classList.remove('hasfig'); });
   want.forEach(({ el, i }, u) => {
     let d = box.querySelector('.sd[data-u="' + u + '"]:not(.gone)');
-    if (!d || d.dataset.i !== String(i)) {
+    const isNew = !d || d.dataset.i !== String(i);
+    if (isNew) {
       if (d) d.remove();
-      d = document.createElement('div'); d.className = 'sd' + (STAND_SEEN.has(u) ? '' : ' rise'); d.dataset.u = u; d.dataset.i = i; d.style.setProperty('--ph', '-' + (Date.now() % 4200) + 'ms');
+      const rising = !STAND_SEEN.has(u);
+      d = document.createElement('div'); d.className = 'sd' + (rising ? ' rise' : ''); d.dataset.u = u; d.dataset.i = i; d.style.setProperty('--ph', '-' + (Date.now() % 4200) + 'ms');
       d.innerHTML = '<i class="aura"></i><i class="rays"></i><div class="pose"><img src="' + STAND[i] + '.webp' + CV + '" alt=""></div><i class="flash"></i><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><b class="fst"></b>';
       box.appendChild(d);
+      if (rising) { const elD = d; setTimeout(() => { if (elD.isConnected) elD.classList.remove('rise'); }, 1100); }
       const im = d.querySelector('img'); im.onerror = () => { STAND_BAD.add(i); d.remove(); };
     }
-    const r = el.getBoundingClientRect(), def = el.classList.contains('def');
-    const L = def ? r.width : r.height, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const half = def ? r.height / 2 : r.height / 2;
-    // 腳底在卡片中段偏下，立繪高度約等於卡片長邊，頭部超出卡片上緣約兩成
-    d.style.left = cx + 'px'; d.style.top = (cy + half * (def ? .85 : .8)) + 'px';
-    d.style.setProperty('--sh', (L * (def ? .72 : 1)) + 'px'); d.style.setProperty('--sw', (L * (def ? 1 : .86)) + 'px');
-    d.style.setProperty('--cwp', (def ? r.width * .69 : r.width) + 'px'); d.style.setProperty('--sb', (half * (def ? .15 : .2)) + 'px');
+    const z = el.closest('.zone');
+    const def = el.classList.contains('def');
+    // 若舞台正在震動／衝擊且立繪已有正確座標，不以震動中的座標覆寫，待震動結束後自動補對齊
+    if (!so.busy || !d.dataset.pos) {
+      const zr = z ? z.getBoundingClientRect() : el.getBoundingClientRect();
+      const cx = zr.left + zr.width / 2 - br.left - so.dx;
+      const cy = zr.top + zr.height / 2 - br.top - so.dy;
+      const baseW = z ? zr.width / 1.14 : zr.width;
+      const baseH = z ? zr.height / 1.04 : zr.height;
+      const rw = def ? baseH * .8 : baseW;
+      const rh = def ? baseW * .8 : baseH;
+      const L = def ? rw : rh;
+      const half = rh / 2;
+      // 腳底在卡片中段偏下，立繪高度約等於卡片長邊，頭部超出卡片上緣約兩成
+      d.style.left = cx.toFixed(1) + 'px'; d.style.top = (cy + half * (def ? .85 : .8)).toFixed(1) + 'px';
+      d.style.setProperty('--sh', (L * (def ? .72 : 1)).toFixed(1) + 'px'); d.style.setProperty('--sw', (L * (def ? 1 : .86)).toFixed(1) + 'px');
+      d.style.setProperty('--cwp', (def ? rw * .69 : rw).toFixed(1) + 'px'); d.style.setProperty('--sb', (half * (def ? .15 : .2)).toFixed(1) + 'px');
+      d.dataset.pos = '1';
+    }
     d.classList.toggle('def', def); d.classList.toggle('opp', !!el.closest('.side-opp'));
-    const z = el.closest('.zone'); z.classList.add('hasfig');
-    const st = z.querySelector('.stat'), f = d.querySelector('.fst'); f.innerHTML = st ? st.innerHTML : ''; f.hidden = !st;
+    if (z) {
+      z.classList.add('hasfig');
+      const st = z.querySelector('.stat'), f = d.querySelector('.fst'); f.innerHTML = st ? st.innerHTML : ''; f.hidden = !st;
+    }
   });
   STAND_SEEN = new Set(want.keys());
   standThin();
+  if (so.busy && !standResyncP) {
+    standResyncP = Promise.all(so.anims.map(a => a.finished.catch(() => { }))).then(() => { standResyncP = null; requestAnimationFrame(syncStands); });
+  }
 }
 /* 選擇場上對象、或指到某張卡時，擋在上面的別張立繪變半透明 */
 let STAND_HOV = null;
