@@ -206,6 +206,48 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     }
   });
 
+  await test('8. 對半砍預算（evenly）：我方場上數量包含此陷阱卡本身（離場則不計）', async () => {
+    const picks = [];
+    const io = {
+      notify() {},
+      async ask(p, req) {
+        if (req.kind === 'pick' && req.tag === 'evenly') {
+          picks.push({ p, min: req.min, max: req.max, pool: req.opts.length });
+          return req.opts.slice(0, req.min).map(o => o.id);
+        }
+        return req.opts[0].id;
+      }
+    };
+    const d = new FW.Duel(io, { decks: [FW.AI_DECKS[2], FW.DEFAULT_DECK], first: 1, rng: mulberry32(101) });
+    d.turn = 2; d.tp = 1; d.phase = 'battle';
+    // 玩家 0 場上只有蓋放的「對半砍預算」(id 101)
+    const evCard = d.P[0].deck.find(c => c.img === 101);
+    assert.ok(evCard, '牌組應含對半砍預算');
+    d.place(evCard, 0, 'sz', 2); evCard.fu = false; evCard.setTurn = 1;
+    // 對方（玩家 1）場上放 1 張怪：此時雙方場上都是 1 張 → 不可發動
+    const oppM1 = d.P[1].deck.find(c => c.d.kind === 'm');
+    d.place(oppM1, 1, 'mz', 2); oppM1.fu = true;
+    const canWith1 = d.fastOpts(0, { type: 'bpEnd', only: 0 }, []).some(c => c.uid === evCard.uid);
+    assert.strictEqual(canWith1, false, '對方 1 張 vs 我方陷阱 1 張時不可發動對半砍預算');
+    // 對方場上再多放 2 張卡（總共 3 張）→ 可發動，處理後應辭退 3 - 1 = 2 張，對方剩 1 張
+    const oppM2 = d.P[1].deck.find(c => c.d.kind === 'm');
+    const oppS1 = d.P[1].deck.find(c => c.d.kind === 's');
+    d.place(oppM2, 1, 'mz', 1); oppM2.fu = true;
+    d.place(oppS1, 1, 'sz', 2); oppS1.fu = false;
+    const canWith3 = d.fastOpts(0, { type: 'bpEnd', only: 0 }, []).some(c => c.uid === evCard.uid);
+    assert.strictEqual(canWith3, true, '對方 3 張 > 我方 1 張時可發動對半砍預算');
+    const link = await d.activateCard(0, evCard, { type: 'bpEnd' }, []);
+    await link.resolve();
+    assert.strictEqual(picks.length, 1);
+    assert.strictEqual(picks[0].min, 2, '對方 3 張、我方含陷阱共 1 張，應辭退 2 張');
+    assert.strictEqual(d.ctlCount(1), 1, '處理後對方場上應剩 1 張');
+    // 驗證若對半砍預算在處理前已離場，則我方為 0 張，對方剩餘 1 張也會被辭退
+    d.sendGY(evCard);
+    await link.resolve();
+    assert.strictEqual(picks[1].min, 1, '陷阱已離場時我方 0 張，對方剩 1 張應全辭退');
+    assert.strictEqual(d.ctlCount(1), 0, '處理後對方場上應為 0 張');
+  });
+
   console.log(`\n結果：${passed} 通過 / ${failed} 失敗`);
   process.exit(failed ? 1 : 0);
 })();

@@ -1592,10 +1592,10 @@ Object.assign(FX, {
     }
   },
   evenly: {
-    cond: (G, p, c, ctx) => ctx.type === 'bpEnd' && G.tp === 1 - p && G.ctlCount(1 - p) > G.ctlCount(p) - (c.loc === 'sz' ? 1 : 0),
+    cond: (G, p, c, ctx) => ctx.type === 'bpEnd' && G.tp === 1 - p && G.ctlCount(1 - p) > G.ctlCount(p),
     act: async (G, p, c) => ({
       async resolve() {
-        const q = 1 - p; const mine = G.ctlCount(p) - (c.loc === 'sz' ? 1 : 0); const n = G.ctlCount(q) - mine; if (n <= 0) return;
+        const q = 1 - p; const mine = G.ctlCount(p); const n = G.ctlCount(q) - mine; if (n <= 0) return;
         const pool = G.mon(q).concat(G.st(q));
         const t = await G.pick(q, '選擇自己場上 ' + n + ' 張卡裏側辭退（剩下與對方相同張數）', pool, n, n, false, { tag: 'evenly' });
         t.forEach(x => { G.fx({ t: 'boom', u: x.uid }); G.banish(x); x.fd = true; }); G.log(G.who(q) + ' 把 ' + n + ' 張卡裏側辭退');
