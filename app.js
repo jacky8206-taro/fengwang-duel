@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1206ev1';
+const CV = '?v=1206win1';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 let oppLook = null, oppRoomLook = null, oppLookSeq = 0;
@@ -88,7 +88,7 @@ const PH = { draw: '抽牌', standby: '準備', main1: '主要 1', battle: '戰�
 const SUB = { normal: '', quick: '速攻', equip: '裝備', cont: '永續', counter: '反擊' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let PRE = { on: false, dropped: [false, false], dealt: [0, 0] };
-let V = null, PROMPT = null, PICK = null, SESSION = 0, MODE = '', Q = [], busy = false, FAST = false, SPD = 1, prevField = null, chainEls = {};
+let V = null, FINAL_V = null, FINAL_REC = null, RES_NOTE = '', PROMPT = null, PICK = null, SESSION = 0, MODE = '', Q = [], busy = false, FAST = false, SPD = 1, prevField = null, chainEls = {};
 let peer = null, conn = null, pending = {}, askId = 0, again = { me: false, them: false }, oppName = '對手', oppDeck = null, duel = null, oppUid = null, TUTOR = false, RECORDED = -1;
 try { const v = localStorage.getItem('fwduel-speed'); SPD = v === 'slow' ? 1.5 : v === 'fast' ? .45 : 1; } catch (e) { }
 const SPEEDS = [['slow', 1.5, '慢速'], ['normal', 1, '一般'], ['fast', .45, '快速']];
@@ -816,7 +816,25 @@ async function say(m, T) {
   await wait(FAST ? 300 : Math.max(300, OPPSEC * 440));
 }
 /* ---------- 佇列 ---------- */
-function uiNotify(m) { Q.push({ t: 'sync', m, s: SESSION }); pump(); }
+function isDuelOver() { return !!((V && V.over) || (FINAL_V && FINAL_V.over) || (duel && duel.over)); }
+function onDuelDecided(fv) {
+  if (!fv || !fv.over || FINAL_V) return;
+  FINAL_V = fv;
+  if (MODE === 'replay') return;
+  if (!TUTOR && window.FWREPLAY && (MODE === 'ai' || MODE === 'host')) {
+    FINAL_REC = FWREPLAY.finishRec({ winner: fv.winner, turns: fv.turn, reason: fv.reason });
+    if (MODE === 'host' && FINAL_REC) send({ t: 'replay', rec: Object.assign({}, FINAL_REC, { viewMe: 1 }) });
+  }
+  if (!TUTOR && (MODE === 'ai' || MODE === 'host' || MODE === 'guest')) {
+    const w = fv.winner, me = fv.me;
+    saveResult(w < 0 ? 'draw' : w === me ? 'win' : 'lose', fv.reason, fv);
+  }
+}
+function uiNotify(m) {
+  if (m && m.view && m.view.over) onDuelDecided(m.view);
+  Q.push({ t: 'sync', m, s: SESSION });
+  pump();
+}
 function uiAsk(req) { return new Promise(res => { Q.push({ t: 'ask', req, res, s: SESSION }); pump(); }); }
 /* 演出保險：單一段演出超過時間還沒結束，就直接略過並回報，避免畫面停住、看起來像電腦不動 */
 let STUCK = 0;
@@ -973,20 +991,22 @@ function updateRplBar(step, total) {
   $('#rplPause').textContent = RPL.paused ? '繼續' : '暫停';
   $('#rplSpd').textContent = '速度 ' + RPL_SPDS[RPL.spdIdx][1];
 }
-function resetGame() { emoReset(); clearOppLook(); closeRps(); const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; try { FWFX.clearChain(); } catch (e) { } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; PROMPT = null; PICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); closeBubble(); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
+function resetGame() { emoReset(); clearOppLook(); closeRps(); const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; try { FWFX.clearChain(); } catch (e) { } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); closeBubble(); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
 function showResult() {
   clearOppLook();
+  const fv = FINAL_V || V;
+  if (!fv) return;
   const wasReplay = MODE === 'replay';
   const rplRec = wasReplay ? RPL.rec : null;
   const rb = $('#replayBar'); if (rb) rb.hidden = true;
-  let savedRec = null;
-  if (!wasReplay && !TUTOR && window.FWREPLAY && (MODE === 'ai' || MODE === 'host')) {
-    savedRec = FWREPLAY.finishRec({ winner: V.winner, turns: V.turn, reason: V.reason });
-    if (MODE === 'host' && savedRec) send({ t: 'replay', rec: Object.assign({}, savedRec, { viewMe: 1 }) });
+  if (!wasReplay && !FINAL_REC && !TUTOR && window.FWREPLAY && (MODE === 'ai' || MODE === 'host')) {
+    FINAL_REC = FWREPLAY.finishRec({ winner: fv.winner, turns: fv.turn, reason: fv.reason });
+    if (MODE === 'host' && FINAL_REC) send({ t: 'replay', rec: Object.assign({}, FINAL_REC, { viewMe: 1 }) });
   }
-  const w = V.winner, me = V.me; const box = $('#result .resin'); box.classList.toggle('lose', w !== me && w >= 0);
+  const savedRec = FINAL_REC;
+  const w = fv.winner, me = fv.me; const box = $('#result .resin'); box.classList.toggle('lose', w !== me && w >= 0);
   if (window.FWSND) { FWSND.music(null); setTimeout(() => FWSND.sfx(w >= 0 && w !== me ? 'defeat' : 'victory'), 500); }
-  $('#resT').textContent = w < 0 ? '平手' : w === me ? '勝利' : '敗北'; $('#resR').textContent = V.reason;
+  $('#resT').textContent = w < 0 ? '平手' : w === me ? '勝利' : '敗北'; $('#resR').textContent = fv.reason;
   $('#bAgain').hidden = wasReplay;
   $('#bAgain').disabled = false; $('#bAgain').textContent = '再戰一次';
   const wr = $('#bWatchReplay');
@@ -999,20 +1019,25 @@ function showResult() {
       if (target) startReplay(target);
     };
   }
-  setTimeout(() => { if (V && V.over) $('#result').hidden = false; }, 700);
+  setTimeout(() => { if (isDuelOver()) $('#result').hidden = false; }, 700);
   if (wasReplay) { $('#resNote').textContent = '回放結束'; return; }
-  saveResult(w < 0 ? 'draw' : w === me ? 'win' : 'lose');
+  if (RECORDED === SESSION) { $('#resNote').textContent = RES_NOTE; return; }
+  saveResult(w < 0 ? 'draw' : w === me ? 'win' : 'lose', fv.reason, fv);
 }
 /* 對戰結果記到雲端（登入才記；教學場不記；同一場只記一次） */
-function saveResult(result, why) {
-  const note = $('#resNote');
-  if (RECORDED === SESSION) return; RECORDED = SESSION; note.textContent = '';
-  if (TUTOR) { if (window.FWTUTOR) FWTUTOR.done(result); note.textContent = '教學場不計入排行榜'; return; }
+function setResNote(s, txt) { if (s === SESSION) { RES_NOTE = txt; const note = $('#resNote'); if (note) note.textContent = txt; } }
+function saveResult(result, why, viewObj) {
+  const fv = viewObj || FINAL_V || V;
+  if (!fv || MODE === 'replay') return;
+  if (RECORDED === SESSION) return; RECORDED = SESSION;
+  const s = SESSION;
+  setResNote(s, '');
+  if (TUTOR) { if (window.FWTUTOR) FWTUTOR.done(result); setResNote(s, '教學場不計入排行榜'); return; }
   const C = window.FWCloud; if (!C) return;
-  if (!C.user) { note.textContent = '用 Google 登入後，戰績會計入排行榜'; return; }
-  const s = SESSION; note.textContent = '記錄戰績中…';
-  C.recordMatch({ nick: V.names[V.me], mode: MODE === 'ai' ? 'ai' : 'pvp', result, turns: V.turn, reason: why || V.reason, oppNick: V.names[1 - V.me], oppUid: MODE === 'ai' ? null : oppUid, deckName: FWDECK.activeName(), deckCode: FWDECK.code() })
-    .then(r => { if (s === SESSION) note.textContent = r.ok ? '戰績已計入排行榜' : '戰績沒有記錄成功'; }, () => { if (s === SESSION) note.textContent = '戰績沒有記錄成功'; });
+  if (!C.user) { setResNote(s, '用 Google 登入後，戰績會計入排行榜'); return; }
+  setResNote(s, '記錄戰績中…');
+  C.recordMatch({ nick: fv.names[fv.me], mode: MODE === 'ai' ? 'ai' : 'pvp', result, turns: fv.turn, reason: why || fv.reason, oppNick: fv.names[1 - fv.me], oppUid: MODE === 'ai' ? null : oppUid, deckName: FWDECK.activeName(), deckCode: FWDECK.code() })
+    .then(r => setResNote(s, r.ok ? '戰績已計入排行榜' : '戰績沒有記錄成功'), () => setResNote(s, '戰績沒有記錄成功'));
 }
 const AI_NAME = '封王之主';
 /* 卡住偵測：電腦練習中超過 25 秒畫面與狀態都沒有前進、也不是在等玩家操作時，記一筆回報，方便找出原因 */
@@ -1307,8 +1332,8 @@ const POPT = (() => { const m = /[?&]ps=([\w.]+):(\d+)/.exec(location.search); r
 let hostCode = '', hostPublic = false;
 function myUid() { try { const u = window.FWCloud && FWCloud.user; return u ? u.id : null; } catch (e) { return null; } }
 function send(m) { try { if (conn && conn.open) conn.send(m); } catch (e) { console.error(e); } }
-/* 玩家對戰中途離開：離開的一方記敗、留下的一方記勝（雙方都要有登入才記得到） */
-function pvpLive() { return (MODE === 'host' || MODE === 'guest') && V && !V.over && V.turn >= 1; }
+/* 玩家對戰中途離開：離開的一方記敗、留下的一方記勝（雙方都要有登入才記得到；已分出勝負時絕不誤判） */
+function pvpLive() { return (MODE === 'host' || MODE === 'guest') && V && !isDuelOver() && V.turn >= 1; }
 function forfeit(result, why) { if (!pvpLive()) return; saveResult(result, why); }
 function netReset() { if (hostPublic && hostCode && window.FWCloud) FWCloud.unpublishRoom(hostCode); try { if (conn) conn.close(); } catch (e) { } try { if (peer) peer.destroy(); } catch (e) { } conn = null; peer = null; oppRoomLook = null; oppCaps = {}; hostCode = ''; hostPublic = false; const cr = $('#bCopyRoom'); if (cr) cr.hidden = true; const pr = $('#bPubRoom'); if (pr) { pr.hidden = true; pr.textContent = '公開到大廳'; } }
 function toLobby(msg) { netReset(); resetGame(); MODE = ''; oppUid = null; $('#menuRoom').hidden = true; $('#menuMain').hidden = false; show('lobby'); if (msg) toast(msg, 3500); }
@@ -1369,7 +1394,16 @@ function onData(m) {
       showEmote(1, m.id);
       break;
     }
-    case 'bye': forfeit('win', '對手中途離開'); toLobby('對手離開了房間'); break;
+    case 'bye': {
+      if (isDuelOver() || m.over) {
+        if (FINAL_V) onDuelDecided(FINAL_V);
+        netReset();
+        $('#bAgain').disabled = true; $('#bAgain').textContent = '對手已離開';
+        toast('對手已離開房間', 3000);
+        break;
+      }
+      forfeit('win', '對手中途離開'); toLobby('對手離開了房間'); break;
+    }
   }
 }
 function tryAgain() {
@@ -1386,8 +1420,17 @@ function tryAgain() {
 }
 function wire(c) {
   conn = c; c.on('data', onData);
-  c.on('close', () => { if (conn === c && (MODE === 'host' || MODE === 'guest')) { forfeit('win', '對手連線中斷'); toLobby('與對手的連線中斷'); } });
-  c.on('error', () => { if (conn === c) toLobby('連線發生錯誤'); });
+  c.on('close', () => {
+    if (conn === c && (MODE === 'host' || MODE === 'guest')) {
+      if (isDuelOver()) {
+        netReset();
+        $('#bAgain').disabled = true; $('#bAgain').textContent = '對手已離開';
+        return;
+      }
+      forfeit('win', '對手連線中斷'); toLobby('與對手的連線中斷');
+    }
+  });
+  c.on('error', () => { if (conn === c && !isDuelOver()) toLobby('連線發生錯誤'); });
 }
 function code4() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function peerErr(e) {
@@ -1472,10 +1515,12 @@ $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') whenReady((
 $('#bCancel').onclick = () => toLobby();
 let quitT = 0;
 $('#bQuit').onclick = () => {
-  if (MODE !== 'ai' && !(V && V.over)) { const n = Date.now(); if (n - quitT > 3000) { quitT = n; toast(window.FWCloud && FWCloud.user ? '對戰中，再按一次「離開對戰」退出（會記一場敗）' : '對戰中，再按一次「離開對戰」即可退出房間'); return; } }
-  forfeit('lose', '中途離開'); send({ t: 'bye' }); setTimeout(() => toLobby(), 60);
+  const over = isDuelOver();
+  if (MODE !== 'ai' && MODE !== 'replay' && !over) { const n = Date.now(); if (n - quitT > 3000) { quitT = n; toast(window.FWCloud && FWCloud.user ? '對戰中，再按一次「離開對戰」退出（會記一場敗）' : '對戰中，再按一次「離開對戰」即可退出房間'); return; } }
+  if (!over) forfeit('lose', '中途離開');
+  send({ t: 'bye', over }); setTimeout(() => toLobby(), 60);
 };
-$('#bBack').onclick = () => { send({ t: 'bye' }); setTimeout(() => toLobby(), 60); };
+$('#bBack').onclick = () => { send({ t: 'bye', over: isDuelOver() }); setTimeout(() => toLobby(), 60); };
 $('#bAgain').onclick = () => {
   if (MODE === 'ai') return openRps('ai', aiOppName());
   again.me = true; send({ t: 'again', look: myLook() }); $('#bAgain').disabled = true; $('#bAgain').textContent = '等待對手…'; tryAgain();
