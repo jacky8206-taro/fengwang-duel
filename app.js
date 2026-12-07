@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1207ux1';
+const CV = '?v=1207ux2';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 let oppLook = null, oppRoomLook = null, oppLookSeq = 0;
@@ -1312,7 +1312,7 @@ $('#phaseBtn').onclick = () => {
     nd.type = 'button';
     nd.className = 'pht-node' + (isCur ? ' cur' : targetO ? ' go' : '');
     nd.disabled = !targetO;
-    nd.innerHTML = '<i>' + abbr + '</i><span>' + lbl + '</span><em>' + (isCur ? '目前' : targetO ? '點選前往' : '無法前往') + '</em>';
+    nd.innerHTML = '<i>' + abbr + '</i><span>' + lbl + '</span>';
     if (targetO) nd.onclick = () => { haptic(8); answer(targetO.id); };
     rail.appendChild(nd);
   });

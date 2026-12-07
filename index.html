@@ -35,10 +35,10 @@ window.FWSW = new Promise(function (done) {
 <section id="lobby" class="screen on">
   <div class="ltools"><button class="btn dark sm" id="bRank">排行榜</button><button class="btn dark sm" id="bLook">外觀</button><button class="btn dark sm" id="bLSet" aria-expanded="false" aria-controls="lobbySet">設定</button><button class="btn dark sm" id="bHelp">規則說明</button><div class="lset" id="lobbySet" hidden></div></div>
   <div class="crest">
-    <div class="orn">◆ INTERNAL EDITION ◆</div>
+    
     <h1 class="logo"><img src="ui_logo.webp" alt="封王決鬥"></h1>
     <div class="rule"></div>
-    <p class="tag">收藏只是序章，決鬥才是開始。</p>
+    <p class="tag">三分鐘一局，巨爽巨解壓。</p>
   </div>
   <div class="panel" id="menuMain">
     <div class="acct" id="acct"></div>
@@ -175,7 +175,7 @@ window.FWSW = new Promise(function (done) {
 <h3>新手教學與排行榜</h3><p>第一次玩可以從大廳的「新手教學」開始：對手只有 4000 生命值，過程中會一步步提示該怎麼做。用 Google 登入後，「電腦練習」與連線對戰的結果會記到右上角的「排行榜」（教學場不計；玩家對戰中途離開算輸）。</p>
 <h3>操作</h3><p>發光的卡片代表可以行動，點一下會在卡片上方出現行動選單。右側的圓形按鈕切換回合階段（進入戰鬥、結束回合）。選擇對象時直接點戰場上發光的卡片。點休假區、辭退區可查看內容。</p>
 </div><div class="mbtns"><button class="btn" id="helpClose">了解</button></div></div></div>
-<div id="result" class="ov" hidden><div class="resin"><div class="rays"></div><div class="resorn">◆ DUEL END ◆</div><h2 id="resT">勝利</h2><p id="resR"></p><p id="resNote" class="resnote"></p><div class="mbtns"><button class="btn" id="bAgain">再戰一次</button><button class="btn blue" id="bWatchReplay" hidden>觀看回放</button><button class="btn ghost" id="bBack">回到大廳</button></div></div></div>
+<div id="result" class="ov" hidden><div class="resin"><div class="rays"></div><h2 id="resT">勝利</h2><p id="resR"></p><p id="resNote" class="resnote"></p><div class="mbtns"><button class="btn" id="bAgain">再戰一次</button><button class="btn blue" id="bWatchReplay" hidden>觀看回放</button><button class="btn ghost" id="bBack">回到大廳</button></div></div></div>
 <div id="dkDlg" class="ov" hidden><div class="modalin dlgin"><div class="ribbon" id="dkDlgT"></div><p id="dkDlgM"></p><input id="dkDlgI" class="dlginput" maxlength="12"><div class="mbtns"><button class="btn" id="dkDlgOk">確定</button><button class="btn dark" id="dkDlgNo">取消</button></div></div></div>
 <div id="rank" class="ov" hidden><div class="modalin rankin"><div class="ribbon">排行榜</div><div class="dktabs rtabs" id="rankTabs"><button data-k="pvp" class="on">玩家對戰</button><button data-k="ai">電腦練習</button><button data-k="me">我的戰績</button><button data-k="decks">公開牌組</button></div><div id="rankBody" class="rankbody"></div><div class="mbtns"><button class="btn" id="rankClose">關閉</button></div></div></div>
 <div id="dkPre" class="ov" hidden><div class="modalin dlgin"><div class="ribbon">推薦牌組</div><p>選一副現成的牌組帶入，之後可以再自己調整。會取代目前編輯中的內容，記得按「儲存」。</p><div id="dkPreList" class="prelist"></div><div class="mbtns"><button class="btn dark" id="dkPreNo">取消</button></div></div></div>
@@ -186,20 +186,20 @@ window.FWSW = new Promise(function (done) {
 <div id="skipHint">點一下畫面略過</div>
 
 <script src="supabase.min.js"></script>
-<script src="cloud.js?v=1207ux1"></script>
+<script src="cloud.js?v=1207ux2"></script>
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1207ux1"></script>
-<script src="cards.js?v=1207ux1"></script>
-<script src="ai.js?v=1207ux1"></script>
+<script src="engine.js?v=1207ux2"></script>
+<script src="cards.js?v=1207ux2"></script>
+<script src="ai.js?v=1207ux2"></script>
 <script src="duelfx.js?v=1206fix1"></script>
-<script src="audio.js?v=1207ux1"></script>
+<script src="audio.js?v=1207ux2"></script>
 <script src="app.js?v=1206res1"></script>
 <script src="theme.js?v=1206sl1"></script>
-<script src="deck.js?v=1207ux1"></script>
-<script src="gallery.js?v=1207ux1"></script>
-<script src="replay.js?v=1207ux1"></script>
-<script src="tutor.js?v=1207ux1"></script>
-<script src="orbit.js?v=1207ux1"></script>
-<script src="pwa.js?v=1207ux1"></script>
+<script src="deck.js?v=1207ux2"></script>
+<script src="gallery.js?v=1207ux2"></script>
+<script src="replay.js?v=1207ux2"></script>
+<script src="tutor.js?v=1207ux2"></script>
+<script src="orbit.js?v=1207ux2"></script>
+<script src="pwa.js?v=1207ux2"></script>
 </body>
 </html>
