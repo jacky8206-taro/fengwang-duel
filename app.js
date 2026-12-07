@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1206ux7';
+const CV = '?v=1207ux1';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 let oppLook = null, oppRoomLook = null, oppLookSeq = 0;
@@ -1545,9 +1545,9 @@ function resolveRpsHands() {
   $('#rpsRand').hidden = true;
   $('#rpsMsg').textContent = '硬幣擲出中…';
   const c = $('#coin');
-  c.style.transition = 'none'; c.style.transform = 'rotateY(0deg)'; void c.offsetWidth;
+  c.style.transition = 'none'; c.style.transform = 'rotateX(0deg)'; void c.offsetWidth;
   c.style.transition = 'transform 1.6s cubic-bezier(.15,.7,.25,1)';
-  c.style.transform = 'rotateY(' + (1800 + (face ? 180 : 0)) + 'deg)';
+  c.style.transform = 'rotateX(' + (1800 + (face ? 180 : 0)) + 'deg)';
   c.parentNode.classList.remove('toss'); void c.offsetWidth; c.parentNode.classList.add('toss');
   RPS.t = setTimeout(() => {
     if (!RPS) return;
