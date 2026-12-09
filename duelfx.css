@@ -365,5 +365,8 @@ body.embedded.port #gearMenu{top:104px}
 @keyframes cfxSlam{0%{transform:scale(2.6);opacity:0}22%{transform:scale(.94);opacity:1}30%{transform:scale(1.03)}38%{transform:scale(1)}78%{opacity:1}100%{transform:scale(1.1);opacity:0}}
 @keyframes cfxSwirl{0%{transform:scale(.3) rotate(160deg);opacity:0}35%{transform:scale(1.02) rotate(0);opacity:1}75%{transform:scale(1) rotate(-12deg);opacity:1}100%{transform:scale(.6) rotate(-120deg);opacity:0}}
 @keyframes cfxPulse{0%{transform:scale(.7);opacity:0}25%{transform:scale(1.04);opacity:1}45%{transform:scale(.98)}60%{transform:scale(1.03)}80%{opacity:1}100%{transform:scale(1.12);opacity:0}}
-@media (prefers-reduced-motion:reduce){.cfx img{animation-name:cfxFade!important}}
+@media (prefers-reduced-motion:reduce){.cfx img{animation-name:cfxFade!important}#fxc{display:none!important}}
 @keyframes cfxFade{0%,100%{opacity:0}20%,80%{opacity:1}}
+
+/* ===== 程序化 Canvas 動效圖層（00GameDevs 風格加法光暈／粒子／法陣／煙花） ===== */
+#fxc{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:38}

@@ -1355,4 +1355,12 @@ body.land #chainSheet.col .cs-box{bottom:calc(var(--hh)*var(--hv,.62) + 8px + en
 #chainSheet.col .cs-top{gap:10px}
 #chainSheet.col .cs-tog{width:26px;height:26px;font-size:11px;border-color:rgba(158,226,255,.7);color:#9ee2ff;animation:mpBounce 1.4s ease-in-out infinite}
 
-@media (prefers-reduced-motion:reduce){#modalPill,#modalPill::before,#modalPill .mp-spark,#modalPill .mp-arr,#chainSheet.col .cs-box,#chainSheet.col .cs-tog,.cs-col-lbl i{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#modalPill,#modalPill::before,#modalPill .mp-spark,#modalPill .mp-arr,#chainSheet.col .cs-box,#chainSheet.col .cs-tog,.cs-col-lbl i,.screen.on{animation:none!important}}
+
+/* ===== 全站微動效優化（畫面柔和轉場、雕塑按鈕發光光暈） ===== */
+.screen.on{animation:scrFade .24s ease-out both}
+@keyframes scrFade{from{opacity:0}to{opacity:1}}
+.btn:not(:disabled){transition:transform .12s cubic-bezier(.2,1.2,.4,1),filter .18s ease}
+.btn:not(:disabled):hover{filter:drop-shadow(0 4px 8px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(255,224,132,.46)) brightness(1.13)}
+.btn.blue:not(:disabled):hover,.btn.ghost:not(:disabled):hover,.btn.pur:not(:disabled):hover,.btn.teal:not(:disabled):hover{filter:drop-shadow(0 4px 8px rgba(0,0,0,.6)) drop-shadow(0 0 13px rgba(100,224,255,.52)) brightness(1.14)}
+.btn.red:not(:disabled):hover{filter:drop-shadow(0 4px 8px rgba(0,0,0,.6)) drop-shadow(0 0 13px rgba(255,96,120,.55)) brightness(1.14)}

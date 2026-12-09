@@ -8,7 +8,13 @@ const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 let H = { T: () => 1, big: () => true, BG: i => (window.FWSLEEVE ? FWSLEEVE.url() : 'url(c00.webp)') };
-const FX = { init(h) { H = Object.assign(H, h); } };
+const FXC = () => window.FWFXC || null;
+const FX = {
+  init(h) { H = Object.assign(H, h); if (FXC()) FXC().init({ lite }); },
+  cardBurst(id, x, y, opt) { if ((H.skipping && H.skipping()) || !FXC()) return; FXC().card(id, x, y, opt); },
+  clearCanvas() { if (FXC()) FXC().clear(); },
+  victoryFireworks() { if (FXC()) FXC().victoryFireworks(); }
+};
 const lite = () => (H.fxq ? H.fxq() === 'std' : false) || RM.matches;
 const layer = () => $('#fx');
 function mk(cls, parent, html) { const n = document.createElement('div'); n.className = cls; if (html != null) n.innerHTML = html; (parent || layer()).appendChild(n); return n; }
@@ -180,14 +186,26 @@ FX.enhanceShow = function (w, e, src) {
   if (src) {
     const s = rect(src); w.style.setProperty('--dx', (s.x - r.x).toFixed(0) + 'px'); w.style.setProperty('--dy', (s.y - r.y).toFixed(0) + 'px'); w.style.setProperty('--s0', Math.max(.12, Math.min(.9, s.w / r.w)).toFixed(3));
   } else { w.style.setProperty('--dx', '0px'); w.style.setProperty('--dy', (innerHeight * .4).toFixed(0) + 'px'); w.style.setProperty('--s0', '.3'); }
-  // 卡片落定瞬間的火花與衝擊環
-  const T = H.T(); soon(() => { if (!w.isConnected) return; const q = rect(w); sparks(q.x, q.y, 18, e.p === H.me() ? 'gold' : 'pink', q.w * .9); ring(q.x, q.y, q.w * 1.9, e.p === H.me() ? 'gold' : 'pink', 600); }, 200 * T);
+  // 卡片落定瞬間的火花、衝擊環與該卡專屬 00GameDevs 程序化特效
+  const T = H.T();
+  const isMon = typeof FW !== 'undefined' && FW.D && FW.D[e.i] && FW.D[e.i].kind === 'm';
+  soon(() => {
+    if (!w.isConnected) return;
+    const q = rect(w);
+    sparks(q.x, q.y, 18, e.p === H.me() ? 'gold' : 'pink', q.w * .9);
+    ring(q.x, q.y, q.w * 1.9, e.p === H.me() ? 'gold' : 'pink', 600);
+    if (FXC() && e.i) {
+      const mode = e.k === 'act' ? (isMon ? 'act' : 'charge') : e.k;
+      FXC().card(e.i, q.x, q.y, { scale: e.big ? 1.24 : (e.k === 'act' && isMon ? 1.14 : 0.96), mode, opp: e.p !== H.me(), T });
+    }
+  }, 190 * T);
 };
 
-/* ---------- 召喚門（特殊出勤、上級出勤） ---------- */
-FX.gate = async function (opp) {
+/* ---------- 召喚門（特殊出勤、上級出勤 — 結合 #41 星紋之門） ---------- */
+FX.gate = async function (opp, cardId) {
   if (!H.big()) return; const T = H.T();
   const c = H.center(!opp); const S = Math.min(innerWidth, innerHeight) * (lite() ? .62 : .54); snd('summon_big');
+  if (FXC()) FXC().gate(c.x, c.y, opp, cardId, T);
   let h = '<i class="g-ring"></i><i class="g-ring g-ring2"></i><i class="g-frame"></i><i class="g-core"></i>';
   for (let k = 0; k < 4; k++) h += '<i class="g-ar" style="--r:' + (k * 90) + 'deg"></i>';
   const nb = lite() ? 4 : 7; for (let k = 0; k < nb; k++) h += '<i class="g-bm" style="--r:' + (k * (360 / nb) + rnd(-12, 12)).toFixed(0) + 'deg;--d:' + (rnd(0, .25)).toFixed(2) + 's"></i>';
@@ -285,7 +303,11 @@ FX.chainLink = async function (n, list) {
     const w = chainBetween(box, a, b, k === n - 1 ? 'new' : '', k === n - 1 ? 26 * T : 0); w.style.zIndex = 20;
   }
   snd('chain', { rate: 1 + Math.min(4, n - 2) * .05 });
-  soon(() => { const e = chainEnds(L, n - 1)[1]; sparks(e.x, e.y, 16, 'cyan', 90); ring(e.x, e.y, 120, 'cyan', 450); shake(1); }, 260 * T);
+  soon(() => {
+    const ends = chainEnds(L, n - 1), e = ends[1];
+    sparks(e.x, e.y, 16, 'cyan', 90); ring(e.x, e.y, 120, 'cyan', 450); shake(1);
+    if (FXC()) FXC().chainArc(ends[0].x, ends[0].y, e.x, e.y, list[n] && list[n].p !== H.me());
+  }, 240 * T);
   // 大數字
   const P = L.pos[n]; const num = at(mk('ch-big' + (list[n].p === H.me() ? '' : ' o'), box, String(n)), P.x - P.w * .42, P.y + P.w * .6);
   num.style.fontSize = Math.max(64, P.w * .78) + 'px';
@@ -401,12 +423,16 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
     const blocked = info.def && info.av <= info.dv, broke = info.def && info.av > info.dv;
     const heavy = !blocked && (info.direct || (info.av != null && info.av >= 2200));
     if (tgtEl && !blocked) { const sk = tfig || tgtEl; sk.classList.remove('struck'); void sk.offsetWidth; sk.classList.add('struck'); setTimeout(() => sk.classList.remove('struck'), 500); }
-    if (blocked || broke) H.vfx('shield', rb.x, rb.y, S * 2.2, S * 2.2, 'v-shield', 900 * T + 100);
+    if (blocked || broke) {
+      H.vfx('shield', rb.x, rb.y, S * 2.2, S * 2.2, 'v-shield', 900 * T + 100);
+      if (FXC()) FXC().shieldBlock(rb.x, rb.y, S * 1.45, broke);
+    }
     if (broke) soon(() => shieldShatter(rb.x, rb.y, S * 1.1), 160 * T);
     if (!blocked) {
       // 命中瞬間同步程序化衝擊幀（重擊／直擊：雙段黑白反相閃幀＋命中頓幀；輕擊：命中點放射星爆）
       H.vfx('slash', rb.x, rb.y, S * 3.4, S * 1.7, 'v-slash', 560 * T + 100, ang - Math.PI / 6);
       await impactFrame(rb.x, rb.y, { heavy, direct: !!info.direct, mine: !!info.mine, ang, S, hitStop: 80 });
+      if (FXC()) FXC().slashHit(rb.x, rb.y, ang, { heavy, direct: !!info.direct, mine: !!info.mine, S });
       // 回彩爆發：衝擊波、粒子、短震與鏡頭衝擊
       H.vfx('burst', rb.x, rb.y, S * 2.6, S * 2.6, 'v-burst', 640 * T + 100);
       ring(rb.x, rb.y, S * 3.2, 'white', 520); if (!lite()) ring(rb.x, rb.y, S * 4.6, 'gold thin', 760);
@@ -452,6 +478,7 @@ FX.destroy = function (r, gyEl) {
   ring(r.x, r.y, r.w * 2.4, 'purple', 650);
   if (lite()) return;
   const g = gyEl ? rect(gyEl) : null;
+  if (g && FXC()) FXC().destroyWisps(r.x, r.y, g.x, g.y);
   for (let k = 0; k < 10; k++) {
     const s = at(mk('smoke'), r.x + rnd(-r.w * .4, r.w * .4), r.y + rnd(-r.h * .3, r.h * .3)); const z = rnd(14, 30); size(s, z, z);
     const tx = g ? (g.x - r.x) * rnd(.5, 1) : rnd(-40, 40), ty = g ? (g.y - r.y) * rnd(.5, 1) : rnd(-80, -30);
@@ -464,7 +491,10 @@ FX.absorb = function (pileEl, kind) {
   snd('absorb');
   if (!pileEl) return; const r = rect(pileEl);
   const v = low(later(size(at(mk('absorb ' + kind), r.x, r.y), r.w * 2.4), 900)); v.innerHTML = '<i></i>';
-  if (kind === 'rm') H.vfx('pillar', r.x, r.y + r.h * .5, r.w * 1.4, r.h * 2.4, 'v-pillar v-purple', 900);
+  if (kind === 'rm') {
+    H.vfx('pillar', r.x, r.y + r.h * .5, r.w * 1.4, r.h * 2.4, 'v-pillar v-purple', 900);
+    if (FXC()) FXC().blackHole(r.x, r.y, r.w * 1.25);
+  }
   sparks(r.x, r.y, 10, kind === 'rm' ? 'pink' : 'cyan', r.w);
 };
 
@@ -474,7 +504,12 @@ FX.statDelta = function (zone, delta) {
   if (!zone || !delta) return; const st = zone.querySelector('.stat') || zone; const r = rect(st);
   const t = low(at(mk('sdelta ' + (delta > 0 ? 'up' : 'dn'), null, (delta > 0 ? '▲ +' : '▼ ') + delta), r.x, r.t - 6)); later(t, 1300);
   st.classList.remove('chg'); void st.offsetWidth; st.classList.add('chg');
-  const card = zone.querySelector('.card'); if (card) { const c = rect(card); H.vfx(delta > 0 ? 'heal' : 'burst', c.x, c.y, c.w * 1.8, c.w * 1.8, delta > 0 ? 'v-heal' : 'v-burst', 900); }
+  const card = zone.querySelector('.card');
+  if (card) {
+    const c = rect(card);
+    H.vfx(delta > 0 ? 'heal' : 'burst', c.x, c.y, c.w * 1.8, c.w * 1.8, delta > 0 ? 'v-heal' : 'v-burst', 900);
+    if (FXC()) { if (delta > 0) FXC().healAura(c.x, c.y, c.w * 1.15); else FXC().dmgBurst(c.x, c.y, c.w * 0.95); }
+  }
 };
 
 /* ---------- 傷害 ---------- */
@@ -530,6 +565,7 @@ FX.finalBlow = async function (pt, side) {
   }
   const p = clampPt(pt || { x: innerWidth / 2, y: innerHeight * .3 }, innerWidth * .2, innerHeight * .2);
   await impactFrame(p.x, p.y, { heavy: true, direct: true, lethal: true, mine: true, ang: -0.78, S: Math.min(innerWidth, innerHeight) * .26 });
+  if (FXC()) FXC().finalBlow(p.x, p.y);
   flash('white', 300); punchStage(); shake(3);
   ring(p.x, p.y, Math.min(innerWidth, innerHeight) * 1.1, 'white big', 900); ring(p.x, p.y, Math.min(innerWidth, innerHeight) * .7, 'gold', 700);
   at(size(later(mk('spdl big'), 800), Math.max(innerWidth, innerHeight) * 1.3), p.x, p.y);
@@ -547,8 +583,8 @@ FX.damage = async function (side, n, lpEl, plateEl, heal) {
   const p = clampPt(hit || H.center(side === 0), Math.min(220, innerWidth * .26), Math.min(150, innerHeight * .2));
   const big = at(mk('dmgx' + (heal ? ' heal' : '') + (lethal ? ' lethal' : ''), null, '<i class="dx-ring"></i><b>' + (heal ? '+' : '') + n + '</b>'), p.x, p.y);
   big.style.setProperty('--dd', (1250 * T + 300) + 'ms'); later(big, 1250 * T + 320);
-  if (!heal) { H.vfx('burst', pr.x, pr.y, 240, 240, 'v-burst', 700 * T + 100); mk('vign ' + (side === 0 ? 'me' : 'opp')).addEventListener('animationend', e => e.target.remove()); if (!hit) shake(1); }
-  else H.vfx('heal', pr.x, pr.y - 20, 260, 260, 'v-heal', 1200 * T + 100);
+  if (!heal) { H.vfx('burst', pr.x, pr.y, 240, 240, 'v-burst', 700 * T + 100); if (!hit && !lethal && FXC()) FXC().dmgBurst(p.x, p.y, 115); mk('vign ' + (side === 0 ? 'me' : 'opp')).addEventListener('animationend', e => e.target.remove()); if (!hit) shake(1); }
+  else { H.vfx('heal', pr.x, pr.y - 20, 260, 260, 'v-heal', 1200 * T + 100); if (FXC()) FXC().healAura(pr.x, pr.y, 110); }
   plateEl.classList.remove('hit', 'healed'); void plateEl.offsetWidth; plateEl.classList.add(heal ? 'healed' : 'hit');
   // 生命值條：主條立刻縮，白色殘影延遲跟上
   const bar = plateEl.querySelector('.lpbar span'), lb = plateEl.querySelector('.lpbar');
@@ -563,10 +599,11 @@ FX.damage = async function (side, n, lpEl, plateEl, heal) {
   await wait(220 * T);
 };
 
-/* ---------- 無效封印 ---------- */
+/* ---------- 無效封印（結合 #53 闇鏈崩陣） ---------- */
 FX.stamp = async function (txt) {
   snd('negate');
   const T = H.T(); const s = at(mk('seal', null, '<i></i><b>' + txt + '</b>'), innerWidth / 2, innerHeight * .44); later(s, 1100 * T + 200);
+  if (FXC()) FXC().negateSeal(innerWidth / 2, innerHeight * .44);
   soon(() => shake(1), 160 * T); await wait(650 * T);
 };
 
