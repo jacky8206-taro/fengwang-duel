@@ -1309,3 +1309,50 @@ body.theme-island #banner{--x0:0.28;--y0:0.4;--x1:0.72;--y1:0.71;--asp:1180/168;
 @keyframes canSweep{0%{background-position:130% 0}55%,100%{background-position:-30% 0}}
 .hand .card.can::after{content:"";position:absolute;right:-5px;top:-5px;width:20px;height:20px;z-index:4;pointer-events:none;background:radial-gradient(circle,#fff 0 12%,rgba(255,240,180,.95) 18%,transparent 42%),linear-gradient(90deg,transparent 40%,#fff 50%,transparent 60%) center/100% 2px no-repeat,linear-gradient(0deg,transparent 40%,#fff 50%,transparent 60%) center/2px 100% no-repeat;filter:drop-shadow(0 0 4px #ffd866);animation:canTwinkle 1.6s ease-in-out infinite}
 @keyframes canTwinkle{0%,100%{opacity:.35;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(45deg)}}
+
+/* ===== 選擇視窗與連鎖面板：縮小查看戰場＋發光返回膠囊 ===== */
+#modal{cursor:pointer}
+#modal .modalin{cursor:default;padding-top:26px;padding-bottom:22px}
+.mtop{display:flex;justify-content:flex-end;margin:-6px -2px -6px;pointer-events:none}
+.mmin{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;border:1px solid rgba(233,200,119,.65);background:linear-gradient(180deg,rgba(18,46,96,.92),rgba(6,16,38,.95));color:#ffe9a8;font-family:var(--text);font-size:12px;font-weight:700;letter-spacing:.06em;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,240,190,.2);transition:transform .12s,border-color .15s,background .15s,box-shadow .15s}
+.mmin i{font-style:normal;font-size:10px;line-height:1;opacity:.9}
+.mmin:hover{border-color:#fff3c4;background:linear-gradient(180deg,rgba(28,68,136,.96),rgba(10,26,60,.98));box-shadow:0 0 14px rgba(233,200,119,.45),0 3px 12px rgba(0,0,0,.55)}
+.mmin:active{transform:scale(.94)}
+.mhint{text-align:center;font-family:var(--text);font-size:11.5px;letter-spacing:.08em;color:rgba(210,224,255,.72);margin-top:-2px;user-select:none}
+body.land #modal .modalin{gap:8px;padding-top:22px;padding-bottom:16px}
+body.land .mtop{margin:-6px -2px -4px}
+body.land .mhint{font-size:10.5px;margin-top:-2px}
+
+/* 發光浮動返回膠囊（縮小後不擋手牌、場上與頂部資訊） */
+#modalPill{position:fixed;z-index:25;left:50%;bottom:calc(var(--hh)*var(--hv,.66) + 16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;max-width:min(92vw,420px);padding:10px 18px;border-radius:999px;border:1.5px solid #ffe49c;background:linear-gradient(180deg,rgba(18,52,112,.96),rgba(6,18,46,.98));color:#fff6d6;font-family:var(--text);font-size:14px;font-weight:900;letter-spacing:.06em;white-space:nowrap;cursor:pointer;box-shadow:0 0 0 1px rgba(3,7,22,.9),0 0 20px 3px rgba(233,200,119,.62),0 0 34px 6px rgba(56,182,255,.35),0 10px 26px rgba(0,0,0,.78);animation:pillIn .2s cubic-bezier(.2,1.35,.4,1) both,pillGlow 1.9s ease-in-out .2s infinite;overflow:hidden}
+#modalPill::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 30%,rgba(255,248,214,.38) 48%,rgba(255,255,255,.6) 50%,rgba(255,248,214,.38) 52%,transparent 70%);background-size:260% 100%;background-position:130% 0;animation:canSweep 2.4s ease-in-out infinite;pointer-events:none}
+#modalPill .mp-spark{flex:none;color:#ffe694;font-size:15px;line-height:1;text-shadow:0 0 8px #ffd866;animation:mpSpark 1.4s ease-in-out infinite}
+#modalPill .mp-txt{overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1}
+#modalPill .mp-arr{flex:none;font-size:11px;color:#9ee2ff;line-height:1;position:relative;z-index:1;animation:mpBounce 1.4s ease-in-out infinite}
+#modalPill:hover{filter:brightness(1.12)}
+#modalPill:active{transform:translateX(-50%) scale(.95)}
+body.port #modalPill{bottom:calc(var(--hh)*var(--hv,.66) + 106px + env(safe-area-inset-bottom));font-size:13.5px;padding:9px 16px}
+body.land #modalPill{bottom:calc(var(--hh)*var(--hv,.62) + 8px + env(safe-area-inset-bottom));font-size:13px;padding:8px 15px}
+#modalPill.nudge,#chainSheet.col .cs-box.nudge{animation:pillNudge .44s ease-in-out both,pillGlow 1.9s ease-in-out .44s infinite}
+@keyframes pillIn{from{opacity:0;transform:translateX(-50%) translateY(14px) scale(.92)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes pillGlow{0%,100%{border-color:#e9c877;box-shadow:0 0 0 1px rgba(3,7,22,.9),0 0 16px 2px rgba(233,200,119,.52),0 0 26px 4px rgba(56,182,255,.26),0 10px 26px rgba(0,0,0,.78)}50%{border-color:#fff8dc;box-shadow:0 0 0 1px rgba(3,7,22,.9),0 0 26px 6px rgba(255,222,120,.92),0 0 42px 10px rgba(80,196,255,.52),0 10px 28px rgba(0,0,0,.8)}}
+@keyframes mpSpark{0%,100%{opacity:.7;transform:scale(.92)}50%{opacity:1;transform:scale(1.2)}}
+@keyframes mpBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+@keyframes pillNudge{0%,100%{transform:translateX(-50%) scale(1)}20%{transform:translateX(calc(-50% - 7px)) scale(1.06)}45%{transform:translateX(calc(-50% + 7px)) scale(1.06)}70%{transform:translateX(calc(-50% - 4px)) scale(1.03)}}
+
+/* 手機連鎖／確認面板：點空白處收合、收合後統一成發光浮動膠囊 */
+#chainSheet:not(.col){pointer-events:auto;cursor:pointer}
+#chainSheet.col{pointer-events:none}
+#chainSheet .cs-box{cursor:default}
+.cs-hint{text-align:center;font-family:var(--text);font-size:11px;letter-spacing:.08em;color:rgba(210,224,255,.68);margin-top:-2px;user-select:none}
+.cs-col-lbl{display:none;align-items:center;gap:6px;font-family:var(--text);font-size:13.5px;font-weight:900;letter-spacing:.06em;color:#fff6d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-col-lbl i{font-style:normal;color:#ffe694;font-size:15px;text-shadow:0 0 8px #ffd866;animation:mpSpark 1.4s ease-in-out infinite}
+#chainSheet.col .cs-ttl,#chainSheet.col .cs-hint{display:none}
+#chainSheet.col .cs-col-lbl{display:inline-flex}
+#chainSheet.col .cs-box{width:auto;max-width:min(92vw,400px);padding:8px 14px 8px 16px;border-radius:999px;border:1.5px solid #ffe49c;background:linear-gradient(180deg,rgba(18,52,112,.96),rgba(6,18,46,.98));cursor:pointer;animation:pillIn .2s cubic-bezier(.2,1.35,.4,1) both,pillGlow 1.9s ease-in-out .2s infinite}
+body.port #chainSheet.col .cs-box{bottom:calc(var(--hh)*var(--hv,.66) + 106px + env(safe-area-inset-bottom))}
+body.land #chainSheet.col .cs-box{bottom:calc(var(--hh)*var(--hv,.62) + 8px + env(safe-area-inset-bottom))}
+#chainSheet.col .cs-top{gap:10px}
+#chainSheet.col .cs-tog{width:26px;height:26px;font-size:11px;border-color:rgba(158,226,255,.7);color:#9ee2ff;animation:mpBounce 1.4s ease-in-out infinite}
+
+@media (prefers-reduced-motion:reduce){#modalPill,#modalPill::before,#modalPill .mp-spark,#modalPill .mp-arr,#chainSheet.col .cs-box,#chainSheet.col .cs-tog,.cs-col-lbl i{animation:none!important}}

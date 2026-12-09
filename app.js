@@ -137,7 +137,7 @@ document.addEventListener('pointerdown', e => {
   const tgt = e.target && typeof e.target.closest === 'function' ? e.target : null;
   const t = document.getElementById('toast'); if (t && t.classList.contains('on') && !(tgt && tgt.closest('#gearMenu'))) t.classList.remove('on');
   const ep = document.getElementById('emoPanel'); if (ep && !ep.hidden && !(tgt && tgt.closest('#bEmote,#emoPanel'))) closeEmoPanel();
-  if (tgt && tgt.closest('#gear,#gearMenu,#rbtns,#logDrawer,#phaseBtn,#phaseMenu,#bubble,#modal,#msheet,#pickBar,#chainSheet,#cardTip,#replayBar,#list,#help,#result,#bEmote,#emoPanel,#rpsModal')) return;
+  if (tgt && tgt.closest('#gear,#gearMenu,#rbtns,#logDrawer,#phaseBtn,#phaseMenu,#bubble,#modal,#modalPill,#msheet,#pickBar,#chainSheet,#cardTip,#replayBar,#list,#help,#result,#bEmote,#emoPanel,#rpsModal')) return;
   const os = document.getElementById('oppSay'); if (os && !os.hidden && !PLAYING) { os.hidden = true; clearTimeout(sayT); }
   if (PLAYING && !PROMPT) { if (os) { os.hidden = true; clearTimeout(sayT); } skipNow(); }
 }, true);
@@ -1120,7 +1120,48 @@ async function pump() {
   if (my === SESSION) busy = false;
 }
 /* ---------- 提示 ---------- */
-function hideAll() { $('#modal').hidden = true; $('#pickBar').hidden = true; $('#msheet').hidden = true; $('#phaseMenu').hidden = true; const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); }
+let modalMin = false, modalPillMeta = { title: '', prog: '' }, modalBgDown = false;
+function updateModalPill() {
+  const mp = $('#modalPill'); if (!mp) return;
+  const lbl = '返回「' + (modalPillMeta.title || '選擇') + '」' + (modalPillMeta.prog || '');
+  mp.innerHTML = '<i class="mp-spark">✦</i><span class="mp-txt">' + escHtml(lbl) + '</span><i class="mp-arr">▲</i>';
+  mp.title = lbl;
+  mp.setAttribute('aria-label', lbl);
+}
+function setModalMin(min) {
+  if (!PROMPT || PROMPT.req.kind === 'idle' || PICK || ZPICK) return;
+  const cs = $('#chainSheet');
+  if (cs && !cs.hidden) return;
+  modalMin = !!min;
+  $('#modal').hidden = modalMin;
+  const mp = $('#modalPill');
+  if (mp) {
+    if (modalMin) { updateModalPill(); mp.classList.remove('nudge'); mp.hidden = false; }
+    else { mp.hidden = true; mp.classList.remove('nudge'); }
+  }
+  if (!modalMin) { closeBubble(); hideTip(true); }
+}
+function nudgePromptPill() {
+  const mp = $('#modalPill');
+  const csBox = $('#chainSheet.col .cs-box');
+  const el = (mp && !mp.hidden) ? mp : csBox;
+  if (!el) return;
+  el.classList.remove('nudge');
+  void el.offsetWidth;
+  el.classList.add('nudge');
+  clearTimeout(nudgePromptPill.t);
+  nudgePromptPill.t = setTimeout(() => el.classList.remove('nudge'), 520);
+}
+if ($('#mMin')) $('#mMin').onclick = ev => { ev.stopPropagation(); haptic(8); setModalMin(true); };
+if ($('#modal')) {
+  $('#modal').addEventListener('pointerdown', ev => { modalBgDown = ev.target === $('#modal'); });
+  $('#modal').addEventListener('click', ev => {
+    if (modalBgDown && ev.target === $('#modal')) { modalBgDown = false; haptic(8); setModalMin(true); }
+    else modalBgDown = false;
+  });
+}
+if ($('#modalPill')) $('#modalPill').onclick = ev => { ev.stopPropagation(); haptic(8); setModalMin(false); };
+function hideAll() { modalMin = false; modalBgDown = false; $('#modal').hidden = true; const mp = $('#modalPill'); if (mp) { mp.hidden = true; mp.classList.remove('nudge'); } $('#pickBar').hidden = true; $('#msheet').hidden = true; $('#phaseMenu').hidden = true; const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); }
 function answer(a) { if (!PROMPT) return; const p = PROMPT; PROMPT = null; PICK = null; ZPICK = null; hideAll(); render(); p.resolve(a); }
 function fieldPick(req) { return req.kind === 'pick' && req.opts.length && req.opts.every(o => o.u && (o.loc === 'mz' || o.loc === 'sz') && elOf(o.u)); }
 function zonePick(req) {
@@ -1139,19 +1180,39 @@ function openChainSheet(req, cards) {
   const cs = $('#chainSheet'); if (!cs) return false;
   cs.classList.remove('col');
   const showI = req.kind === 'response' ? ((cards && cards[0] && cards[0].i) || req.show || req.card || 0) : (req.show || req.card || 0);
+  const shortLbl = req.ribbon || RIB[req.kind] || '連鎖確認';
   cs.innerHTML =
     '<div class="cs-box">' +
-      '<div class="cs-top"><div class="cs-ttl">' + escHtml(req.title || '連鎖確認') + '</div><button type="button" class="cs-tog" aria-label="收合或展開">▼</button></div>' +
+      '<div class="cs-top"><div class="cs-ttl">' + escHtml(req.title || '連鎖確認') + '</div><div class="cs-col-lbl"><i>✦</i><span>返回「' + escHtml(shortLbl) + '」</span></div><button type="button" class="cs-tog" aria-label="收合查看戰場" title="收合查看戰場">▼</button></div>' +
       '<div class="cs-mid">' +
         (showI ? '<div class="cs-img' + (IS_TOK(showI) ? ' tok' : '') + '" style="background-image:' + BG(showI) + '" title="放大"></div>' : '') +
         '<div class="cs-btns"></div>' +
       '</div>' +
+      '<div class="cs-hint">點空白處可收合查看戰場</div>' +
     '</div>';
+  const box = cs.querySelector('.cs-box');
   const tog = cs.querySelector('.cs-tog');
+  let csBgDown = false;
+  const setCol = col => {
+    cs.classList.toggle('col', !!col);
+    tog.textContent = col ? '▲' : '▼';
+    tog.setAttribute('aria-label', col ? '展開選擇' : '收合查看戰場');
+    tog.title = col ? '展開選擇' : '收合查看戰場';
+    if (box) box.classList.remove('nudge');
+    if (!col) { closeBubble(); hideTip(true); }
+  };
   tog.onclick = ev => {
     ev.stopPropagation();
-    const col = cs.classList.toggle('col');
-    tog.textContent = col ? '▲' : '▼';
+    haptic(8);
+    setCol(!cs.classList.contains('col'));
+  };
+  if (box) box.onclick = ev => {
+    if (cs.classList.contains('col')) { ev.stopPropagation(); haptic(8); setCol(false); }
+  };
+  cs.onpointerdown = ev => { csBgDown = ev.target === cs && !cs.classList.contains('col'); };
+  cs.onclick = ev => {
+    if (csBgDown && ev.target === cs && !cs.classList.contains('col')) { csBgDown = false; haptic(8); setCol(true); }
+    else csBgDown = false;
   };
   const im = cs.querySelector('.cs-img');
   if (im && showI) im.onclick = ev => { ev.stopPropagation(); zoom(showI); };
@@ -1207,7 +1268,11 @@ function prompt(req) {
       }
     }
     const body = $('#mBody'), btns = $('#mBtns'); body.innerHTML = ''; btns.innerHTML = '';
-    $('#mTitle').textContent = req.ribbon || RIB[req.kind] || '選擇'; $('#mDesc').textContent = req.title;
+    modalMin = false; modalBgDown = false;
+    const mp = $('#modalPill'); if (mp) { mp.hidden = true; mp.classList.remove('nudge'); }
+    const mTtl = req.ribbon || RIB[req.kind] || '選擇';
+    modalPillMeta = { title: mTtl, prog: '' };
+    $('#mTitle').textContent = mTtl; $('#mDesc').textContent = req.title;
     const showI = req.show || req.card || 0; const ms = $('#mShow'); ms.style.display = showI ? '' : 'none'; if (showI) { ms.style.backgroundImage = BG(showI); ms.onclick = () => zoom(showI); }
     const mkBtn = (label, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = label; b.onclick = fn; btns.appendChild(b); return b; };
     if (req.kind === 'yesno' || req.kind === 'choice') {
@@ -1216,12 +1281,13 @@ function prompt(req) {
         if (o.sub != null) { b.classList.add('two'); b.innerHTML = '<b>' + o.label + '</b><small>' + (o.mine ? '<em class="me">我方 ' + o.mine + '</em>' : '') + (o.theirs ? '<em class="op">對方 ' + o.theirs + '</em>' : '') + (!o.mine && !o.theirs ? '<em>場上沒有</em>' : '') + '</small>'; b.title = o.sub; } });
       if (req.tag === 'tivtype') btns.classList.add('grid2'); else btns.classList.remove('grid2');
       if (req.cancel) mkBtn('取消', 'ghost', () => answer(null));
+      updateModalPill();
     } else {
       body.style.display = '';
       const cards = req.opts.filter(o => o.id !== 'pass'); const sel = new Set(); const multi = !!req.multi;
       const min = multi ? req.min : 1, max = multi ? req.max : 1;
       let ok;
-      const upd = () => { body.querySelectorAll('.th').forEach(t => t.classList.toggle('sel', sel.has(t.dataset.id))); ok.disabled = !(sel.size >= min && sel.size <= max); ok.textContent = req.kind === 'response' ? '連鎖發動' : (min === 0 && sel.size === 0 ? '不選' : multi && max > 1 ? '確定（' + sel.size + '/' + max + '）' : '確定'); };
+      const upd = () => { body.querySelectorAll('.th').forEach(t => t.classList.toggle('sel', sel.has(t.dataset.id))); ok.disabled = !(sel.size >= min && sel.size <= max); ok.textContent = req.kind === 'response' ? '連鎖發動' : (min === 0 && sel.size === 0 ? '不選' : multi && max > 1 ? '確定（' + sel.size + '/' + max + '）' : '確定'); modalPillMeta.prog = multi && max > 1 ? '（已選 ' + sel.size + '/' + max + '）' : ''; updateModalPill(); };
       cards.forEach(o => {
         const t = document.createElement('div'); t.className = 'th'; t.dataset.id = String(o.id);
         t.innerHTML = '<div class="card' + (IS_TOK(o.i) ? ' tok' : '') + '" style="background-image:' + BG(o.i || 0) + '"></div>' + '<div class="thl"><span>' + (o.label || '') + (o.atk != null && o.loc === 'mz' ? '・攻 ' + o.atk : '') + '</span>' + (o.i ? '<button class="zm" type="button">放大</button>' : '') + '</div>';
@@ -1255,7 +1321,7 @@ function confirmPick() { const P = PICK; if (!P || P.sel.size < P.min || P.sel.s
 
 /* ---------- 互動 ---------- */
 $('#game').addEventListener('click', e => {
-  if (e.target.closest('#phaseBtn,#phaseMenu,#gear,#gearMenu,#rbtns,#bubble,#pickBar,#chainSheet,#inspect,#logDrawer,#bEmote,#emoPanel')) return;
+  if (e.target.closest('#phaseBtn,#phaseMenu,#gear,#gearMenu,#rbtns,#bubble,#pickBar,#chainSheet,#modalPill,#inspect,#logDrawer,#bEmote,#emoPanel')) return;
   $('#gearMenu').hidden = true; $('#phaseMenu').hidden = true; closeEmoPanel();
   if (e.target.closest('#plate1') && $('#plate1').classList.contains('direct-tgt') && directAtkOpt) {
     haptic(8);
@@ -1297,7 +1363,12 @@ $('#lBody').addEventListener('click', e => { const c = e.target.closest('[data-i
 const PH_TRACK = [['draw', 'DP', '抽牌', null], ['standby', 'SP', '準備', null], ['main1', 'M1', '主要1', null], ['battle', 'BP', '戰鬥', 'bp'], ['main2', 'M2', '主要2', 'm2'], ['end', 'EP', '結束', 'ep']];
 $('#phaseBtn').onclick = () => {
   const m = $('#phaseMenu');
-  if (!(PROMPT && PROMPT.req.kind === 'idle')) { toast(V && V.tp !== V.me ? '現在是對手的回合' : '請先完成目前的選擇'); return; }
+  if (!(PROMPT && PROMPT.req.kind === 'idle')) {
+    const hasChoice = !!(PROMPT && PROMPT.req.kind !== 'idle');
+    if (hasChoice) nudgePromptPill();
+    toast(hasChoice ? '請先完成目前的選擇' : (V && V.tp !== V.me ? '現在是對手的回合' : '請先完成目前的選擇'));
+    return;
+  }
   if (!m.hidden) { m.hidden = true; return; }
   haptic(8);
   closeBubble(); hideTip();
@@ -1376,7 +1447,21 @@ function lsetOpen(on) { const p = $('#lobbySet'), b = $('#bLSet'); if (!p || !b)
 $('#bLSet').onclick = e => { e.stopPropagation(); lsetOpen($('#lobbySet').hidden); };
 document.addEventListener('pointerdown', e => { const p = $('#lobbySet'); if (p && !p.hidden && !e.target.closest('.ltools')) lsetOpen(false); });
 $('#helpClose').onclick = () => { $('#help').hidden = true; };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBubble(); hideTip(); closeEmoPanel(); $('#phaseMenu').hidden = true; $('#gearMenu').hidden = true; $('#zoom').hidden = true; $('#logDrawer').classList.remove('open'); } });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const hadTop = !$('#zoom').hidden || !$('#list').hidden || !$('#help').hidden || !$('#msheet').hidden || !$('#phaseMenu').hidden || !$('#gearMenu').hidden || $('#logDrawer').classList.contains('open') || !$('#bubble').hidden || ($('#cardTip') && !$('#cardTip').hidden);
+  closeBubble(); hideTip(); closeEmoPanel();
+  $('#phaseMenu').hidden = true; $('#gearMenu').hidden = true; $('#zoom').hidden = true; $('#list').hidden = true; $('#help').hidden = true; $('#msheet').hidden = true; $('#logDrawer').classList.remove('open');
+  if (!hadTop && PROMPT && PROMPT.req.kind !== 'idle' && !PICK && !ZPICK) {
+    const cs = $('#chainSheet');
+    if (cs && !cs.hidden) {
+      const tog = cs.querySelector('.cs-tog');
+      if (tog) tog.click();
+    } else {
+      setModalMin(!modalMin);
+    }
+  }
+});
 
 /* ---------- 對局流程 ---------- */
 let RPL = { rec: null, paused: false, spdIdx: 0, resume: null };
@@ -1387,7 +1472,7 @@ function updateRplBar(step, total) {
   $('#rplPause').textContent = RPL.paused ? '繼續' : '暫停';
   $('#rplSpd').textContent = '速度 ' + RPL_SPDS[RPL.spdIdx][1];
 }
-function resetGame() { emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null; SKIP_ENTER_U = 0; try { FWFX.clearChain(); if (FWFX.clearCracks) FWFX.clearCracks(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { $('#' + i).hidden = true; }); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
+function resetGame() { emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null; SKIP_ENTER_U = 0; try { FWFX.clearChain(); if (FWFX.clearCracks) FWFX.clearCracks(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'modalPill', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { const el = $('#' + i); if (el) el.hidden = true; }); modalMin = false; modalBgDown = false; const mp = $('#modalPill'); if (mp) mp.classList.remove('nudge'); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
 function showResult() {
   const fv = FINAL_V || V;
   if (!fv) return;

@@ -24,7 +24,7 @@ window.FWSW = new Promise(function (done) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1206res1">
+<link rel="stylesheet" href="style.css?v=1209min1">
 <link rel="stylesheet" href="duelfx.css?v=1206imp1">
 <link rel="stylesheet" href="theme.css?v=1206th1">
 </head>
@@ -156,6 +156,7 @@ window.FWSW = new Promise(function (done) {
   <div id="cardTip" hidden aria-live="polite"></div>
   <div id="pickBar" hidden><div id="pkTitle"></div><div id="pkBtns"></div></div>
   <div id="chainSheet" hidden></div>
+  <button type="button" id="modalPill" hidden aria-label="返回選擇視窗"></button>
   <div id="replayBar" hidden><b id="rplProg">回放中</b><button type="button" class="btn xs blue" id="rplPause">暫停</button><button type="button" class="btn xs dark" id="rplSpd">速度 1x</button><button type="button" class="btn xs red" id="rplExit">結束回放</button></div>
   <div id="bubble" hidden></div>
 </section>
@@ -164,7 +165,7 @@ window.FWSW = new Promise(function (done) {
 <div id="banner"></div>
 <div id="msheet" class="ov sheet" hidden><div class="sheetin"><div class="shtop"><div id="msImg" class="msimg"></div><div class="msinfo"><div id="msName"></div><div id="msType"></div><div id="msStats"></div></div><button class="x" id="msClose">✕</button></div><div id="msText"></div><div id="msBtns"></div></div></div>
 <div id="zoom" class="ov" hidden><div id="zImg" class="bigcard"></div></div>
-<div id="modal" class="ov" hidden><div class="modalin"><div class="ribbon" id="mTitle"></div><div class="mhead"><div id="mShow" class="mshow"></div><div id="mDesc"></div></div><div id="mBody"></div><div id="mBtns"></div></div></div>
+<div id="modal" class="ov" hidden><div class="modalin"><div class="ribbon" id="mTitle"></div><div class="mtop"><button type="button" id="mMin" class="mmin" aria-label="縮小查看戰場" title="縮小查看戰場"><i>▼</i><span>查看戰場</span></button></div><div class="mhead"><div id="mShow" class="mshow"></div><div id="mDesc"></div></div><div id="mBody"></div><div id="mBtns"></div><div class="mhint">點空白處可縮小查看戰場</div></div></div>
 <div id="list" class="ov" hidden><div class="modalin"><div class="ribbon" id="lTitle"></div><div id="lBody" class="grid"></div><div class="mbtns"><button class="btn ghost" id="lClose">關閉</button></div></div></div>
 <div id="help" class="ov" hidden><div class="modalin helpin"><div class="ribbon">規則說明</div><div class="helpbody">
 <p>每位決鬥者使用自己在「編輯牌組」組好的牌組（40–60 張，同名卡最多 3 張，限制卡依卡片庫的標示；沒編輯過就是預設的 40 張），生命值 8000，起手 5 張。讓對方生命值歸零，或對方必須抽牌時無牌可抽，即獲勝。</p>
@@ -193,7 +194,7 @@ window.FWSW = new Promise(function (done) {
 <script src="ai.js?v=1207ux2"></script>
 <script src="duelfx.js?v=1206fix1"></script>
 <script src="audio.js?v=1207ux2"></script>
-<script src="app.js?v=1206res1"></script>
+<script src="app.js?v=1209min1"></script>
 <script src="theme.js?v=1206sl1"></script>
 <script src="deck.js?v=1207ux2"></script>
 <script src="gallery.js?v=1207ux2"></script>
