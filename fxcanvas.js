@@ -153,7 +153,7 @@ const CARD_VFX = {
 
 /* ---------- Canvas 管理與零待機迴圈 ---------- */
 let cv = null, ctx = null, W = 0, H = 0, DPR = 1;
-let raf = 0, lastTs = 0;
+let raf = 0, lastTs = 0, sweepT = 0;
 let liteFn = () => false;
 let actors = [];
 let ambDots = [];
@@ -171,9 +171,12 @@ function ensureCanvas() {
       cv.setAttribute('aria-hidden', 'true');
       document.body.appendChild(cv);
     }
-    ctx = cv.getContext('2d', { alpha: true, desynchronized: true }) || cv.getContext('2d');
+    ctx = cv.getContext('2d', { alpha: true }) || cv.getContext('2d');
     resize();
     window.addEventListener('resize', resize, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && (actors.length > 0 || (ambOn && lobbyVisible()))) wake();
+    });
   }
   return !!ctx;
 }
@@ -221,34 +224,43 @@ function wake() {
   }
 }
 
-function tick(ts) {
-  raf = 0;
-  const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
-  lastTs = ts;
+function clearBuffer() {
   if (!ctx) return;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, W, H);
+}
+
+function tick(ts) {
+  raf = 0;
+  if (!ctx) return;
+  const now = performance.now();
+  const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+  lastTs = ts;
+  clearBuffer();
 
   const showAmb = ambOn && !isLite() && lobbyVisible();
   if (showAmb) {
     if (!ambDots.length) initAmbient();
-    drawAmbient(ctx, dt, ts / 1000);
+    drawAmbient(ctx, dt, now / 1000);
   }
 
   let write = 0;
   for (let i = 0; i < actors.length; i++) {
     const a = actors[i];
-    a.t += dt;
+    a.t = (now - a.born) / 1000;
+    if (a.t >= a.dur) continue; // 到期即停止繪製，確保結束幀畫布完全清空不殘留
     const p = clamp(a.t / a.dur, 0, 1);
     ctx.save();
     try { a.draw(ctx, p, dt, a); } catch (e) { }
     ctx.restore();
-    if (a.t < a.dur) actors[write++] = a;
+    actors[write++] = a;
   }
   actors.length = write;
 
   if (actors.length > 0 || showAmb) {
     raf = requestAnimationFrame(tick);
+  } else {
+    clearBuffer();
   }
 }
 
@@ -276,11 +288,37 @@ function drawAmbient(c, dt, sec) {
   c.restore();
 }
 
+function scheduleSweep() {
+  clearTimeout(sweepT);
+  sweepT = 0;
+  if (!actors.length) return;
+  const now = performance.now();
+  let maxLeft = 0;
+  for (let i = 0; i < actors.length; i++) {
+    const left = actors[i].born + actors[i].dur * 1000 - now;
+    if (left > maxLeft) maxLeft = left;
+  }
+  sweepT = setTimeout(() => {
+    sweepT = 0;
+    const tNow = performance.now();
+    actors = actors.filter(a => (tNow - a.born) / 1000 < a.dur);
+    const showAmb = ambOn && !isLite() && lobbyVisible();
+    if (actors.length === 0 && !showAmb) {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      clearBuffer();
+    } else if (actors.length > 0) {
+      scheduleSweep();
+      wake();
+    }
+  }, Math.max(40, Math.ceil(maxLeft) + 50));
+}
+
 function addActor(dur, draw, extra) {
   if (RM.matches || !ensureCanvas()) return null;
-  const a = Object.assign({ t: 0, dur: Math.max(0.08, dur), draw }, extra || {});
+  const a = Object.assign({ t: 0, born: performance.now(), dur: Math.max(0.08, dur), draw }, extra || {});
   actors.push(a);
   if (actors.length > 48) actors.splice(0, actors.length - 48);
+  scheduleSweep();
   wake();
   return a;
 }
@@ -1086,10 +1124,17 @@ const FXC = {
   setAmbient(on) {
     ambOn = !!on;
     if (ambOn && !isLite()) wake();
+    else if (actors.length === 0) {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      clearBuffer();
+    }
   },
   clear() {
     actors.length = 0;
-    if (ctx) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H); }
+    clearTimeout(sweepT); sweepT = 0;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    clearBuffer();
+    if (ambOn && !isLite() && lobbyVisible()) wake();
   },
   /* 依卡片編號播放該卡專屬的出場／發動特效 */
   card(id, x, y, opt) {

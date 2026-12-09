@@ -894,39 +894,18 @@ function showSource(e) {
   return el;
 }
 FWFX.init({ T: TT, big: BIGON, fxq: () => FXQ, haptic, BG, me: () => V ? V.me : 0, center: sideCenter, vfx, countLP, wait, track, skipping: () => SKIP, sfx: (n, o) => { if (!FAST && window.FWSND) FWSND.sfx(n, o); }, duck: (l, s) => window.FWSND && FWSND.duck(l, s) });
-/* 魔法・陷阱卡專屬發動特效：卡片秀完後，播放這張卡的特效圖（fx_編號.webp）＋動態 */
-const CARDFX = {20:"storm",21:"rise",22:"pulse",23:"sweep",24:"slam",25:"swirl",26:"swirl",27:"rain",28:"sweep",29:"rain",30:"pulse",31:"storm",32:"burst",33:"rise",34:"slam",35:"rain",36:"slam",37:"slam",38:"burst",39:"slam",40:"rise",53:"burst",54:"rain",55:"burst",56:"swirl",57:"rise",58:"pulse",59:"swirl",60:"burst",61:"slam",62:"storm",63:"sweep",64:"pulse",68:"slam",70:"sweep",72:"burst",74:"rise",77:"slam",82:"swirl",83:"pulse",84:"burst",91:"swirl",92:"pulse",93:"rain",94:"rain",95:"sweep",96:"storm",97:"storm",98:"pulse",99:"pulse",100:"slam",101:"sweep",102:"slam",103:"burst",104:"burst",116:"pulse",117:"rise",118:"pulse",119:"slam",120:"sweep",121:"swirl",122:"burst"};
-const CARDFX_BAD = new Set();
+/* 魔法・陷阱卡專屬發動特效（純程序化 00GameDevs Canvas 動效，舊版圖片式 fx_*.webp 已備份移除） */
+const HEAVY_VFX = new Set(['colossus_mech', 'fireball_burst', 'cyber_bolt', 'blade_slash', 'dark_chain', 'tidal_surge', 'dark_vortex', 'solar_crown']);
 async function cardFx(i, opp, T) {
-  if (SKIP) return;
-  const mo = CARDFX[i];
-  const hasCfx = !!(mo && !CARDFX_BAD.has(i));
+  if (SKIP || !window.FWFX || !FWFX.cardBurst) return;
   const cx = innerWidth / 2, cy = innerHeight * .47;
-  if (!hasCfx) {
-    if (window.FWFX && FWFX.cardBurst) {
-      FWFX.cardBurst(i, cx, cy, { scale: 1.32, mode: 'act', opp, T });
-      await wait(Math.round(780 * T));
-    }
-    return;
+  const dur = Math.round(820 * T);
+  FWFX.cardBurst(i, cx, cy, { scale: 1.38, mode: 'act', opp, T });
+  const cfg = window.FWFXC && FWFXC.CARD_VFX && FWFXC.CARD_VFX[i];
+  if (cfg && HEAVY_VFX.has(cfg.t)) {
+    setTimeout(() => { if (!SKIP && FWFX.shake) FWFX.shake(cfg.t === 'colossus_mech' || cfg.t === 'cyber_bolt' ? 3 : 2); }, Math.round(dur * .18));
   }
-  const f = i === 37 ? 36 : i, src = 'fx_' + f + '.webp' + CV;
-  const im = new Image(); im.src = src;
-  const ok = await Promise.race([im.decode().then(() => true, () => { CARDFX_BAD.add(i); return false; }), new Promise(r => setTimeout(() => r(im.complete && im.naturalWidth > 0), 700))]);
-  if (SKIP) return;
-  if (!ok) {
-    if (window.FWFX && FWFX.cardBurst) {
-      FWFX.cardBurst(i, cx, cy, { scale: 1.32, mode: 'act', opp, T });
-      await wait(Math.round(780 * T));
-    }
-    return;
-  }
-  const dur = Math.round(1250 * T);
-  const w = document.createElement('div'); w.className = 'cfx m-' + mo + (opp ? ' opp' : ''); w.style.setProperty('--cd', dur + 'ms');
-  w.innerHTML = '<i class="cbg"></i><img alt="" src="' + src + '"><i class="cfl"></i>';
-  document.body.appendChild(w);
-  if (window.FWFX && FWFX.cardBurst) FWFX.cardBurst(i, cx, cy, { scale: 1.35, mode: 'act', opp, T });
-  if (mo === 'slam' || mo === 'burst' || mo === 'rain') setTimeout(() => { if (window.FWFX && FWFX.shake) FWFX.shake(mo === 'slam' ? 3 : 2); }, dur * .32);
-  await wait(dur); w.remove();
+  await wait(dur);
 }
 function banner(cls, big, small, ms) { const b = $('#banner'); b.className = cls; b.innerHTML = '<span><b>' + big + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</span>'; void b.offsetWidth; b.classList.add('on'); return wait(ms); }
 async function fastSummonFly(e, nextView, T) {

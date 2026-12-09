@@ -152,8 +152,11 @@ async function impactFrame(x, y, opt) {
     sl.style.setProperty('--ia', ((opt.ang || -0.6) * 180 / Math.PI).toFixed(1) + 'deg');
     later(sl, 240);
   }
-  await wait(holdMs);
-  if (post) post.remove();
+  try {
+    await wait(holdMs);
+  } finally {
+    if (post) post.remove();
+  }
   // 回彩瞬間：高速方向性拖尾粒子往外噴發
   const dist = Math.min(innerWidth, innerHeight) * (opt.lethal ? .48 : opt.direct ? .4 : opt.heavy ? .34 : .25);
   const mainCls = (opt.direct || opt.lethal) ? 'fire' : opt.mine ? 'gold' : 'pink';
@@ -583,7 +586,7 @@ FX.damage = async function (side, n, lpEl, plateEl, heal) {
   const p = clampPt(hit || H.center(side === 0), Math.min(220, innerWidth * .26), Math.min(150, innerHeight * .2));
   const big = at(mk('dmgx' + (heal ? ' heal' : '') + (lethal ? ' lethal' : ''), null, '<i class="dx-ring"></i><b>' + (heal ? '+' : '') + n + '</b>'), p.x, p.y);
   big.style.setProperty('--dd', (1250 * T + 300) + 'ms'); later(big, 1250 * T + 320);
-  if (!heal) { H.vfx('burst', pr.x, pr.y, 240, 240, 'v-burst', 700 * T + 100); if (!hit && !lethal && FXC()) FXC().dmgBurst(p.x, p.y, 115); mk('vign ' + (side === 0 ? 'me' : 'opp')).addEventListener('animationend', e => e.target.remove()); if (!hit) shake(1); }
+  if (!heal) { H.vfx('burst', pr.x, pr.y, 240, 240, 'v-burst', 700 * T + 100); if (!hit && !lethal && FXC()) FXC().dmgBurst(p.x, p.y, 115); const vg = later(mk('vign ' + (side === 0 ? 'me' : 'opp')), 900); vg.addEventListener('animationend', () => vg.remove(), { once: true }); if (!hit) shake(1); }
   else { H.vfx('heal', pr.x, pr.y - 20, 260, 260, 'v-heal', 1200 * T + 100); if (FXC()) FXC().healAura(pr.x, pr.y, 110); }
   plateEl.classList.remove('hit', 'healed'); void plateEl.offsetWidth; plateEl.classList.add(heal ? 'healed' : 'hit');
   // 生命值條：主條立刻縮，白色殘影延遲跟上
