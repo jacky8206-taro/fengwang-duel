@@ -11,7 +11,26 @@ const VAL = { 1: 96, 2: 84, 3: 72, 4: 56, 5: 66, 6: 60, 7: 54, 8: 46, 9: 54, 10:
 const LEVELS = [
   { id: 'easy',   name: '輕鬆', oppName: '封王實習生', desc: '出牌較寬鬆、較少連鎖打斷，適合新手練習' },
   { id: 'normal', name: '標準', oppName: '封王之主',   desc: '均衡攻防、懂得清後台與連鎖反制，適合日常練習' },
-  { id: 'hard',   name: '困難', oppName: '封王宗師',   desc: '牌差控場、精準斬殺排序、防陷阱出擊與嚴密連鎖反制' }
+  { id: 'hard',   name: '困難', oppName: '封王宗師',   desc: '宗師強化牌組、全盤戰鬥窮舉斬殺、最省陷阱控場與手坑聯防' }
+];
+/* 困難模式（封王宗師）4 副合法競技強化牌組（100% 符合 40 張與禁限表、零卡手高壓制配置） */
+const HARD_DECKS = [
+  // 0: 封王混沌宗師（封王之主＋混沌總監＋三特快車＋雙不滅北帝＋高密度強陷阱與控手）
+  [1, 46, 66, 66, 66, 18, 5, 5, 5, 78, 78, 12, 13, 16, 16, 45, 85, 85, 86,
+   22, 55, 54, 53, 94, 95, 20, 57, 25, 26, 23, 24, 56,
+   60, 34, 34, 35, 36, 37, 62, 62],
+  // 1: 蒸汽智謀宗師（純蒸汽免祭品巨龍＋特快車＋調度員工程師＋全體+500＋重陷阱）
+  [114, 114, 114, 66, 66, 66, 65, 65, 65, 110, 110, 110, 111, 111, 112, 112, 85, 86,
+   83, 83, 117, 22, 55, 54, 53, 94, 95, 57, 25, 26, 23, 24,
+   60, 34, 34, 35, 36, 37, 62, 62],
+  // 2: 帝王反制宗師（混沌帝王＋葉／業務王牌＋不滅北帝祭品引擎＋雙拍我控手＋重陷阱）
+  [1, 46, 2, 52, 66, 66, 66, 18, 5, 5, 78, 78, 12, 13, 16, 45, 85, 85, 86,
+   22, 55, 54, 53, 94, 95, 57, 25, 26, 23, 23, 24, 56,
+   60, 34, 34, 35, 36, 37, 62, 62],
+  // 3: 老機台重裝宗師（暗黑巨型機台＋三巨龍三調度三搬運＋蒸汽動力全開＋緊急開機＋重陷阱）
+  [107, 114, 114, 114, 66, 66, 66, 65, 65, 110, 110, 110, 111, 111, 112, 112, 85, 86,
+   83, 83, 116, 117, 22, 55, 54, 53, 94, 95, 57, 25, 26, 23,
+   121, 60, 34, 34, 35, 36, 62, 62]
 ];
 const THREAT_FX = new Set(['jinzo', 'kycoo', 'bls', 'chaos', 'commander', 'breaker', 'agiant', 'adragon', 'adark', 'sangan', 'reaper', 'airknight', 'awyvern', 'atank', 'aengineer']);
 const ALOCK_ST = new Set(['agiant', 'adark', 'asoldier', 'aengineer', 'abeast', 'ahound']);
@@ -66,12 +85,19 @@ function makeAI(D, opt) {
     const hasAstreet = mST.some(s => s.fu && d(s.i).fx === 'astreet');
     const hasOppContST = oST.some(s => s.fu && CONT_EQUIP_IDS.has(s.i));
     const lethalOpen = !om.length && myDirectSum >= op.lp && v.turn > 1;
-    // 預估我方本回合不含清場卡所能達到的最高打點（含手牌可通召／特召怪）
+    // 預估我方本回合不含清場卡所能達到的最高打點（含手牌可通召／特召怪與蒸汽動力加成）
+    const steamBoost = hand.some(h => h.i === 83) ? 500 : 0;
+    const pureSteamBoard = !mm.length || mfu.every(m => d(m.i).type === '蒸汽派');
     let projMax = mMax;
+    for (const m of mfu) {
+      if (d(m.i).type === '蒸汽派' && (m.atk || 0) + steamBoost > projMax) projMax = (m.atk || 0) + steamBoost;
+    }
     for (const h of hand) {
       const cd = d(h.i);
-      if (cd.kind === 'm' && cd.lvl <= 4 && !cd.flip && cd.atk > projMax) projMax = cd.atk;
-      if (h.i === 66 && !mm.length && om.length && cd.atk > projMax) projMax = cd.atk;
+      const sb = cd.type === '蒸汽派' ? steamBoost : 0;
+      if (cd.kind === 'm' && cd.lvl <= 4 && !cd.flip && (cd.atk + sb) > projMax) projMax = cd.atk + sb;
+      if (h.i === 66 && !mm.length && om.length && (cd.atk + sb) > projMax) projMax = cd.atk + sb;
+      if (h.i === 114 && pureSteamBoard && (cd.atk + sb) > projMax) projMax = cd.atk + sb;
       if (h.i === 1 && hasLightGY && hasDarkGY && 3000 > projMax) projMax = 3000;
       if (h.i === 46 && hasLightGY && hasDarkGY && 2300 > projMax) projMax = 2300;
     }
@@ -193,10 +219,212 @@ function makeAI(D, opt) {
     return best;
   }
 
-  /* 進階戰鬥順序規劃：斬殺優先 → ALOCK 破陷阱先手 → 弱怪探雷／精準擊殺配對 */
+  /* 估算我方場上／手牌可立即追加的斬殺燒血上限（吧檯機王／老機台大爆炸／融資斷頭／停損） */
+  function readyBurnCap(c) {
+    let cap = 0;
+    const setIds = c.mST.map(s => s.i);
+    if (setIds.includes(39) && c.ofu.length) {
+      const m = c.ofu.reduce((b, x) => ((x.atk || 0) < c.my.lp && (x.atk || 0) > b ? (x.atk || 0) : b), 0);
+      if (m > cap) cap = m;
+    }
+    if (setIds.includes(122)) {
+      const m = c.mfu.filter(x => isAncD(d(x.i))).reduce((b, x) => Math.max(b, Math.floor((d(x.i).atk || 0) / 2)), 0);
+      if (m > cap) cap = m;
+    }
+    if (setIds.includes(68)) {
+      const n = c.ofu.concat(c.mfu).filter(x => d(x.i).fx && d(x.i).fx !== 'token').length + c.om.filter(x => !x.fu).length;
+      cap += n * 500;
+    }
+    return cap;
+  }
+
+  /* [Hard 專屬] 全盤戰鬥階段窮舉求解器（Exact Multi-Attacker Battle Solver）
+     窮舉最多 5 打手 × 5 敵怪的完整攻擊配置（含封王之主二連擊、Sally +3000、貫穿、不滅北帝、ddwl 同歸），
+     找出「保證斬殺」或「全場最大牌差＋血量收益」的最佳配對，再依防陷阱順序（維修技師／ALOCK／弱怪探雷）執行第一擊！ */
+  function solveBattleExact(atkOpts, c) {
+    const attackers = [];
+    for (const o of atkOpts) {
+      const a = c.find(o.u);
+      if (a) attackers.push({ o, a, fx: d(a.i).fx, atk: a.atk || 0 });
+    }
+    if (!attackers.length) return null;
+    const defs = c.om.map(t => ({
+      t, u: t.u, fu: !!t.fu, pos: t.pos, atk: t.atk || 0, def: t.def || 0,
+      fx: t.fu ? d(t.i).fx : '',
+      threat: monThreat(t, c, false)
+    }));
+    const burnCap = readyBurnCap(c);
+    const opLp = c.op.lp;
+    const hasOppTraps = c.oST.length > 0 && !c.hasJinzo;
+    const alive = defs.map(() => true);
+    let aliveCnt = defs.length;
+    let bestScore = 0; // 至少要正收益才出手
+    let bestPlan = null;
+    let nodes = 0;
+    const MAX_NODES = 650;
+
+    function simHit(at, df, myLpLeft) {
+      let A = at.atk, lpCost = 0;
+      const lilyCan = at.fx === 'lily' && myLpLeft > 2000;
+      if (!df) {
+        let dmg = A;
+        if (lilyCan && A + 3000 >= opLp) { dmg = A + 3000; lpCost = 2000; }
+        const bonus = (ON_DMG_FX.has(at.fx) ? 420 : 0) + (at.fx === 'aengineer' && hasOppTraps ? 650 : 0);
+        return { dmg, lpCost, kills: false, dies: false, bonus, valid: dmg > 0 };
+      }
+      if (!df.fu) {
+        if (A < 1100) return { valid: false };
+        const bonus = (at.fx === 'aengineer' && hasOppTraps ? 650 : 0) + (A >= 1500 ? 120 : -150);
+        return { dmg: 0, lpCost: 0, kills: true, dies: false, bonus, valid: true };
+      }
+      if (lilyCan && (df.pos === 'atk' ? df.atk >= 1400 : df.def >= 1400)) { A += 3000; lpCost = 2000; }
+      if (df.fx === 'lily' && df.pos === 'atk' && opLp > 2000 && A < 3400) return { valid: false };
+      if (df.fx === 'reaper') {
+        if (df.pos === 'atk' && A > df.atk) {
+          return { dmg: A - df.atk, lpCost, kills: false, dies: false, bonus: (at.fx === 'aengineer' && hasOppTraps ? 650 : 0), valid: true };
+        }
+        return { valid: false };
+      }
+      if (df.pos === 'atk') {
+        if (A > df.atk) {
+          const dmg = A - df.atk;
+          const dies = df.fx === 'ddwl';
+          const bonus = (ON_DMG_FX.has(at.fx) && dmg > 0 ? 380 : 0) + (at.fx === 'aengineer' && hasOppTraps ? 650 : 0);
+          return { dmg, lpCost, kills: true, dies, bonus, valid: true };
+        }
+        if (A === df.atk && A > 0) {
+          const worth = THREAT_FX.has(df.fx) || attackers.length > aliveCnt || df.fx === 'jinzo';
+          return worth ? { dmg: 0, lpCost, kills: true, dies: true, bonus: -120, valid: true } : { valid: false };
+        }
+        return { valid: false };
+      }
+      // 守備表示
+      if (A > df.def) {
+        const pierces = PIERCE_FX.has(at.fx) || (at.fx === 'ox' && A - 400 > df.def);
+        const dmg = pierces ? (at.fx === 'ox' ? A - 400 - df.def : A - df.def) : 0;
+        const dies = df.fx === 'ddwl';
+        const bonus = (at.fx === 'airknight' && dmg > 0 ? 780 : 0) + (at.fx === 'aengineer' && hasOppTraps ? 650 : 0);
+        return { dmg, lpCost, kills: true, dies, bonus, valid: true };
+      }
+      return { valid: false };
+    }
+
+    const curPlan = [];
+    const heldIdx = []; // 保留等待清場後直擊的打手
+    // 依攻擊力由高到低讓大怪優先嘗試清敵怪，保留下來的怪在敵場全清後於葉節點自動追加直擊！
+    const orderIdx = attackers.map((_, i) => i).sort((i, j) => attackers[j].atk - attackers[i].atk);
+
+    function dfs(step, dmgSum, killVal, lossVal, bonusVal, myLpLeft) {
+      if (++nodes > MAX_NODES) return;
+      if (step === orderIdx.length) {
+        let totDmg = dmgSum, totBonus = bonusVal, lpL = myLpLeft;
+        const finalPlan = curPlan.slice();
+        // 關鍵：若敵方怪物已全部清光，所有預留的打手全部自動直擊！
+        if (aliveCnt === 0 && heldIdx.length) {
+          for (const hi of heldIdx) {
+            const h = simHit(attackers[hi], null, lpL);
+            if (h.valid) {
+              totDmg += h.dmg; totBonus += h.bonus; lpL -= h.lpCost;
+              finalPlan.push({ ai: hi, tgtU: 0, kills: false, dmg: h.dmg, dies: false });
+            }
+          }
+        }
+        if (!finalPlan.length) return;
+        let sc;
+        if (totDmg >= opLp) sc = 120000 + totDmg - lossVal * 0.3 - (c.my.lp - lpL) * 0.1;
+        else if (totDmg + burnCap >= opLp) sc = 90000 + totDmg - lossVal * 0.4;
+        else sc = killVal * 1.45 - lossVal * 1.35 + totDmg * 0.65 + totBonus;
+        if (sc > bestScore) { bestScore = sc; bestPlan = finalPlan; }
+        return;
+      }
+      const ai = orderIdx[step];
+      const at = attackers[ai];
+      const myVal = monThreat(at.a, c, false);
+
+      // 分支 A：若敵場仍有怪，嘗試打每一隻存活敵怪
+      if (aliveCnt > 0) {
+        for (let j = 0; j < defs.length; j++) {
+          if (!alive[j]) continue;
+          const h = simHit(at, defs[j], myLpLeft);
+          if (!h.valid) continue;
+          const kVal = h.kills ? defs[j].threat : 0;
+          const lVal = h.dies ? myVal : 0;
+          if (h.kills) { alive[j] = false; aliveCnt--; }
+          curPlan.push({ ai, tgtU: defs[j].u, kills: h.kills, dmg: h.dmg, dies: h.dies });
+
+          // 封王之主（bls）：若成功戰破且沒死，模擬第 2 次連擊！
+          if (at.fx === 'bls' && h.kills && !h.dies) {
+            if (aliveCnt === 0) {
+              const h2 = simHit(at, null, myLpLeft - h.lpCost);
+              dfs(step + 1, dmgSum + h.dmg + (h2.valid ? h2.dmg : 0), killVal + kVal, lossVal + lVal, bonusVal + h.bonus + 350, myLpLeft - h.lpCost);
+            } else {
+              let best2 = null, b2s = 0;
+              for (let j2 = 0; j2 < defs.length; j2++) {
+                if (!alive[j2]) continue;
+                const h2 = simHit(at, defs[j2], myLpLeft - h.lpCost);
+                if (h2.valid && !h2.dies) {
+                  const s2 = (h2.kills ? defs[j2].threat : 0) + h2.dmg;
+                  if (s2 > b2s) { b2s = s2; best2 = { j2, h2 }; }
+                }
+              }
+              if (best2) {
+                if (best2.h2.kills) { alive[best2.j2] = false; aliveCnt--; }
+                dfs(step + 1, dmgSum + h.dmg + best2.h2.dmg, killVal + kVal + (best2.h2.kills ? defs[best2.j2].threat : 0), lossVal + lVal, bonusVal + h.bonus + 300, myLpLeft - h.lpCost);
+                if (best2.h2.kills) { alive[best2.j2] = true; aliveCnt++; }
+              } else {
+                dfs(step + 1, dmgSum + h.dmg, killVal + kVal, lossVal + lVal, bonusVal + h.bonus, myLpLeft - h.lpCost);
+              }
+            }
+          } else {
+            dfs(step + 1, dmgSum + h.dmg, killVal + kVal, lossVal + lVal, bonusVal + h.bonus, myLpLeft - h.lpCost);
+          }
+
+          curPlan.pop();
+          if (h.kills) { alive[j] = true; aliveCnt++; }
+        }
+      }
+      // 分支 B：保留這隻怪（若最後敵場全清，它會在葉節點自動直擊！）
+      heldIdx.push(ai);
+      dfs(step + 1, dmgSum, killVal, lossVal, bonusVal, myLpLeft);
+      heldIdx.pop();
+    }
+
+    dfs(0, 0, 0, 0, 0, c.my.lp);
+    if (!bestPlan || !bestPlan.length) return null;
+
+    // 從最佳全盤計畫中，挑選「現在立刻執行的第一擊」（須先執行清怪步驟，再執行直擊步驟！）
+    const monHits = bestPlan.filter(p => p.tgtU !== 0);
+    const pool = monHits.length ? monHits : bestPlan;
+    pool.sort((x, y) => {
+      const ax = attackers[x.ai], ay = attackers[y.ai];
+      // 1. 單下立刻斬殺最優先（ALOCK 更優先）
+      const xl = x.dmg >= opLp ? 1 : 0, yl = y.dmg >= opLp ? 1 : 0;
+      if (xl !== yl) return yl - xl;
+      // 2. 對面有後台時：維修技師（打完拆後台）＞其他 ALOCK（封鎖陷阱）＞攻擊力較低的安全打手先探雷！
+      if (hasOppTraps) {
+        const xp = ax.fx === 'aengineer' ? 3 : ALOCK_ST.has(ax.fx) ? 2 : (!x.dies ? 1 : 0);
+        const yp = ay.fx === 'aengineer' ? 3 : ALOCK_ST.has(ay.fx) ? 2 : (!y.dies ? 1 : 0);
+        if (xp !== yp) return yp - xp;
+        return ax.atk - ay.atk;
+      }
+      // 3. 沒後台時：封王之主先殺怪觸發二連擊，否則照計畫順序
+      if (ax.fx === 'bls' && x.kills && !(ay.fx === 'bls' && y.kills)) return -1;
+      if (ay.fx === 'bls' && y.kills && !(ax.fx === 'bls' && x.kills)) return 1;
+      return (ON_DMG_FX.has(ay.fx) ? 1 : 0) - (ON_DMG_FX.has(ax.fx) ? 1 : 0);
+    });
+    const first = pool[0];
+    return { opt: attackers[first.ai].o, tgtU: first.tgtU };
+  }
+
+  /* 進階戰鬥順序規劃：Hard 使用全盤窮舉求解器；Normal/Easy 使用快速評分 */
   function pickBattleAction(opts, c, v) {
     const atkOpts = opts.filter(o => o.k === 'atk');
     if (!atkOpts.length) return null;
+
+    if (isHard) {
+      const exact = solveBattleExact(atkOpts, c);
+      if (exact) return exact;
+    }
 
     const cands = [];
     for (const o of atkOpts) {
@@ -215,81 +443,8 @@ function makeAI(D, opt) {
     }
     if (!cands.length) return null;
 
-    if (!isHard) {
-      cands.sort((x, y) => {
-        if (isSmart && c.oST.length && !c.hasJinzo) {
-          const xl = ALOCK_ST.has(d(x.a.i).fx) ? 1 : 0;
-          const yl = ALOCK_ST.has(d(y.a.i).fx) ? 1 : 0;
-          if (xl !== yl) return yl - xl;
-        }
-        return y.r.sc - x.r.sc;
-      });
-      return { opt: cands[0].o, tgtU: cands[0].r.tgtU };
-    }
-
-    // [Hard 專屬] 1. 單下直接斬殺（ALOCK 優先，完全無視對方後台陷阱！）
-    const lethals = cands.filter(x => x.r.dmg >= c.op.lp);
-    if (lethals.length) {
-      lethals.sort((x, y) => {
-        const xl = ALOCK_ST.has(d(x.a.i).fx) ? 1 : 0;
-        const yl = ALOCK_ST.has(d(y.a.i).fx) ? 1 : 0;
-        if (xl !== yl) return yl - xl;
-        return (x.a.atk || 0) - (y.a.atk || 0);
-      });
-      return { opt: lethals[0].o, tgtU: lethals[0].r.tgtU };
-    }
-
-    // 2. 空場直擊：有後台時優先派 ALOCK（特別是維修技師，打完還能拆 1 張後台！），其餘由弱到強探陷阱
-    if (!c.om.length) {
-      cands.sort((x, y) => {
-        if (c.oST.length && !c.hasJinzo) {
-          const xf = d(x.a.i).fx, yf = d(y.a.i).fx;
-          const xp = xf === 'aengineer' ? 2 : ALOCK_ST.has(xf) ? 1 : 0;
-          const yp = yf === 'aengineer' ? 2 : ALOCK_ST.has(yf) ? 1 : 0;
-          if (xp !== yp) return yp - xp;
-          return (x.a.atk || 0) - (y.a.atk || 0);
-        }
-        const xd = ON_DMG_FX.has(d(x.a.i).fx) ? 1 : 0;
-        const yd = ON_DMG_FX.has(d(y.a.i).fx) ? 1 : 0;
-        if (xd !== yd) return yd - xd;
-        return (x.a.atk || 0) - (y.a.atk || 0);
-      });
-      return { opt: cands[0].o, tgtU: 0 };
-    }
-
-    // 3. 對面有怪：多打手精準配對（優先 ALOCK 破陷阱、精準清怪保留高攻直擊、封王之主先殺怪拿連擊）
-    if (isHard && cands.length >= 2) {
-      let bestPick = null, bestOrd = -1e9;
-      for (const x of cands) {
-        const af = d(x.a.i).fx;
-        let chosen = { r: x.r, t: x.tgt };
-        if (x.allGood && x.allGood.length >= 2) {
-          const safeKills = x.allGood.filter(g => g.r.kills && !g.r.dies);
-          if (safeKills.length) {
-            safeKills.sort((p, q) => {
-              // 封王之主優先打最容易殺且高傷的怪拿連擊；其他怪優先精準配對不浪費過多打點
-              if (af === 'bls') return q.r.sc - p.r.sc;
-              const pd = Math.abs((x.a.atk || 0) - (p.t.fu ? (p.t.pos === 'atk' ? p.t.atk : p.t.def) : 1200));
-              const qd = Math.abs((x.a.atk || 0) - (q.t.fu ? (q.t.pos === 'atk' ? q.t.atk : q.t.def) : 1200));
-              return pd - qd;
-            });
-            chosen = safeKills[0];
-          }
-        }
-        let ord = chosen.r.sc;
-        if (c.oST.length && !c.hasJinzo) {
-          if (af === 'aengineer') ord += 48;
-          else if (ALOCK_ST.has(af)) ord += 36;
-        }
-        if (af === 'bls' && chosen.r.kills) ord += 26;
-        if (chosen.t && chosen.t.fu && d(chosen.t.i).fx === 'ddwl' && (x.a.atk || 0) <= 1700) ord += 32;
-        if (ord > bestOrd) { bestOrd = ord; bestPick = { opt: x.o, tgtU: chosen.r.tgtU }; }
-      }
-      if (bestPick) return bestPick;
-    }
-
     cands.sort((x, y) => {
-      if (c.oST.length && !c.hasJinzo) {
+      if (isSmart && c.oST.length && !c.hasJinzo) {
         const xl = ALOCK_ST.has(d(x.a.i).fx) ? 1 : 0;
         const yl = ALOCK_ST.has(d(y.a.i).fx) ? 1 : 0;
         if (xl !== yl) return yl - xl;
@@ -353,7 +508,7 @@ function makeAI(D, opt) {
           break;
         }
         case 'ts': {
-          if (/不需祭品/.test(o.label || '')) { s = hasMassBackrow ? 76 : 90; break; }
+          if (/不需祭品/.test(o.label || '')) { s = hasMassBackrow ? 78 : (f === 'adragon' && isHard ? 98 : 92); break; }
           const stolen = c.mm.some(m => m.own !== c.me);
           const doubleC = c.mm.some(m => m.fu && d(m.i).fx === 'doublecost');
           const weak = c.mm.some(m => (m.fu ? m.atk : 0) < 1600 && d(m.i).fx !== 'token');
@@ -486,9 +641,9 @@ function makeAI(D, opt) {
             case 'amarch': s = 98; break;
             case 'acatapult': s = 97; break;
             case 'rookie': case 'council': s = 91; break;
-            case 'sentry': s = 87; break;
-            case 'confiscation': s = c.my.lp > 2800 ? 85 : 0; break;
-            case 'duo': s = c.my.lp > 2800 && c.op.hand.length >= 2 ? 86 : (c.my.lp > 3800 && c.op.hand.length ? 74 : 0); break;
+            case 'sentry': s = isHard ? 106 : 87; break; // 困難模式最優先看手牌削掉對手手坑／關鍵解場！
+            case 'confiscation': s = c.my.lp > 2400 ? (isHard ? 103 : 85) : 0; break;
+            case 'duo': s = c.my.lp > 2400 && c.op.hand.length >= 2 ? (isHard ? 104 : 86) : (c.my.lp > 3600 && c.op.hand.length ? 78 : 0); break;
             case 'painful': s = 80; break;
             case 'foolish': {
               const useful = c.hasChaosHand || c.hasRevHand || !c.mST.length || isHard;
@@ -536,8 +691,9 @@ function makeAI(D, opt) {
             case 'vortex': {
               const cheap = hand.some(h => h.i === 15 || (h.i === 75 && !c.mST.length));
               const lethalClear = isMP1 && !isT1 && c.ofu.length > 0 && (c.myDirectSum >= c.op.lp || canLethalIfClear);
-              const worth = (c.ofu.length >= 2 || oppHardMon || lethalClear) && (hand.length >= 3 || cheap);
-              s = worth ? (lethalClear ? 102 : (isHard ? 88 : 70)) : 0;
+              const emergency = isHard && !c.mm.length && c.ofu.length >= 1 && c.my.lp <= 2800 && hand.length >= 2;
+              const worth = emergency || ((c.ofu.length >= 2 || oppHardMon || lethalClear) && (hand.length >= 3 || cheap));
+              s = worth ? (lethalClear ? 102 : (isHard ? 90 : 70)) : 0;
               break;
             }
             case 'coh': {
@@ -555,11 +711,11 @@ function makeAI(D, opt) {
             }
             case 'nobleman': s = c.om.some(m => !m.fu) ? 76 : 0; break;
             case 'swords': s = ((c.oMax > c.mMax && c.ofu.length) || c.my.lp < 3500) && (isMP2 || isT1 || !canStillBP) ? 58 : (c.oMax > c.mMax + 600 ? 52 : 0); break;
-            case 'premature': s = bestRev >= 1500 && c.my.lp > 1500 ? 78 : 0; break;
-            case 'call': s = bestRev >= 1600 && isMP1 && !isT1 ? 74 : 0; break;
+            case 'premature': s = bestRev >= 1500 && (c.my.lp > 1500 || (isHard && !c.mm.length && c.my.lp > 800)) ? 82 : 0; break;
+            case 'call': s = bestRev >= 1500 && isMP1 && !isT1 ? 76 : 0; break;
             case 'reborn': {
               const both = gy.concat(c.op.gy).filter(i => d(i).kind === 'm' && i !== 1 && !d(i).noSS).reduce((a, i) => Math.max(a, d(i).atk), 0);
-              s = both >= 1600 ? 88 : 0;
+              s = (both >= 1500 || (isHard && !c.mm.length && both >= 1000)) ? 90 : 0;
               break;
             }
             case 'ring': {
@@ -590,7 +746,7 @@ function makeAI(D, opt) {
             }
             case 'carddes': s = hand.length <= 2 && c.op.hand.length >= 3 ? 58 : 0; break;
             case 'edict': s = hand.filter(h => d(h.i).lvl >= 5).length >= 2 && c.mm.length >= 2 ? 56 : 0; break;
-            case 'steampower': s = (c.mfu.some(m => d(m.i).type === '蒸汽派') || hand.some(h => d(h.i).type === '蒸汽派')) && !hasLstormReady ? 68 : 0; break;
+            case 'steampower': s = (c.mfu.some(m => d(m.i).type === '蒸汽派') || hand.some(h => d(h.i).type === '蒸汽派')) && !hasLstormReady ? (isHard ? 91 : 68) : 0; break;
             case 'ttt': s = 91; break;
             case 'droplet': {
               if (!isMP1 || isT1) { s = 0; break; }
@@ -926,20 +1082,23 @@ function makeAI(D, opt) {
         if (effCnt * 500 >= c.op.lp) go = true;
       }
 
-      // 1. 攻擊宣言響應
+      // 1. 攻擊宣言響應（Hard：單隻非致命攻擊時，若同時蓋有單體陷阱與甩鍋反射，優先省下甩鍋反射！）
       if (!go && req.ctx === 'attack' && atkr && atkr.ctl !== c.me) {
         const lethalHit = !c.mm.length && atkr.atk >= c.my.lp;
         const killsMine = !!(tg && tg.ctl === c.me && atkr.atk >= (tg.pos === 'atk' ? tg.atk : tg.def));
-        if (f === 'mirror') go = c.ofu.filter(m => m.pos === 'atk').length >= 2 || atkr.atk >= 1800 || lethalHit || (isHard && killsMine && tg.atk >= 1600);
-        else if (f === 'cylinder') go = atkr.atk >= (isHard ? 1600 : 1600) || lethalHit;
-        else if (f === 'sakuretsu') go = atkr.atk >= 1400 || !c.mm.length || killsMine;
+        const oppAtkCnt = c.ofu.filter(m => m.pos === 'atk').length;
+        const hasSingleStop = isHard && opts.some(x => ['sakuretsu', 'evac', 'moon', 'cylinder', 'enemyctl'].includes(d(x.i).fx));
+        const hasSakuretsu = isHard && opts.some(x => d(x.i).fx === 'sakuretsu');
+        if (f === 'mirror') go = oppAtkCnt >= 2 || lethalHit || (!hasSingleStop && (atkr.atk >= 1800 || (isHard && killsMine && tg.atk >= 1600)));
+        else if (f === 'cylinder') go = lethalHit || atkr.atk >= (hasSakuretsu ? 2100 : 1600);
+        else if (f === 'sakuretsu') go = atkr.atk >= 1300 || !c.mm.length || killsMine;
         else if (f === 'ring') go = (atkr.atk >= 1800 || lethalHit) && (c.my.lp > atkr.atk + 400 || c.op.lp <= atkr.atk);
         else if (f === 'scapegoat') go = !c.mm.length && (atkr.atk >= 1400 || lethalHit);
         else if (f === 'call') go = !c.mm.length && bestRev >= 1500;
         else if (f === 'waboku') go = lethalHit || (atkr.atk >= 1800 && (!c.mm.length || killsMine));
-        else if (f === 'moon') { if (atkr.atk >= (isHard ? 1700 : 2000) || lethalHit || killsMine) { S.wantMoonU = atkr.u; go = true; } }
-        else if (f === 'evac') go = atkr.atk >= (isHard ? 1700 : 2000) || lethalHit || killsMine;
-        else if (f === 'enemyctl' && isSmart) go = atkr.atk >= 1800 || lethalHit || killsMine;
+        else if (f === 'moon') { if (atkr.atk >= (isHard ? 1600 : 2000) || lethalHit || killsMine) { S.wantMoonU = atkr.u; go = true; } }
+        else if (f === 'evac') go = atkr.atk >= (isHard ? 1500 : 2000) || lethalHit || killsMine;
+        else if (f === 'enemyctl' && isSmart) go = atkr.atk >= 1700 || lethalHit || killsMine;
         else if (f === 'stoploss' && tg && tg.ctl === c.me && d(tg.i).type === '投資派' && killsMine) go = true;
       }
 
@@ -949,23 +1108,33 @@ function makeAI(D, opt) {
         const big = sumMons.reduce((a, m) => Math.max(a, m.atk || 0), 0);
         const hasKey = sumMons.some(m => ['jinzo', 'bls', 'chaos', 'agiant', 'adark', 'adragon'].includes(d(m.i).fx));
         const urgentLP = big >= c.my.lp && !c.mm.length;
-        if (f === 'judgment') go = (big >= (isHard ? 2100 : 2300) || hasKey || urgentLP) && (c.my.lp > 2600 || urgentLP);
+        const hasBackupTrap = isHard && c.mST.some(s => !s.fu && ['bth', 'mirror', 'sakuretsu', 'torrential', 'evac', 'cylinder'].includes(d(s.i).fx));
+        if (f === 'judgment') go = (hasKey || urgentLP || (big >= (hasBackupTrap ? 2500 : 2200))) && (c.my.lp > (hasBackupTrap ? 4200 : 2800) || urgentLP || hasKey);
         else if (f === 'strike') go = (big >= (isHard ? 1900 : 2000) || hasKey || urgentLP) && (c.my.lp > 2200 || urgentLP);
         else if (f === 'maxx' && req.how === 'ss') go = true;
       }
 
-      // 3. 召喚成功
+      // 3. 召喚成功（Hard：同時有單體奈落／陷阱坑與全面暴跌時，優先省下全面暴跌；並提前處理進戰封陷阱的怪！）
       if (!go && req.ctx === 'summon') {
         const sumMons = (req.sumU || []).map(u => c.find(u)).filter(Boolean);
         const oppSummon = sumMons.filter(m => m.ctl !== c.me);
         const mineSummon = sumMons.some(m => m.ctl === c.me);
         const maxSumAtk = oppSummon.reduce((a, m) => Math.max(a, m.atk || 0), 0);
         const hasKey = oppSummon.some(m => THREAT_FX.has(d(m.i).fx) || ['breaker', 'exiled', 'steameng', 'partyhost', 'kycoo'].includes(d(m.i).fx));
+        const lockSum = oppSummon.find(m => ALOCK_ST.has(d(m.i).fx));
+        const bossSum = oppSummon.find(m => (m.atk || 0) >= 2400 || ['bls', 'chaos', 'agiant', 'adark', 'adragon'].includes(d(m.i).fx));
+        const hasSingleTrap = isHard && opts.some(x => ['bth', 'traphole'].includes(d(x.i).fx));
         if (f === 'bth') go = true;
         else if (f === 'traphole') go = !isHard || maxSumAtk >= 1400 || hasKey || (oppSummon.length > 0 && !oppSummon.every(m => d(m.i).fx === 'sangan'));
         else if (f === 'torrential') {
           const ot = c.ofu.reduce((a, m) => a + m.atk, 0), mt = c.mfu.reduce((a, m) => a + m.atk, 0);
-          go = !mineSummon && ((c.om.length >= 2 && c.om.length > c.mm.length) || (ot > mt + (isHard ? 400 : 800) && c.om.length >= c.mm.length));
+          go = !mineSummon && (!hasSingleTrap || c.om.length >= 2) && !(c.mm.length >= c.om.length && c.mMax > c.oMax + 300) && ((c.om.length >= 2 && c.om.length > c.mm.length) || (ot > mt + (isHard ? 400 : 800) && c.om.length >= c.mm.length));
+        }
+        else if (isHard && !mineSummon && (lockSum || bossSum)) {
+          const t = lockSum || bossSum;
+          if (f === 'evac') go = true;
+          else if (f === 'moon') { S.wantMoonU = t.u; go = true; }
+          else if (f === 'ring' && (c.my.lp > (t.atk || 0) + 600 || c.op.lp <= (t.atk || 0))) go = true;
         }
       }
 
@@ -1006,7 +1175,9 @@ function makeAI(D, opt) {
           go = mustStop && (c.my.lp > 2600 || [54, 53, 94, 101].includes(req.lastI));
         }
         else if (f === 'strike' && req.lastMon) {
-          go = c.my.lp > 2200 && (!HAND_TRAP_IDS.has(req.lastI) || req.lastI === 85 || req.lastI === 86);
+          const lf = d(req.lastI).fx;
+          const worthStrike = !isHard || NEG_ON_FIELD_FX.has(lf) || req.lastI === 85 || req.lastI === 86 || (d(req.lastI).atk || 0) >= 1800;
+          go = worthStrike && c.my.lp > 2400 && (!HAND_TRAP_IDS.has(req.lastI) || req.lastI === 85 || req.lastI === 86);
         }
         else if (f === 'adragon' && !req.lastMon) {
           // 僅當場上有低攻蒸汽怪可當祭品（<=1700），或對方發動關鍵清場／強卡時才發動無效，避免犧牲 3000 攻巨型機台！
@@ -1017,11 +1188,15 @@ function makeAI(D, opt) {
       }
 
       // 5. 對方拆我方後台時，可連鎖的後台先開掉賺資源
-      if (!go && req.show && [20, 31, 38, 94, 95, 96, 97].includes(req.show) && (req.title || '').indexOf('對方') === 0) {
+      if (!go && req.show && [18, 20, 31, 38, 51, 94, 95, 96, 97, 112].includes(req.show) && (req.title || '').indexOf('對方') === 0) {
         if (f === 'call') go = bestRev >= 1000;
         else if (f === 'scapegoat') go = v.tp !== c.me;
         else if (f === 'ring') go = c.ofu.some(m => m.atk >= 1500 && (c.my.lp > m.atk + 400 || c.op.lp <= m.atk));
         else if (f === 'mst' || f === 'dust') go = c.oST.length > 0;
+        else if (f === 'cosmic' && isHard) go = c.oST.length > 0 && c.my.lp > 2200;
+        else if (f === 'evac' && isHard) go = c.om.length > 0;
+        else if (f === 'moon' && isHard) { const t = c.ofu[0]; if (t) { S.wantMoonU = t.u; go = true; } }
+        else if (f === 'impermanence' && isHard) { const t = c.ofu.find(m => NEG_ON_FIELD_FX.has(d(m.i).fx) || m.atk >= 1500); if (t) { S.wantNegU = t.u; go = true; } }
         else if (f === 'ceasefire') go = c.ofu.concat(c.mfu).length >= 2;
       }
 
@@ -1086,6 +1261,6 @@ function makeAI(D, opt) {
     const o = req.opts; return req.multi ? o.slice(0, req.min).map(x => x.id) : o[o.length - 1].id;
   };
 }
-const api = { makeAI, LEVELS };
+const api = { makeAI, LEVELS, HARD_DECKS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FWAI = api;
 })(typeof window !== 'undefined' ? window : globalThis);

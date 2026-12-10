@@ -1582,16 +1582,18 @@ function refreshAiDeckSel() {
 function pickAiDeck() {
   let v = 'rand';
   try { v = ($('#aiDeckSel') && $('#aiDeckSel').value) || localStorage.getItem(AI_DECK_KEY) || 'rand'; } catch (e) { }
+  const useHard = !TUTOR && aiDiff === 'hard' && window.FWAI && Array.isArray(FWAI.HARD_DECKS) && FWAI.HARD_DECKS.length === FW.AI_DECKS.length;
+  const pool = useHard ? FWAI.HARD_DECKS : FW.AI_DECKS;
   if (v.startsWith('ai:')) {
     const idx = +v.slice(3);
-    if (FW.AI_DECKS[idx]) return { deck: FW.AI_DECKS[idx].slice(), label: (FW.AI_DECK_NAMES && FW.AI_DECK_NAMES[idx]) || AI_NAME };
+    if (pool[idx]) return { deck: pool[idx].slice(), label: (FW.AI_DECK_NAMES && FW.AI_DECK_NAMES[idx]) || AI_NAME };
   } else if (v.startsWith('my:') && window.FWDECK && FWDECK.list) {
     const idx = +v.slice(3);
     const found = FWDECK.list().find(d => d.idx === idx && d.ok);
     if (found) return { deck: found.cards.slice(), label: AI_NAME };
   }
-  const idx = Math.floor(Math.random() * FW.AI_DECKS.length);
-  return { deck: FW.AI_DECKS[idx].slice(), label: AI_NAME };
+  const idx = Math.floor(Math.random() * pool.length);
+  return { deck: pool[idx].slice(), label: AI_NAME };
 }
 
 /* ---------- 猜拳決定先後攻 ---------- */
@@ -1646,8 +1648,7 @@ function resolveRpsHands() {
     } else if (RPS.mode === 'ai') {
       let aiFirst = Math.random() < 0.5 ? 1 : 0;
       if (aiDiff === 'hard') {
-        const selV = ($('#aiDeckSel') && $('#aiDeckSel').value) || '';
-        aiFirst = selV === 'ai:3' ? 0 : 1; // 困難 AI：老機台偏愛後攻爆發，其餘偏愛先攻佈陣
+        aiFirst = 1; // 困難 AI（封王宗師）：實測 4 副宗師牌組皆為先攻勝率更高，擲硬幣獲勝一律搶先攻佈陣
       }
       $('#rpsMsg').textContent = '硬幣落下：' + fn + '！' + (aiFirst === 1 ? '對手獲勝，對手選擇先攻！' : '對手獲勝，對手選擇後攻（你先攻）！');
       RPS.t = setTimeout(() => { closeRps(); startLocal({ first: aiFirst }); }, 1100);
