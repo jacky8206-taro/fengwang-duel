@@ -1,5 +1,5 @@
-/* 封王決鬥 — 確定性對戰回放（最近 5 場本地儲存、回放碼匯出／匯入、播放控制） */
-(function () {
+/* 封王決鬥 — 確定性對戰回放與觀戰即時重播串流 */
+(function (root) {
 'use strict';
 const KEY = 'fwduel-replays';
 const MAX = 5;
@@ -15,7 +15,9 @@ function rng(seed) {
   };
 }
 
-let curRec = null, lastSaved = null, modal = null;
+let curRec = null, curAnsTs = [], curAnsP = [], lastSaved = null, modal = null, ansHook = null;
+
+function setAnsHook(fn) { ansHook = typeof fn === 'function' ? fn : null; }
 
 function loadAll() {
   try {
@@ -37,17 +39,50 @@ function startRec(meta) {
     lp: meta.lp ? meta.lp.slice(0, 2) : [8000, 8000],
     seed: (meta.seed >>> 0) || 1,
     looks: meta.looks || null,
+    manualZone: Array.isArray(meta.manualZone) ? [!!meta.manualZone[0], !!meta.manualZone[1]] : [false, false],
     viewMe: meta.viewMe ? 1 : 0,
     ans: [],
     winner: null,
     turns: 0,
     reason: ''
   };
+  curAnsTs = [];
+  curAnsP = [];
   lastSaved = null;
 }
+function getCurHeader() {
+  if (!curRec) return null;
+  return {
+    v: curRec.v,
+    at: curRec.at,
+    mode: curRec.mode,
+    names: curRec.names.slice(),
+    decks: [curRec.decks[0].slice(), curRec.decks[1].slice()],
+    first: curRec.first,
+    lp: curRec.lp.slice(),
+    seed: curRec.seed,
+    looks: curRec.looks,
+    manualZone: curRec.manualZone ? curRec.manualZone.slice() : [false, false]
+  };
+}
+function getCurSnapshot() {
+  if (!curRec) return null;
+  return {
+    header: getCurHeader(),
+    items: curRec.ans.map((a, i) => ({ i, p: curAnsP[i] || 0, a, ts: curAnsTs[i] || curRec.at })),
+    total: curRec.ans.length
+  };
+}
 function pushAns(p, a) {
-  if (!curRec) return;
-  curRec.ans.push(Array.isArray(a) ? a.slice() : a);
+  if (!curRec) return -1;
+  const val = Array.isArray(a) ? a.slice() : a;
+  const i = curRec.ans.length;
+  const ts = Date.now();
+  curRec.ans.push(val);
+  curAnsP.push(p ? 1 : 0);
+  curAnsTs.push(ts);
+  if (ansHook) { try { ansHook(i, p ? 1 : 0, val, ts); } catch (e) { } }
+  return i;
 }
 function finishRec(info) {
   if (!curRec) return null;
@@ -56,6 +91,8 @@ function finishRec(info) {
   curRec.reason = String(info.reason || '').slice(0, 60);
   const done = curRec;
   curRec = null;
+  curAnsTs = [];
+  curAnsP = [];
   saveRec(done);
   return done;
 }
@@ -66,7 +103,187 @@ function saveRec(rec) {
   list.unshift(rec);
   saveAll(list);
 }
-function abortRec() { curRec = null; }
+function abortRec() { curRec = null; curAnsTs = []; curAnsP = []; }
+
+/* ---------- 即時同步串流緩衝（觀戰端與單元測試共用：延遲、序號去重、缺漏補齊） ---------- */
+function createSyncStream(opt) {
+  opt = opt || {};
+  const delayMs = Math.max(0, opt.delayMs != null ? +opt.delayMs : 10000);
+  const gapWaitMs = Math.max(200, opt.gapWaitMs != null ? +opt.gapWaitMs : 1500);
+  const nowFn = typeof opt.now === 'function' ? opt.now : () => Date.now();
+  const onNeedSync = typeof opt.onNeedSync === 'function' ? opt.onNeedSync : null;
+  const onHeader = typeof opt.onHeader === 'function' ? opt.onHeader : null;
+  const onEndReady = typeof opt.onEndReady === 'function' ? opt.onEndReady : null;
+
+  const entries = new Map(); // i -> { i, p, a, readyAt }
+  let header = null;
+  let maxSeen = -1;
+  let nextRead = 0;
+  let ended = null;
+  let endTimer = 0;
+  let gapTimer = 0;
+  let lastSyncReqAt = 0;
+  let closed = false;
+  let waiter = null; // { idx, res, timer }
+
+  function clearWaiterTimer() {
+    if (waiter && waiter.timer) { clearTimeout(waiter.timer); waiter.timer = 0; }
+  }
+  function scheduleGapCheck() {
+    if (closed || !onNeedSync || gapTimer) return;
+    if (maxSeen < nextRead || entries.has(nextRead)) return;
+    gapTimer = setTimeout(() => {
+      gapTimer = 0;
+      if (closed || entries.has(nextRead) || maxSeen < nextRead) return;
+      const now = nowFn();
+      if (now - lastSyncReqAt >= 4500) {
+        lastSyncReqAt = now;
+        try { onNeedSync(nextRead); } catch (e) { }
+      }
+      if (!entries.has(nextRead) && maxSeen >= nextRead) scheduleGapCheck();
+    }, gapWaitMs);
+  }
+  function tryWake() {
+    if (!waiter || closed) return;
+    const e = entries.get(waiter.idx);
+    if (!e) { scheduleGapCheck(); return; }
+    const wait = e.readyAt - nowFn();
+    if (wait <= 0) {
+      const w = waiter; waiter = null; clearWaiterTimer();
+      w.res(e.a);
+    } else if (!waiter.timer) {
+      waiter.timer = setTimeout(() => {
+        if (waiter) waiter.timer = 0;
+        tryWake();
+      }, Math.min(wait, 60000));
+    }
+  }
+  function setHeader(hdr) {
+    if (!hdr || !Array.isArray(hdr.decks) || hdr.decks.length !== 2) return false;
+    if (header && header.seed === hdr.seed && header.at === hdr.at) return false;
+    header = hdr;
+    if (onHeader) { try { onHeader(hdr); } catch (e) { } }
+    return true;
+  }
+  function putItem(i, p, a, readyAt) {
+    if (closed || typeof i !== 'number' || i < 0 || !Number.isInteger(i)) return false;
+    if (entries.has(i)) return false; // 序號去重
+    entries.set(i, { i, p: p ? 1 : 0, a: Array.isArray(a) ? a.slice() : a, readyAt });
+    if (i > maxSeen) maxSeen = i;
+    if (i === nextRead && gapTimer) { clearTimeout(gapTimer); gapTimer = 0; }
+    tryWake();
+    if (!entries.has(nextRead) && maxSeen > nextRead) scheduleGapCheck();
+    return true;
+  }
+  function pushLive(i, p, a) {
+    return putItem(i, p, a, nowFn() + delayMs);
+  }
+  function pushSyncBatch(payload) {
+    if (closed || !payload) return 0;
+    if (payload.header) setHeader(payload.header);
+    const now = nowFn();
+    const hostNow = typeof payload.hostNow === 'number' ? payload.hostNow : now;
+    let added = 0;
+    const items = Array.isArray(payload.items) ? payload.items : [];
+    for (const it of items) {
+      if (!it || typeof it.i !== 'number') continue;
+      // 防場外指導：距離發送已超過延遲時間的歷史操作可立刻快轉；10 秒內的新操作仍補滿剩餘延遲
+      const age = typeof it.ts === 'number' ? Math.max(0, hostNow - it.ts) : delayMs;
+      const rem = Math.max(0, delayMs - age);
+      if (putItem(it.i, it.p, it.a, now + rem)) added++;
+    }
+    if (payload.ended) setEnd(payload.ended, true);
+    return added;
+  }
+  function setEnd(info, fromSync) {
+    if (closed || !info || ended) return;
+    ended = info;
+    if (!onEndReady) return;
+    const d = fromSync ? 0 : delayMs;
+    if (d <= 0) { try { onEndReady(info); } catch (e) { } }
+    else {
+      clearTimeout(endTimer);
+      endTimer = setTimeout(() => { endTimer = 0; if (!closed) { try { onEndReady(info); } catch (e) { } } }, d);
+    }
+  }
+  function nextAnswer(idx) {
+    nextRead = idx;
+    if (closed) return new Promise(() => { });
+    const e = entries.get(idx);
+    if (e) {
+      const wait = e.readyAt - nowFn();
+      if (wait <= 0) return Promise.resolve(e.a);
+    }
+    return new Promise(res => {
+      clearWaiterTimer();
+      waiter = { idx, res, timer: 0 };
+      tryWake();
+    });
+  }
+  function readyAhead(idx) {
+    const now = nowFn();
+    let n = 0;
+    for (let k = idx; ; k++) {
+      const e = entries.get(k);
+      if (!e || e.readyAt > now) break;
+      n++;
+    }
+    return n;
+  }
+  function destroy() {
+    closed = true;
+    clearWaiterTimer();
+    waiter = null;
+    if (gapTimer) { clearTimeout(gapTimer); gapTimer = 0; }
+    if (endTimer) { clearTimeout(endTimer); endTimer = 0; }
+  }
+  return {
+    setHeader, pushLive, pushSyncBatch, setEnd, nextAnswer, readyAhead, destroy,
+    get header() { return header; },
+    get size() { return entries.size; },
+    get maxSeen() { return maxSeen; },
+    get nextRead() { return nextRead; },
+    get ended() { return ended; },
+    get delayMs() { return delayMs; },
+    has(i) { return entries.has(i); },
+    missingBefore(limit) {
+      const miss = [];
+      const hi = limit != null ? limit : maxSeen;
+      for (let k = 0; k <= hi; k++) if (!entries.has(k)) miss.push(k);
+      return miss;
+    }
+  };
+}
+
+/* 可重用的確定性引擎執行器（支援一次餵入與即時分批串流） */
+function runStreamDuel(FWMod, header, stream, hooks) {
+  hooks = hooks || {};
+  let idx = 0;
+  let stopped = false;
+  const io = {
+    notify(v, m) { if (!stopped && hooks.notify) hooks.notify(v, m); },
+    async ask(p, req) {
+      if (stopped) return new Promise(() => { });
+      const ans = await stream.nextAnswer(idx++);
+      if (stopped) return new Promise(() => { });
+      if (hooks.beforeAnswer) await hooks.beforeAnswer(idx - 1, p, req, ans);
+      return ans;
+    }
+  };
+  const duel = new FWMod.Duel(io, {
+    names: header.names,
+    decks: header.decks,
+    first: header.first ? 1 : 0,
+    lp: header.lp || [8000, 8000],
+    rng: rng(header.seed),
+    manualZone: Array.isArray(header.manualZone) ? header.manualZone.slice(0, 2) : [false, false]
+  });
+  return {
+    duel,
+    stop() { stopped = true; },
+    promise: duel.run()
+  };
+}
 
 function encodeRec(rec) {
   const json = JSON.stringify(rec);
@@ -193,6 +410,7 @@ function openModal() {
 function closeModal() { if (modal) modal.hidden = true; }
 
 function wire() {
+  if (typeof document === 'undefined') return;
   const ltools = document.querySelector('#lobby > .ltools');
   let btn = document.getElementById('bReplay');
   if (ltools && !btn) {
@@ -203,10 +421,15 @@ function wire() {
   }
   if (btn) btn.onclick = openModal;
 }
-document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', wire) : wire();
-window.FWREPLAY = {
+if (typeof document !== 'undefined') {
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', wire) : wire();
+}
+const api = {
   rng, startRec, pushAns, finishRec, saveRec, abortRec,
+  setAnsHook, getCurHeader, getCurSnapshot, createSyncStream, runStreamDuel,
   encodeRec, decodeRec, loadAll, openModal,
   get last() { return lastSaved; }
 };
-})();
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.FWREPLAY = api;
+})(typeof window !== 'undefined' ? window : globalThis);

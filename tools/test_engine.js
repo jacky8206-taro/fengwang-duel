@@ -10,6 +10,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const FW = require(path.join(ROOT, 'engine.js'));
 const FWAI = require(path.join(ROOT, 'ai.js'));
+const FWREPLAY = require(path.join(ROOT, 'replay.js'));
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -707,6 +708,181 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     assert.deepStrictEqual(Array.from(DK.parseCode(c1)), FW.AI_DECKS[0].slice().sort((a, b) => a - b), '舊版 FW- 須能正確匯入');
     assert.deepStrictEqual(Array.from(DK.parseCode(c2)), FW.AI_DECKS[1].slice().sort((a, b) => a - b), '舊版 FW2- 須能正確匯入');
     assert.strictEqual(DK.parseCode(c3).length, 40, '舊版 FW3- 須能正確匯入 40 張');
+  });
+
+  await test('23. 觀戰串流：同一 seed／牌組／ans「分批餵入」與「一次全部餵入」結果完全一致', async () => {
+    const seed = 20261211;
+    const deck0 = FW.AI_DECKS[4], deck1 = FW.AI_DECKS[3];
+    // 先用原生對戰錄製完整操作序列，同時驗證 pushAns 廣播 Hook
+    const hooked = [];
+    FWREPLAY.startRec({ mode: 'pvp', names: ['房主A', '訪客B'], decks: [deck0, deck1], first: 0, lp: [8000, 8000], seed, manualZone: [false, false] });
+    FWREPLAY.setAnsHook((i, p, a) => hooked.push({ i, p, a }));
+    const ais = [FWAI.makeAI(FW.D, { level: 'normal', rng: mulberry32(seed + 1) }), FWAI.makeAI(FW.D, { level: 'normal', rng: mulberry32(seed + 2) })];
+    const views = [null, null];
+    const origDuel = new FW.Duel({
+      notify(v, m) { views[v] = m.view; },
+      async ask(p, req) {
+        const a = ais[p](req, views[p]);
+        FWREPLAY.pushAns(p, a);
+        return a;
+      }
+    }, { names: ['房主A', '訪客B'], decks: [deck0, deck1], first: 0, lp: [8000, 8000], rng: FWREPLAY.rng(seed) });
+    await origDuel.run();
+    const header = FWREPLAY.getCurHeader();
+    const snap = FWREPLAY.getCurSnapshot();
+    FWREPLAY.setAnsHook(null);
+    FWREPLAY.abortRec();
+    assert.strictEqual(origDuel.over, true, '基準對局應正常結束');
+    assert.strictEqual(hooked.length, snap.total, 'pushAns hook 應完整捕獲每筆操作');
+
+    // A) 一次全部餵入（模擬離線回放）
+    const streamAll = FWREPLAY.createSyncStream({ delayMs: 0 });
+    streamAll.setHeader(header);
+    streamAll.pushSyncBatch({ header, hostNow: Date.now() + 60000, items: snap.items });
+    const runAll = FWREPLAY.runStreamDuel(FW, header, streamAll);
+    await runAll.promise;
+    streamAll.destroy();
+
+    // B) 分批餵入（前 1/3 sync batch 1 → 中 1/3 sync batch 2 → 後 1/3 逐筆 pushLive）
+    const streamBatch = FWREPLAY.createSyncStream({ delayMs: 0 });
+    streamBatch.setHeader(header);
+    const runBatch = FWREPLAY.runStreamDuel(FW, header, streamBatch);
+    const c1 = Math.floor(snap.items.length / 3);
+    const c2 = Math.floor(snap.items.length * 2 / 3);
+    streamBatch.pushSyncBatch({ header, hostNow: Date.now() + 60000, items: snap.items.slice(0, c1) });
+    await new Promise(r => setTimeout(r, 15));
+    streamBatch.pushSyncBatch({ header: null, hostNow: Date.now() + 60000, items: snap.items.slice(c1, c2) });
+    await new Promise(r => setTimeout(r, 15));
+    for (const it of snap.items.slice(c2)) {
+      streamBatch.pushLive(it.i, it.p, it.a);
+    }
+    await runBatch.promise;
+    streamBatch.destroy();
+
+    const sig = d => ({
+      winner: d.winner, turn: d.turn, reason: d.reason,
+      lp0: d.P[0].lp, lp1: d.P[1].lp,
+      h0: d.P[0].hand.map(x => x.img), h1: d.P[1].hand.map(x => x.img),
+      gy0: d.P[0].gy.length, gy1: d.P[1].gy.length
+    });
+    assert.deepStrictEqual(sig(runAll.duel), sig(origDuel), '一次全部餵入須與原對局完全一致');
+    assert.deepStrictEqual(sig(runBatch.duel), sig(runAll.duel), '分批餵入須與一次全部餵入完全一致');
+  });
+
+  await test('24. 觀戰串流：sync 序號去重、缺漏自動觸發補洞、防場外指導延遲緩衝', async () => {
+    let fakeNow = 100000;
+    const syncReqs = [];
+    const st = FWREPLAY.createSyncStream({
+      delayMs: 10000,
+      gapWaitMs: 220,
+      now: () => fakeNow,
+      onNeedSync: from => syncReqs.push(from)
+    });
+    // 1) 去重：同序號 0 重複送入不同值時，保留首次收到的值
+    assert.strictEqual(st.pushLive(0, 0, 'first_0'), true);
+    assert.strictEqual(st.pushLive(0, 0, 'dup_0'), false, '重複序號 0 必須被去重忽略');
+    assert.strictEqual(st.size, 1);
+    // 2) 延遲緩衝：delayMs=10000 尚未到期前 readyAhead=0，前進 10 秒後可立即讀取
+    assert.strictEqual(st.readyAhead(0), 0, '10 秒延遲未到前不應就緒');
+    fakeNow += 10000;
+    assert.strictEqual(st.readyAhead(0), 1, '過 10 秒後序號 0 應就緒');
+    assert.strictEqual(await st.nextAnswer(0), 'first_0', '應取回首次寫入的去重值');
+    // 3) 缺漏補洞：跳過序號 1 直接推送 2 與 3，詢問 1 時應觸發 onNeedSync(1)
+    assert.strictEqual(st.pushLive(2, 0, 'ans_2'), true);
+    assert.strictEqual(st.pushLive(3, 1, 'ans_3'), true);
+    assert.deepStrictEqual(st.missingBefore(3), [1], '應偵測到缺漏序號 1');
+    const p1 = st.nextAnswer(1);
+    await new Promise(r => setTimeout(r, 280));
+    assert.ok(syncReqs.length >= 1 && syncReqs[0] === 1, '缺號時應自動發起 sync_req(1)');
+    // 透過 sync 批次補回（含重複的 0、2 與缺漏的 1，且舊操作 age=15s 應立即就緒；3 秒內新操作仍保留剩餘延遲）
+    const added = st.pushSyncBatch({
+      hostNow: fakeNow,
+      items: [
+        { i: 0, p: 0, a: 'old_dup', ts: fakeNow - 20000 },
+        { i: 1, p: 1, a: 'filled_1', ts: fakeNow - 15000 },
+        { i: 2, p: 0, a: 'dup_2', ts: fakeNow - 12000 },
+        { i: 4, p: 0, a: 'recent_4', ts: fakeNow - 3000 }
+      ]
+    });
+    assert.strictEqual(added, 2, '批次應只新增缺漏的 1 與新的 4，忽略重複的 0 與 2');
+    assert.strictEqual(await p1, 'filled_1', '補齊序號 1 後等待中的重播應立刻解鎖');
+    assert.strictEqual(st.readyAhead(4), 0, '僅 3 秒前的操作仍須保留 7 秒防場外指導延遲');
+    fakeNow += 7000;
+    assert.strictEqual(st.readyAhead(4), 1, '補滿剩餘 7 秒後序號 4 應就緒');
+    st.destroy();
+  });
+
+  await test('25. 觀戰模式絕不寫入 fw_matches 戰績，且 fw_rooms 缺欄位時自動降級不報錯', async () => {
+    const fs = require('fs');
+    const vm = require('vm');
+    const cloudSrc = fs.readFileSync(path.join(ROOT, 'cloud.js'), 'utf8');
+    let matchInserts = 0;
+    let roomUpsertCols = [];
+    let roomSelectCols = [];
+    const fakeSb = {
+      auth: { onAuthStateChange() {} },
+      from(tbl) {
+        return {
+          insert() { if (tbl === 'fw_matches') matchInserts++; return Promise.resolve({ error: null }); },
+          upsert(row) {
+            roomUpsertCols.push(Object.keys(row).sort().join(','));
+            if (tbl === 'fw_rooms' && 'spectate' in row) {
+              return Promise.resolve({ error: { code: 'PGRST204', message: "Could not find the 'spectate' column of 'fw_rooms' in the schema cache" } });
+            }
+            return Promise.resolve({ error: null });
+          },
+          select(cols) {
+            roomSelectCols.push(cols);
+            return {
+              gte() { return this; },
+              order() { return this; },
+              limit() {
+                if (tbl === 'fw_rooms' && /spectate/.test(cols)) {
+                  return Promise.resolve({ data: null, error: { code: '42703', message: 'column fw_rooms.spectate does not exist' } });
+                }
+                return Promise.resolve({ data: [{ code: 'ABCD', host_nick: '房主', theme: 'classic', updated_at: new Date().toISOString() }], error: null });
+              }
+            };
+          },
+          update() { return { eq() { return Promise.resolve({ error: null }); } }; },
+          delete() { return { eq() { return Promise.resolve({ error: null }); } }; }
+        };
+      }
+    };
+    const sandbox = {
+      window: null,
+      location: { origin: 'https://example.test', pathname: '/', search: '' },
+      navigator: { userAgent: 'node-test' },
+      localStorage: { length: 0, getItem() { return null; }, setItem() {}, removeItem() {}, key() { return null; } },
+      Storage: { prototype: { setItem() {}, removeItem() {} } },
+      document: { readyState: 'complete', currentScript: { src: 'cloud.js?v=test' }, getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; }, addEventListener() {} },
+      supabase: { createClient: () => fakeSb },
+      fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
+      setTimeout, clearTimeout, setInterval, clearInterval, console,
+      addEventListener() {}
+    };
+    sandbox.window = sandbox;
+    vm.runInNewContext(cloudSrc, sandbox);
+    const C = sandbox.window.FWCloud;
+    // 1) 觀戰模式呼叫 recordMatch 必須直接拒絕，不寫入 fw_matches
+    const rSpec = await C.recordMatch({ mode: 'spectate', result: 'lose', turns: 5, nick: '觀戰者' });
+    assert.strictEqual(rSpec.ok, false);
+    assert.strictEqual(rSpec.why, 'spectate');
+    assert.strictEqual(matchInserts, 0, '觀戰模式不可寫入 fw_matches');
+    // 2) fw_rooms 尚未建立新欄位時，listPublicRooms 與 publishRoom 須自動降級不報錯
+    const lr = await C.listPublicRooms();
+    assert.strictEqual(lr.ok, true, '缺欄位時 listPublicRooms 應降級成功');
+    assert.strictEqual(lr.specSupported, false, '應偵測為尚未支援觀戰欄位');
+    assert.strictEqual(lr.rows.length, 1);
+    const pr = await C.publishRoom('WXYZ', '房主', 'classic', { spectate: true, playing: false, viewers: 0 });
+    assert.strictEqual(pr.ok, true, '缺欄位時 publishRoom 應降級成功');
+    assert.strictEqual(pr.specSupported, false);
+    await C.unpublishRoom('WXYZ');
+    // 3) 靜態防護檢查：app.js 在 spectate 模式不觸發 pvpLive／saveResult／onDuelDecided
+    const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+    assert.ok(/function pvpLive\(\)\s*\{\s*return \(MODE === 'host' \|\| MODE === 'guest'\)/.test(appSrc), 'pvpLive 只應對 host/guest 生效');
+    assert.ok(/if \(!fv \|\| MODE === 'replay' \|\| MODE === 'spectate'\) return;/.test(appSrc), 'saveResult 必須排除 spectate 模式');
+    assert.ok(/if \(MODE === 'replay' \|\| MODE === 'spectate'\) return;/.test(appSrc), 'onDuelDecided 必須排除 spectate 模式');
   });
 
   console.log(`\n結果：${passed} 通過 / ${failed} 失敗`);

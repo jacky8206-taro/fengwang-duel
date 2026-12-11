@@ -170,6 +170,7 @@ function findReplayOppDeck(r, replays) {
 }
 
 async function recordMatch(m) {
+  if (!m || m.mode === 'spectate' || m.mode === 'replay') return { ok: false, why: 'spectate' };
   const cut = (t, n) => t == null ? null : String(t).slice(0, n) || null;
   const rawMyCode = cut(m.deckCode, 120);
   const oppDeckCode = cut(m.oppDeckCode, 120);
@@ -357,17 +358,40 @@ function wireRank() {
   document.querySelectorAll('#rankTabs button').forEach(t => { t.onclick = () => { rankTab = t.dataset.k; drawRank(); }; });
 }
 
-/* ---------- 公開房間大廳／快速配對（Supabase fw_rooms） ---------- */
-let pubCode = '', pubBeat = 0, pubModal = null;
+/* ---------- 公開房間大廳／快速配對／觀戰頻道（Supabase fw_rooms + Realtime Broadcast） ---------- */
+const SPEC_MAX = 8;
+const SPEC_BATCH = 200;
+const SPEC_REQ_COOLDOWN = 5000;
+const SPEC_MAX_RETRIES = 3;
+let pubCode = '', pubBeat = 0, pubModal = null, hasSpecCols = null;
+let pubState = { spectate: false, playing: false, viewers: 0 };
+
+function isMissingSpecCol(err) {
+  const m = String(err && (err.message || err.code) || '');
+  return /\b(spectate|playing|viewers)\b|PGRST204|42703|column .* does not exist/i.test(m);
+}
 function isMissingTable(err) {
   const m = String(err && (err.message || err.code) || '');
+  if (isMissingSpecCol(err)) return false;
   return /fw_rooms|42P01|PGRST205|schema cache/i.test(m);
 }
-async function publishRoom(code, hostNick, theme) {
+async function publishRoom(code, hostNick, theme, opt) {
   if (!sb || !code) return { ok: false, missing: false };
   pubCode = code;
-  const row = { code, host_nick: String(hostNick || '決鬥者').slice(0, 20), host_uid: user ? user.id : null, theme: String(theme || 'classic').slice(0, 20), updated_at: new Date().toISOString() };
-  const { error } = await sb.from('fw_rooms').upsert(row, { onConflict: 'code' });
+  pubState = {
+    spectate: !!(opt && opt.spectate),
+    playing: !!(opt && opt.playing),
+    viewers: Math.max(0, (opt && opt.viewers) | 0)
+  };
+  const baseRow = { code, host_nick: String(hostNick || '決鬥者').slice(0, 20), host_uid: user ? user.id : null, theme: String(theme || 'classic').slice(0, 20), updated_at: new Date().toISOString() };
+  const row = hasSpecCols === false ? baseRow : Object.assign({}, baseRow, pubState);
+  let { error } = await sb.from('fw_rooms').upsert(row, { onConflict: 'code' });
+  if (error && hasSpecCols !== false && isMissingSpecCol(error)) {
+    hasSpecCols = false;
+    ({ error } = await sb.from('fw_rooms').upsert(baseRow, { onConflict: 'code' }));
+  } else if (!error && hasSpecCols !== false) {
+    hasSpecCols = true;
+  }
   if (error) {
     pubCode = '';
     return { ok: false, missing: isMissingTable(error), msg: error.message };
@@ -375,24 +399,238 @@ async function publishRoom(code, hostNick, theme) {
   clearInterval(pubBeat);
   pubBeat = setInterval(() => {
     if (!pubCode || !sb) return;
-    sb.from('fw_rooms').update({ updated_at: new Date().toISOString() }).eq('code', pubCode).then(() => { }, () => { });
+    const upd = hasSpecCols === false ? { updated_at: new Date().toISOString() } : Object.assign({ updated_at: new Date().toISOString() }, pubState);
+    sb.from('fw_rooms').update(upd).eq('code', pubCode).then(() => { }, () => { });
   }, 20000);
-  return { ok: true };
+  return { ok: true, specSupported: hasSpecCols !== false };
+}
+async function updateRoomState(code, patch) {
+  if (!code || code !== pubCode) return { ok: false };
+  if (patch && patch.spectate != null) pubState.spectate = !!patch.spectate;
+  if (patch && patch.playing != null) pubState.playing = !!patch.playing;
+  if (patch && patch.viewers != null) pubState.viewers = Math.max(0, patch.viewers | 0);
+  if (!sb || hasSpecCols === false) return { ok: false, degraded: true };
+  const upd = Object.assign({ updated_at: new Date().toISOString() }, pubState);
+  const { error } = await sb.from('fw_rooms').update(upd).eq('code', code);
+  if (error && isMissingSpecCol(error)) { hasSpecCols = false; return { ok: false, degraded: true }; }
+  if (!error) hasSpecCols = true;
+  return { ok: !error };
 }
 async function unpublishRoom(code) {
   const c = code || pubCode;
   clearInterval(pubBeat); pubBeat = 0;
-  if (c === pubCode) pubCode = '';
+  if (c === pubCode) { pubCode = ''; pubState = { spectate: false, playing: false, viewers: 0 }; }
   if (!sb || !c) return;
   try { await sb.from('fw_rooms').delete().eq('code', c); } catch (e) { }
 }
 async function listPublicRooms() {
-  if (!sb) return { ok: false, rows: [], missing: false };
+  if (!sb) return { ok: false, rows: [], missing: false, specSupported: false };
   const since = new Date(Date.now() - 90000).toISOString();
-  const { data, error } = await sb.from('fw_rooms').select('code,host_nick,theme,updated_at').gte('updated_at', since).order('updated_at', { ascending: false }).limit(20);
-  if (error) return { ok: false, rows: [], missing: isMissingTable(error), msg: error.message };
-  return { ok: true, rows: data || [] };
+  const baseCols = 'code,host_nick,theme,updated_at';
+  const fullCols = baseCols + ',spectate,playing,viewers';
+  let { data, error } = await sb.from('fw_rooms').select(hasSpecCols === false ? baseCols : fullCols).gte('updated_at', since).order('updated_at', { ascending: false }).limit(24);
+  if (error && hasSpecCols !== false && isMissingSpecCol(error)) {
+    hasSpecCols = false;
+    ({ data, error } = await sb.from('fw_rooms').select(baseCols).gte('updated_at', since).order('updated_at', { ascending: false }).limit(24));
+  } else if (!error && hasSpecCols !== false) {
+    hasSpecCols = true;
+  }
+  if (error) return { ok: false, rows: [], missing: isMissingTable(error), msg: error.message, specSupported: hasSpecCols !== false };
+  const rows = (data || []).filter(rm => !(rm.playing && !rm.spectate));
+  return { ok: true, rows, specSupported: hasSpecCols !== false };
 }
+
+/* ---------- 觀戰廣播頻道（Supabase Realtime Broadcast + Presence） ---------- */
+function countSpecPresence(state) {
+  const specs = [];
+  if (!state || typeof state !== 'object') return specs;
+  for (const key in state) {
+    const metas = Array.isArray(state[key]) ? state[key] : [];
+    const hit = metas.find(m => m && m.role === 'spec');
+    if (hit) specs.push({ key, joinedAt: Number(hit.joinedAt) || 0 });
+  }
+  specs.sort((a, b) => a.joinedAt - b.joinedAt || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  return specs;
+}
+
+function createSpectateHost(code, handlers) {
+  if (!sb || !code) return null;
+  handlers = handlers || {};
+  const chName = 'fwspec:' + String(code).toUpperCase();
+  const ch = sb.channel(chName, {
+    config: { broadcast: { self: false, ack: false }, presence: { key: 'host-' + code } }
+  });
+  let closed = false;
+  let viewers = 0;
+  let specList = [];
+  const lastReqAt = new Map();
+
+  function bcast(event, payload) {
+    if (closed) return;
+    try { ch.send({ type: 'broadcast', event, payload }); } catch (e) { }
+  }
+  ch.on('presence', { event: 'sync' }, () => {
+    if (closed) return;
+    specList = countSpecPresence(ch.presenceState());
+    viewers = Math.min(SPEC_MAX, specList.length);
+    if (handlers.onViewers) { try { handlers.onViewers(viewers); } catch (e) { } }
+    if (pubCode === code) updateRoomState(code, { viewers });
+  });
+  // 房主端只處理 sync_req（且對同一觀戰者 5 秒節流），絕不接收任何會改變對局的訊息
+  ch.on('broadcast', { event: 'sync_req' }, ({ payload }) => {
+    if (closed || !payload || typeof payload.sid !== 'string') return;
+    const sid = payload.sid.slice(0, 40);
+    const now = Date.now();
+    const prev = lastReqAt.get(sid) || 0;
+    if (now - prev < SPEC_REQ_COOLDOWN) return;
+    lastReqAt.set(sid, now);
+    if (lastReqAt.size > 64) {
+      for (const [k, t] of lastReqAt) if (now - t > 60000) lastReqAt.delete(k);
+    }
+    const allowed = specList.slice(0, SPEC_MAX).some(x => x.key === sid) || specList.length < SPEC_MAX;
+    if (!allowed) {
+      bcast('sync', { to: sid, full: true, max: SPEC_MAX });
+      return;
+    }
+    const snap = handlers.getSnapshot ? handlers.getSnapshot() : null;
+    if (!snap || !snap.header) return;
+    const from = Math.max(0, payload.from | 0);
+    const allItems = Array.isArray(snap.items) ? snap.items.filter(x => x && x.i >= from) : [];
+    const totalBatches = Math.max(1, Math.ceil(allItems.length / SPEC_BATCH));
+    const hostNow = Date.now();
+    for (let b = 0; b < totalBatches; b++) {
+      const slice = allItems.slice(b * SPEC_BATCH, (b + 1) * SPEC_BATCH);
+      bcast('sync', {
+        to: sid,
+        batchIdx: b,
+        batchCnt: totalBatches,
+        total: snap.total || 0,
+        hostNow,
+        header: b === 0 ? snap.header : null,
+        items: slice,
+        ended: b === totalBatches - 1 ? (snap.ended || null) : null
+      });
+    }
+  });
+  ch.subscribe(status => {
+    if (status === 'SUBSCRIBED' && !closed) {
+      try { ch.track({ role: 'host', at: Date.now() }); } catch (e) { }
+    }
+  });
+  return {
+    sendStart(header) { bcast('start', { header, hostNow: Date.now() }); },
+    sendAns(i, p, a) { bcast('ans', { i, p, a }); },
+    sendEnd(info) { bcast('end', { winner: info.winner, turns: info.turns || 0, reason: String(info.reason || '').slice(0, 80) }); },
+    get viewers() { return viewers; },
+    close() {
+      if (closed) return;
+      closed = true;
+      try { sb.removeChannel(ch); } catch (e) { }
+    }
+  };
+}
+
+function joinSpectate(code, handlers) {
+  if (!sb || !code) return null;
+  handlers = handlers || {};
+  const room = String(code).toUpperCase();
+  const sid = 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const joinedAt = Date.now();
+  let ch = null;
+  let closed = false;
+  let retries = 0;
+  let retryT = 0;
+  let lastSyncReqAt = 0;
+  let subscribed = false;
+
+  function sendSyncReq(fromIdx) {
+    if (closed || !ch || !subscribed) return;
+    const now = Date.now();
+    if (now - lastSyncReqAt < 4500) return;
+    lastSyncReqAt = now;
+    try { ch.send({ type: 'broadcast', event: 'sync_req', payload: { sid, from: Math.max(0, fromIdx | 0) } }); } catch (e) { }
+  }
+  function scheduleRetry() {
+    if (closed) return;
+    if (ch) { try { sb.removeChannel(ch); } catch (e) { } ch = null; }
+    subscribed = false;
+    if (retries >= SPEC_MAX_RETRIES) {
+      closed = true;
+      if (handlers.onDisconnected) { try { handlers.onDisconnected(); } catch (e) { } }
+      return;
+    }
+    retries++;
+    if (handlers.onReconnecting) { try { handlers.onReconnecting(retries, SPEC_MAX_RETRIES); } catch (e) { } }
+    clearTimeout(retryT);
+    retryT = setTimeout(() => { if (!closed) connect(); }, retries * 1500);
+  }
+  function connect() {
+    if (closed) return;
+    ch = sb.channel('fwspec:' + room, {
+      config: { broadcast: { self: false, ack: false }, presence: { key: sid } }
+    });
+    ch.on('presence', { event: 'sync' }, () => {
+      if (closed || !ch) return;
+      const specs = countSpecPresence(ch.presenceState());
+      const myPos = specs.findIndex(x => x.key === sid);
+      if (myPos >= SPEC_MAX) {
+        closed = true;
+        try { sb.removeChannel(ch); } catch (e) { }
+        ch = null;
+        if (handlers.onFull) { try { handlers.onFull(SPEC_MAX); } catch (e) { } }
+        return;
+      }
+      if (handlers.onViewers) { try { handlers.onViewers(Math.min(SPEC_MAX, specs.length)); } catch (e) { } }
+    });
+    ch.on('broadcast', { event: 'start' }, ({ payload }) => {
+      if (!closed && payload && handlers.onStart) handlers.onStart(payload);
+    });
+    ch.on('broadcast', { event: 'ans' }, ({ payload }) => {
+      if (!closed && payload && handlers.onAns) handlers.onAns(payload);
+    });
+    ch.on('broadcast', { event: 'end' }, ({ payload }) => {
+      if (!closed && payload && handlers.onEnd) handlers.onEnd(payload);
+    });
+    ch.on('broadcast', { event: 'sync' }, ({ payload }) => {
+      if (closed || !payload) return;
+      if (payload.to && payload.to !== sid) return;
+      if (payload.full) {
+        closed = true;
+        try { sb.removeChannel(ch); } catch (e) { }
+        ch = null;
+        if (handlers.onFull) { try { handlers.onFull(payload.max || SPEC_MAX); } catch (e) { } }
+        return;
+      }
+      if (handlers.onSync) handlers.onSync(payload);
+    });
+    ch.subscribe(status => {
+      if (closed) return;
+      if (status === 'SUBSCRIBED') {
+        subscribed = true;
+        retries = 0;
+        lastSyncReqAt = 0;
+        try { ch.track({ role: 'spec', joinedAt }); } catch (e) { }
+        if (handlers.onConnected) { try { handlers.onConnected(); } catch (e) { } }
+        const from = handlers.getNextIdx ? handlers.getNextIdx() : 0;
+        setTimeout(() => sendSyncReq(from), 180);
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        scheduleRetry();
+      }
+    });
+  }
+  connect();
+  return {
+    requestSync(fromIdx) { sendSyncReq(fromIdx); },
+    close() {
+      if (closed) return;
+      closed = true;
+      subscribed = false;
+      clearTimeout(retryT);
+      if (ch) { try { sb.removeChannel(ch); } catch (e) { } ch = null; }
+    }
+  };
+}
+
 function ensurePubModal() {
   if (pubModal) return pubModal;
   const ov = document.createElement('div');
@@ -415,15 +653,22 @@ function ensurePubModal() {
   ov.querySelector('#pubRefresh').onclick = refreshPubList;
   ov.querySelector('#pubQuick').onclick = async () => {
     const r = await listPublicRooms();
-    if (r.ok && r.rows.length) {
+    const waiting = r.ok ? r.rows.filter(rm => !rm.playing) : [];
+    if (waiting.length) {
       ov.hidden = true;
-      if (window.FWUI && FWUI.joinRoom) FWUI.joinRoom(r.rows[0].code);
+      if (window.FWUI && FWUI.joinRoom) FWUI.joinRoom(waiting[0].code);
       return;
     }
     ov.hidden = true;
     if (window.FWUI && FWUI.hostRoom) FWUI.hostRoom({ autoPublic: true });
   };
   ov.querySelector('#pubList').onclick = e => {
+    const sbBtn = e.target.closest('[data-spec-room]');
+    if (sbBtn) {
+      ov.hidden = true;
+      if (window.FWUI && FWUI.spectateRoom) FWUI.spectateRoom(sbBtn.dataset.specRoom);
+      return;
+    }
     const b = e.target.closest('[data-join-room]'); if (!b) return;
     ov.hidden = true;
     if (window.FWUI && FWUI.joinRoom) FWUI.joinRoom(b.dataset.joinRoom);
@@ -443,7 +688,7 @@ async function refreshPubList() {
     return;
   }
   if (!r.rows.length) {
-    box.innerHTML = '<p class="rnote">目前沒有等待中的公開房間。點上方「⚡ 快速配對」可直接建立公開房間等待對手！</p>';
+    box.innerHTML = '<p class="rnote">目前沒有等待中或可觀戰的公開房間。點上方「⚡ 快速配對」可直接建立公開房間等待對手！</p>';
     return;
   }
   const themeName = t => {
@@ -452,9 +697,19 @@ async function refreshPubList() {
   };
   box.innerHTML = r.rows.map(rm => {
     const sec = Math.max(1, Math.round((Date.now() - Date.parse(rm.updated_at)) / 1000));
+    if (rm.playing && rm.spectate) {
+      const vn = Math.max(0, rm.viewers | 0);
+      const full = vn >= SPEC_MAX;
+      return '<div class="rrow pubrow pubspec">' +
+        '<b class="pubcode">' + esc(rm.code) + '</b>' +
+        '<div class="rmain"><span>' + esc(rm.host_nick) + '<em>對戰中</em></span><small>' + esc(themeName(rm.theme)) + '・👁 ' + vn + '/' + SPEC_MAX + ' 人觀戰</small></div>' +
+        '<button type="button" class="btn pur xs" data-spec-room="' + esc(rm.code) + '"' + (full ? ' title="觀戰人數已滿"' : '') + '>👁 ' + (full ? '已滿' : '觀戰') + '</button>' +
+      '</div>';
+    }
+    const specBadge = rm.spectate ? '<em class="pub-spec-tag">可觀戰</em>' : '';
     return '<div class="rrow pubrow">' +
       '<b class="pubcode">' + esc(rm.code) + '</b>' +
-      '<div class="rmain"><span>' + esc(rm.host_nick) + '<em>' + esc(themeName(rm.theme)) + '</em></span><small>' + sec + ' 秒前活躍</small></div>' +
+      '<div class="rmain"><span>' + esc(rm.host_nick) + '<em>' + esc(themeName(rm.theme)) + '</em>' + specBadge + '</span><small>' + sec + ' 秒前活躍</small></div>' +
       '<button type="button" class="btn xs" data-join-room="' + esc(rm.code) + '">加入對戰</button>' +
     '</div>';
   }).join('');
@@ -481,6 +736,14 @@ function start() {
   });
   window.addEventListener('pagehide', () => { if (user && pushT) { clearTimeout(pushT); push(); } if (pubCode) unpublishRoom(pubCode); });
 }
-window.FWCloud = { get user() { return user; }, push: () => push(), recordMatch, patchLastOppDeck, reportError, openRank, publishRoom, unpublishRoom, listPublicRooms, openPublicLobby, ver: VER };
+window.FWCloud = {
+  get user() { return user; },
+  get specSupported() { return hasSpecCols !== false; },
+  SPEC_MAX,
+  push: () => push(), recordMatch, patchLastOppDeck, reportError, openRank,
+  publishRoom, updateRoomState, unpublishRoom, listPublicRooms, openPublicLobby,
+  createSpectateHost, joinSpectate,
+  ver: VER
+};
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

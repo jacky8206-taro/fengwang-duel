@@ -142,7 +142,7 @@ document.addEventListener('pointerdown', e => {
   }
   const t = document.getElementById('toast'); if (t && t.classList.contains('on') && !(tgt && tgt.closest('#gearMenu'))) t.classList.remove('on');
   const ep = document.getElementById('emoPanel'); if (ep && !ep.hidden && !(tgt && tgt.closest('#bEmote,#emoPanel'))) closeEmoPanel();
-  if (tgt && tgt.closest('#gear,#gearMenu,#rbtns,#logDrawer,#phaseBtn,#phaseMenu,#bubble,#modal,#modalPill,#msheet,#pickBar,#chainSheet,#cardTip,#replayBar,#list,#help,#result,#bEmote,#emoPanel,#rpsModal')) return;
+  if (tgt && tgt.closest('#gear,#gearMenu,#rbtns,#logDrawer,#phaseBtn,#phaseMenu,#bubble,#modal,#modalPill,#msheet,#pickBar,#chainSheet,#cardTip,#replayBar,#specBar,#specHostBadge,#list,#help,#result,#bEmote,#emoPanel,#rpsModal')) return;
   const os = document.getElementById('oppSay'); if (os && !os.hidden && !PLAYING) { os.hidden = true; clearTimeout(sayT); }
   if (PLAYING && !PROMPT) { if (os) { os.hidden = true; clearTimeout(sayT); } skipNow(); }
 }, true);
@@ -256,7 +256,9 @@ function fitOppHand() {
 
 /* ---------- 繪製 ---------- */
 function cardEl(c, zt) {
-  const known = c.i > 0, fd = !c.fu;
+  const isSpec = MODE === 'spectate';
+  const fd = !c.fu;
+  const known = c.i > 0 && !(isSpec && fd);
   let cls = 'card', st;
   if (zt === 'mz' && c.pos === 'def') cls += ' def';
   if (IS_TOK(c.i) && !fd) cls += ' tok';
@@ -275,7 +277,7 @@ function cardEl(c, zt) {
   }
   if (c.sw != null) inner += '<span class="chip">剩' + c.sw + '</span>';
   if (c.eq) inner += '<span class="chip l">連</span>';
-  return '<div class="' + cls + '" data-u="' + c.u + '" data-i="' + (c.i || 0) + '" style="' + st + '"></div>' + inner;
+  return '<div class="' + cls + '" data-u="' + c.u + '" data-i="' + (known ? c.i : 0) + '" style="' + st + '"></div>' + inner;
 }
 /* 同仁立繪：表側在怪獸區時，立繪站在卡片上、頭部略微超出卡片（參考 Master Duel） */
 const STAND = {}; [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 45, 46, 47, 48, 49, 50, 51, 52, 65, 66, 67, 69, 71, 73, 75, 76, 78, 79, 80, 81, 85, 86, 87, 88, 89, 90, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115].forEach(i => { STAND[i] = 'sm' + String(i).padStart(2, '0'); }); STAND[13] = STAND[14] = 'sm12';
@@ -383,10 +385,14 @@ function render() {
     const deck = '<div class="pile deck' + (dn ? '' : ' empty') + (pre && !PRE.dropped[s] ? ' dk-hide' : '') + '"><i>牌組</i><b>' + dn + '</b></div>';
     $('#p' + s).innerHTML = s === 0 ? pile('rm', '辭退', pl.rm) + pile('gy', '休假', pl.gy) + deck : deck + pile('gy', '休假', pl.gy) + pile('rm', '辭退', pl.rm);
     const hand = pre ? pl.hand.slice(0, PRE.dealt[s] || 0) : pl.hand;
-    if (s === 0) $('#h0').innerHTML = hand.map(c => '<div class="card' + (idleOptsFor(c.u).length ? ' can' : '') + '" data-u="' + c.u + '" data-i="' + c.i + '" data-hand="1" style="background-image:' + BG(c.i) + '"></div>').join('');
+    if (s === 0) $('#h0').innerHTML = MODE === 'spectate'
+      ? hand.map(() => '<div class="card" style="background-image:' + BACK(0) + '"></div>').join('')
+      : hand.map(c => '<div class="card' + (idleOptsFor(c.u).length ? ' can' : '') + '" data-u="' + c.u + '" data-i="' + c.i + '" data-hand="1" style="background-image:' + BG(c.i) + '"></div>').join('');
     else $('#h1').innerHTML = hand.map(() => '<div class="card" style="background-image:' + BACK(1) + '"></div>').join('');
     if (s === 1) fitOppHand();
   }
+  const emoTrig = $('#bEmote'); if (emoTrig) emoTrig.hidden = (MODE === 'spectate' || MODE === 'replay');
+  if (MODE === 'spectate') updateSpecBar();
   document.querySelector('.half.opp').classList.add('side-opp');
   const plEl = $('#plane');
   if (plEl) {
@@ -401,12 +407,12 @@ function render() {
   prevField = field; requestAnimationFrame(syncStands); clearTimeout(syncStands.t); syncStands.t = setTimeout(syncStands, 700);
   // 回合按鈕
   const pb = $('#phaseBtn'); pb.classList.toggle('opp', V.tp !== me);
-  $('#turnNo').textContent = '第 ' + Math.max(1, V.turn) + ' 回合'; $('#phaseName').textContent = PH[V.phase] || '準備'; $('#phaseWho').textContent = V.over ? '決鬥結束' : V.tp === me ? '你的回合' : '對手回合';
+  $('#turnNo').textContent = '第 ' + Math.max(1, V.turn) + ' 回合'; $('#phaseName').textContent = PH[V.phase] || '準備'; $('#phaseWho').textContent = V.over ? '決鬥結束' : MODE === 'spectate' ? (V.names[V.tp] + ' 的回合') : V.tp === me ? '你的回合' : '對手回合';
   const pe = $('#phaseEng'); if (pe) pe.textContent = PH_ENG[V.phase] || 'STANDBY';
-  const ready = !!(PROMPT && PROMPT.req.kind === 'idle' && PROMPT.req.opts.some(o => !o.u));
+  const ready = MODE !== 'spectate' && !!(PROMPT && PROMPT.req.kind === 'idle' && PROMPT.req.opts.some(o => !o.u));
   pb.classList.toggle('ready', ready); if (!ready) $('#phaseMenu').hidden = true;
   // 高亮
-  let status = V.over ? '' : (V.tp === me ? '處理中…' : '對手行動中…'), mine = false;
+  let status = V.over ? '' : MODE === 'spectate' ? ('觀戰中・延遲 ' + Math.round(SPEC_DELAY_MS / 1000) + ' 秒') : (V.tp === me ? '處理中…' : '對手行動中…'), mine = false;
   const p1El = $('#plate1'); if (p1El && !directAtkOpt) p1El.classList.remove('direct-tgt');
   if (PROMPT) {
     const r = PROMPT.req;
@@ -440,7 +446,7 @@ function render() {
   const st = $('#status'); st.textContent = status; st.classList.toggle('mine', mine);
   const nb = $('#nsBadge');
   if (nb) {
-    const showNs = !!(V && !V.over && V.tp === me && V.turn >= 1);
+    const showNs = !!(MODE !== 'spectate' && MODE !== 'replay' && V && !V.over && V.tp === me && V.turn >= 1);
     nb.hidden = !showNs;
     if (showNs) {
       nb.classList.toggle('used', !!V.nsUsed);
@@ -482,7 +488,12 @@ $('#log').addEventListener('click', e => {
   if (narrow()) openSheet({ i }, []);
   else { inspect({ i }); zoom(i); }
 });
-function findCard(u) { if (!V || !u) return null; for (const pl of V.pl) { for (const zt of ['mz', 'sz']) for (const c of pl[zt]) if (c && c.u === u) return c; for (const c of pl.hand) if (c.u === u) return c; } return null; }
+function maskSpecCard(c) {
+  if (!c) return null;
+  if (MODE === 'spectate' && c.fu === false) return { u: c.u, i: 0, fu: false, own: c.own };
+  return c;
+}
+function findCard(u) { if (!V || !u) return null; for (const pl of V.pl) { for (const zt of ['mz', 'sz']) for (const c of pl[zt]) if (c && c.u === u) return maskSpecCard(c); for (const c of pl.hand) if (c.u === u) return MODE === 'spectate' ? null : c; } return null; }
 
 /* ---------- 卡片詳情 ---------- */
 function typeLine(i) {
@@ -959,11 +970,14 @@ async function fastSummonFly(e, nextView, T) {
 async function play(e, nextView) {
   const me = V ? V.me : 0; const T = TT();
   switch (e.t) {
-    case 'log': addLog(e.m); if (/無效/.test(e.m) && !FAST) await FWFX.stamp('無效'); if (V && sayable(e.m)) await say(e.m, T); break;
+    case 'log': {
+      const msg = (MODE === 'spectate' && /^你抽到\s/.test(e.m)) ? ((V ? V.names[0] : '玩家一') + ' 抽了 1 張卡') : e.m;
+      addLog(msg); if (/無效/.test(msg) && !FAST) await FWFX.stamp('無效'); if (V && sayable(msg)) await say(msg, T); break;
+    }
     case 'start': sfx('start'); if (PRE.on) { await deckDrop(1, T); PRE.dropped[1] = true; await deckDrop(0, T); PRE.dropped[0] = true; await wait(200 * T); await dealOpening(T); PRE.on = false; render(); } await banner('start', '決鬥開始', '', 1100 * T); aiMaybeEmote(.5, ['05']); break;
-    case 'turn': sfx(e.p === me ? 'turn' : 'turn_opp'); await banner(e.p === me ? '' : 'opp', e.p === me ? '你的回合' : '對手的回合', '', 950 * T); if (!FAST) await FWFX.phase('draw', e.p === me); break;
+    case 'turn': sfx(e.p === me ? 'turn' : 'turn_opp'); await banner(e.p === me ? '' : 'opp', MODE === 'spectate' ? ((V ? V.names[e.p] : (e.p === 0 ? '玩家一' : '玩家二')) + ' 的回合') : (e.p === me ? '你的回合' : '對手的回合'), '', 950 * T); if (!FAST) await FWFX.phase('draw', e.p === me); break;
     case 'show': {
-      const opp = e.p !== me, dd = D[e.i] || {};
+      const opp = MODE === 'spectate' ? false : (e.p !== me), dd = D[e.i] || {};
       if (opp && e.k === 'act' && (dd.kind === 's' || dd.kind === 't')) aiEmo.stAt = Date.now();
       if (!opp && e.k === 'sum' && !e.big && !e.sp && !FAST) {
         const flew = await fastSummonFly(e, nextView, T);
@@ -1086,8 +1100,12 @@ function isDuelOver() { return !!((V && V.over) || (FINAL_V && FINAL_V.over) || 
 function onDuelDecided(fv) {
   if (!fv || !fv.over || FINAL_V) return;
   FINAL_V = fv;
-  if (MODE === 'replay') return;
+  if (MODE === 'replay' || MODE === 'spectate') return;
   if (MODE === 'host' && curMyDeck) send({ t: 'oppDeck', deck: curMyDeck });
+  if (MODE === 'host' && specHost) {
+    specEnded = { winner: fv.winner, turns: fv.turn, reason: fv.reason };
+    specHost.sendEnd(specEnded);
+  }
   if (!TUTOR && window.FWREPLAY && (MODE === 'ai' || MODE === 'host')) {
     FINAL_REC = FWREPLAY.finishRec({ winner: fv.winner, turns: fv.turn, reason: fv.reason });
     if (MODE === 'host' && FINAL_REC) send({ t: 'replay', rec: Object.assign({}, FINAL_REC, { viewMe: 1 }) });
@@ -1360,6 +1378,7 @@ $('#game').addEventListener('click', e => {
   if (!el || !+el.dataset.u) { closeBubble(); hideTip(); return; }
   const u = +el.dataset.u;
   if (PICK) { if (PICK.ids.has(u)) { haptic(8); togglePick(u); } else inspectOrSheet(u, el, []); return; }
+  if (MODE === 'spectate') { inspectOrSheet(u, el, []); return; }
   inspectOrSheet(u, el, idleOptsFor(u));
 });
 function inspectOrSheet(u, el, opts) {
@@ -1387,6 +1406,7 @@ $('#lBody').addEventListener('click', e => {
 });
 const PH_TRACK = [['draw', 'DP', '抽牌', null], ['standby', 'SP', '準備', null], ['main1', 'M1', '主要1', null], ['battle', 'BP', '戰鬥', 'bp'], ['main2', 'M2', '主要2', 'm2'], ['end', 'EP', '結束', 'ep']];
 $('#phaseBtn').onclick = () => {
+  if (MODE === 'spectate' || MODE === 'replay') return;
   const m = $('#phaseMenu');
   if (!(PROMPT && PROMPT.req.kind === 'idle')) {
     const hasChoice = !!(PROMPT && PROMPT.req.kind !== 'idle');
@@ -1497,24 +1517,28 @@ function updateRplBar(step, total) {
   $('#rplPause').textContent = RPL.paused ? '繼續' : '暫停';
   $('#rplSpd').textContent = '速度 ' + RPL_SPDS[RPL.spdIdx][1];
 }
-function resetGame() { emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null; SKIP_ENTER_U = 0; curMyDeck = null; curMyDeckName = ''; curOppDeck = null; try { FWFX.clearChain(); if (FWFX.clearCracks) FWFX.clearCracks(); if (FWFX.clearCanvas) FWFX.clearCanvas(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'modalPill', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { const el = $('#' + i); if (el) el.hidden = true; }); modalMin = false; modalBgDown = false; const mp = $('#modalPill'); if (mp) mp.classList.remove('nudge'); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
+function resetGame() { stopSpecClient(); emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; const sh = $('#specHostBadge'); if (sh) sh.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null; SKIP_ENTER_U = 0; curMyDeck = null; curMyDeckName = ''; curOppDeck = null; try { FWFX.clearChain(); if (FWFX.clearCracks) FWFX.clearCracks(); if (FWFX.clearCanvas) FWFX.clearCanvas(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'modalPill', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { const el = $('#' + i); if (el) el.hidden = true; }); modalMin = false; modalBgDown = false; const mp = $('#modalPill'); if (mp) mp.classList.remove('nudge'); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
 function showResult() {
   const fv = FINAL_V || V;
   if (!fv) return;
   const wasReplay = MODE === 'replay';
+  const wasSpec = MODE === 'spectate';
   const rplRec = wasReplay ? RPL.rec : null;
   const rb = $('#replayBar'); if (rb) rb.hidden = true;
-  if (!wasReplay && !FINAL_REC && !TUTOR && window.FWREPLAY && (MODE === 'ai' || MODE === 'host')) {
+  if (!wasReplay && !wasSpec && !FINAL_REC && !TUTOR && window.FWREPLAY && (MODE === 'ai' || MODE === 'host')) {
     FINAL_REC = FWREPLAY.finishRec({ winner: fv.winner, turns: fv.turn, reason: fv.reason });
     if (MODE === 'host' && FINAL_REC) send({ t: 'replay', rec: Object.assign({}, FINAL_REC, { viewMe: 1 }) });
   }
   const savedRec = FINAL_REC;
-  const w = fv.winner, me = fv.me; const box = $('#result .resin'); box.classList.toggle('lose', w !== me && w >= 0);
-  if (window.FWSND) { FWSND.music(null); setTimeout(() => FWSND.sfx(w >= 0 && w !== me ? 'defeat' : 'victory'), 500); }
+  const w = fv.winner, me = fv.me; const box = $('#result .resin'); box.classList.toggle('lose', !wasSpec && w !== me && w >= 0);
+  if (window.FWSND) { FWSND.music(null); setTimeout(() => FWSND.sfx(!wasSpec && w >= 0 && w !== me ? 'defeat' : 'victory'), 500); }
   const rt = $('#resT');
   if (w < 0) {
     rt.className = '';
     rt.textContent = '平手';
+  } else if (wasSpec) {
+    rt.className = '';
+    rt.textContent = (fv.names && fv.names[w] ? fv.names[w] : '玩家') + ' 獲勝';
   } else if (w === me) {
     rt.className = 'res-img win';
     rt.innerHTML = '<img src="ui_res_win.webp' + CV + '" alt="勝利">';
@@ -1524,11 +1548,11 @@ function showResult() {
     rt.innerHTML = '<img src="ui_res_lose.webp' + CV + '" alt="敗北">';
   }
   $('#resR').textContent = fv.reason;
-  $('#bAgain').hidden = wasReplay;
+  $('#bAgain').hidden = wasReplay || wasSpec;
   $('#bAgain').disabled = false; $('#bAgain').textContent = '再戰一次';
   const wr = $('#bWatchReplay');
   if (wr) {
-    const canWatch = !!(rplRec || savedRec || (window.FWREPLAY && FWREPLAY.last));
+    const canWatch = !wasSpec && !!(rplRec || savedRec || (window.FWREPLAY && FWREPLAY.last));
     wr.hidden = !canWatch;
     wr.textContent = wasReplay ? '再看一次' : '觀看回放';
     wr.onclick = () => {
@@ -1537,15 +1561,16 @@ function showResult() {
     };
   }
   setTimeout(() => { if (isDuelOver()) $('#result').hidden = false; }, 700);
+  if (wasSpec) { $('#resNote').textContent = '觀戰結束'; return; }
   if (wasReplay) { $('#resNote').textContent = '回放結束'; return; }
   if (RECORDED === SESSION) { $('#resNote').textContent = RES_NOTE; return; }
   saveResult(w < 0 ? 'draw' : w === me ? 'win' : 'lose', fv.reason, fv);
 }
-/* 對戰結果記到雲端（登入才記；教學場不記；同一場只記一次） */
+/* 對戰結果記到雲端（登入才記；教學場／回放／觀戰絕不記；同一場只記一次） */
 function setResNote(s, txt) { if (s === SESSION) { RES_NOTE = txt; const note = $('#resNote'); if (note) note.textContent = txt; } }
 function saveResult(result, why, viewObj) {
   const fv = viewObj || FINAL_V || V;
-  if (!fv || MODE === 'replay') return;
+  if (!fv || MODE === 'replay' || MODE === 'spectate') return;
   if (RECORDED === SESSION) return; RECORDED = SESSION;
   const s = SESSION;
   setResNote(s, '');
@@ -1781,7 +1806,27 @@ function startHost(nextOppLook, first) {
   const firstP = (first === 0 || first === 1) ? first : (Math.random() < 0.5 ? 0 : 1);
   const seed = (Math.random() * 0xffffffff) >>> 0;
   if (window.FWREPLAY) {
-    FWREPLAY.startRec({ mode: 'pvp', names: [nick(), oppName], decks: [myDeck, guestDeck], first: firstP, lp: [8000, 8000], seed, looks: [myLook(), oppLook], viewMe: 0 });
+    FWREPLAY.startRec({ mode: 'pvp', names: [nick(), oppName], decks: [myDeck, guestDeck], first: firstP, lp: [8000, 8000], seed, looks: [myLook(), oppLook], manualZone: [MANUAL_ZONE, !!(oppCaps && oppCaps.ver >= 2 && oppCaps.manualZone)], viewMe: 0 });
+  }
+  specEnded = null;
+  if (hostSpectate && hostCode && window.FWCloud && FWCloud.createSpectateHost && window.FWREPLAY) {
+    if (!specHost) {
+      specHost = FWCloud.createSpectateHost(hostCode, {
+        getSnapshot: () => {
+          const snap = FWREPLAY.getCurSnapshot();
+          if (snap) snap.ended = specEnded;
+          return snap;
+        },
+        onViewers: n => updateHostSpecBadge(n)
+      });
+    }
+    if (hostPublic && FWCloud.updateRoomState) FWCloud.updateRoomState(hostCode, { playing: true, spectate: true, viewers: specHost ? specHost.viewers : 0 });
+    updateHostSpecBadge(specHost ? specHost.viewers : 0);
+    FWREPLAY.setAnsHook((i, p, a) => { if (specHost && MODE === 'host') specHost.sendAns(i, p, a); });
+    const hdr = FWREPLAY.getCurHeader();
+    if (specHost && hdr) specHost.sendStart(hdr);
+  } else if (window.FWREPLAY) {
+    FWREPLAY.setAnsHook(null);
   }
   const io = {
     notify(v, m) { if (s !== SESSION) return; if (v === 0) uiNotify(m); else send({ t: 'sync', m }); },
@@ -1836,10 +1881,184 @@ function startReplay(rec) {
     decks: rec.decks,
     first: rec.first,
     lp: rec.lp || [8000, 8000],
-    rng: FWREPLAY.rng(rec.seed)
+    rng: FWREPLAY.rng(rec.seed),
+    manualZone: Array.isArray(rec.manualZone) ? rec.manualZone.slice(0, 2) : [false, false]
   });
   duel.run().catch(duelErr).finally(() => { if (s === SESSION) FAST = prevFast; });
 }
+
+/* ---------- 觀戰模式（Supabase Realtime Broadcast，預設延遲 10 秒，唯讀且隱藏雙方手牌） ---------- */
+const SPEC_DELAY_MS = 10000;
+let hostSpectate = false, specHost = null, specEnded = null;
+let specClient = null, specStream = null, specRunner = null, specViewers = 1, specRoomCode = '', specPrevFast = false, specHeaderTimer = 0, specSyncRetryT = 0;
+
+function updateHostSpecBadge(n) {
+  const b = $('#specHostBadge'); if (!b) return;
+  if (MODE === 'host' && hostSpectate && specHost) {
+    b.textContent = '👁 觀戰 ' + Math.max(0, n | 0) + ' 人';
+    b.hidden = false;
+  } else {
+    b.hidden = true;
+  }
+}
+function stopSpecHost() {
+  if (window.FWREPLAY && FWREPLAY.setAnsHook) FWREPLAY.setAnsHook(null);
+  if (specHost) { try { specHost.close(); } catch (e) { } specHost = null; }
+  specEnded = null;
+  const b = $('#specHostBadge'); if (b) b.hidden = true;
+}
+function updateSpecBar(statusText) {
+  const bar = $('#specBar'); if (!bar) return;
+  if (MODE !== 'spectate') { bar.hidden = true; return; }
+  bar.hidden = false;
+  const tag = $('#specLiveTag');
+  const catching = !!(specStream && V && specStream.readyAhead(specStream.nextRead) >= 2);
+  if (tag) {
+    tag.classList.toggle('sync', !V || catching);
+    tag.innerHTML = '<i></i>' + (!V ? '連線中' : catching ? '快轉同步' : 'LIVE');
+  }
+  const sc = $('#specScore');
+  if (sc) {
+    if (statusText) sc.textContent = statusText;
+    else if (V) sc.textContent = V.names[0] + ' ' + V.pl[0].lp + ' vs ' + V.pl[1].lp + ' ' + V.names[1] + '・第 ' + Math.max(1, V.turn) + ' 回合';
+    else sc.textContent = '連線至房間 ' + specRoomCode + '…';
+  }
+  const vc = $('#specViewers');
+  if (vc) vc.textContent = '👁 ' + Math.max(1, specViewers | 0) + ' 人';
+}
+function stopSpecClient() {
+  clearTimeout(specHeaderTimer); specHeaderTimer = 0;
+  clearTimeout(specSyncRetryT); specSyncRetryT = 0;
+  if (specRunner) { try { specRunner.stop(); } catch (e) { } specRunner = null; }
+  if (specStream) { try { specStream.destroy(); } catch (e) { } specStream = null; }
+  if (specClient) { try { specClient.close(); } catch (e) { } specClient = null; }
+  if (MODE === 'spectate') FAST = specPrevFast;
+  specRoomCode = '';
+  const bar = $('#specBar'); if (bar) bar.hidden = true;
+}
+function startSpectate(rawCode) {
+  const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 4) return toast('房號格式不正確');
+  if (!window.FWCloud || !FWCloud.joinSpectate || !window.FWREPLAY) return toast('觀戰功能暫時無法使用');
+  specPrevFast = FAST;
+  resetGame();
+  MODE = 'spectate';
+  specRoomCode = code;
+  specViewers = 1;
+  show('game');
+  updateSpecBar('連線至房間 ' + code + '…');
+  const s = SESSION;
+  let runningKey = '';
+
+  const launchSpecDuel = hdr => {
+    if (s !== SESSION || MODE !== 'spectate') return;
+    const key = hdr.seed + ':' + hdr.at;
+    if (key === runningKey) return;
+    runningKey = key;
+    clearTimeout(specHeaderTimer); specHeaderTimer = 0;
+    clearTimeout(specSyncRetryT); specSyncRetryT = 0;
+    if (specRunner) { try { specRunner.stop(); } catch (e) { } specRunner = null; }
+    if (hdr.looks && hdr.looks[1]) {
+      oppLook = sanitizeLook(hdr.looks[1]);
+      applyOppLook();
+    }
+    const waitUi = async () => {
+      while (s === SESSION && MODE === 'spectate' && !FAST && (busy || Q.length)) await sleep(60);
+    };
+    specRunner = FWREPLAY.runStreamDuel(FW, hdr, specStream, {
+      notify(v, m) {
+        if (s !== SESSION || MODE !== 'spectate') return;
+        if (v === 0) uiNotify(m);
+      },
+      async beforeAnswer(idx) {
+        if (s !== SESSION || MODE !== 'spectate') return;
+        const ahead = specStream ? specStream.readyAhead(idx + 1) : 0;
+        FAST = ahead >= 2;
+        if (!FAST) await waitUi();
+        updateSpecBar();
+      }
+    });
+    duel = specRunner.duel;
+    specRunner.promise.catch(err => {
+      if (s === SESSION && MODE === 'spectate') duelErr(err);
+    }).finally(() => {
+      if (s === SESSION && MODE === 'spectate') FAST = specPrevFast;
+    });
+  };
+
+  specStream = FWREPLAY.createSyncStream({
+    delayMs: SPEC_DELAY_MS,
+    onNeedSync(fromIdx) {
+      if (s === SESSION && MODE === 'spectate' && specClient) specClient.requestSync(fromIdx);
+    },
+    onHeader(hdr) { launchSpecDuel(hdr); },
+    onEndReady(info) {
+      if (s !== SESSION || MODE !== 'spectate') return;
+      // 若對局是以投降／斷線提早結束（引擎本身尚未走到 over），顯示結果
+      setTimeout(() => {
+        if (s !== SESSION || MODE !== 'spectate' || isDuelOver() || !V) return;
+        FINAL_V = Object.assign({}, V, { over: true, winner: info.winner, turn: info.turns || V.turn, reason: info.reason || '對戰已結束' });
+        showResult();
+      }, 1200);
+    }
+  });
+
+  specClient = FWCloud.joinSpectate(code, {
+    getNextIdx: () => (specStream ? specStream.nextRead : 0),
+    onConnected() {
+      if (s !== SESSION || MODE !== 'spectate') return;
+      if (!specStream.header) updateSpecBar('等待房主同步對局（' + code + '）…');
+    },
+    onStart(payload) {
+      if (s !== SESSION || MODE !== 'spectate' || !payload || !payload.header) return;
+      // 房主開新局（再戰一次）時重新啟動觀戰
+      if (specStream.header && (specStream.header.seed !== payload.header.seed || specStream.header.at !== payload.header.at)) {
+        startSpectate(code);
+        return;
+      }
+      specStream.setHeader(payload.header);
+    },
+    onAns(payload) {
+      if (s !== SESSION || MODE !== 'spectate' || !payload) return;
+      specStream.pushLive(payload.i, payload.p, payload.a);
+    },
+    onSync(payload) {
+      if (s !== SESSION || MODE !== 'spectate' || !payload) return;
+      specStream.pushSyncBatch(payload);
+    },
+    onEnd(payload) {
+      if (s !== SESSION || MODE !== 'spectate' || !payload) return;
+      specStream.setEnd(payload, false);
+    },
+    onViewers(n) {
+      if (s !== SESSION || MODE !== 'spectate') return;
+      specViewers = Math.max(1, n | 0);
+      updateSpecBar();
+    },
+    onFull(max) {
+      if (s !== SESSION || MODE !== 'spectate') return;
+      toLobby('觀戰人數已滿（上限 ' + (max || 8) + ' 人）');
+    },
+    onReconnecting(n, max) {
+      if (s !== SESSION || MODE !== 'spectate') return;
+      updateSpecBar('連線中斷，重新連線中（' + n + '/' + max + '）…');
+    },
+    onDisconnected() {
+      if (s !== SESSION || MODE !== 'spectate') return;
+      toLobby('觀戰連線中斷');
+    }
+  });
+
+  specSyncRetryT = setTimeout(() => {
+    if (s === SESSION && MODE === 'spectate' && specStream && !specStream.header && specClient) specClient.requestSync(0);
+  }, 4500);
+  specHeaderTimer = setTimeout(() => {
+    if (s === SESSION && MODE === 'spectate' && specStream && !specStream.header) {
+      toLobby('無法取得觀戰資料，該房間可能已結束對戰或未開放觀戰');
+    }
+  }, 14000);
+}
+if ($('#specExit')) $('#specExit').onclick = () => { toLobby(); };
 $('#rplPause').onclick = () => {
   if (MODE !== 'replay') return;
   RPL.paused = !RPL.paused;
@@ -1862,13 +2081,19 @@ function send(m) { try { if (conn && conn.open) conn.send(m); } catch (e) { cons
 /* 玩家對戰中途離開：離開的一方記敗、留下的一方記勝（雙方都要有登入才記得到；已分出勝負時絕不誤判） */
 function pvpLive() { return (MODE === 'host' || MODE === 'guest') && V && !isDuelOver() && V.turn >= 1; }
 function forfeit(result, why) { if (!pvpLive()) return; saveResult(result, why); }
-function netReset() { if (hostPublic && hostCode && window.FWCloud) FWCloud.unpublishRoom(hostCode); try { if (conn) conn.close(); } catch (e) { } try { if (peer) peer.destroy(); } catch (e) { } conn = null; peer = null; oppRoomLook = null; oppCaps = {}; hostCode = ''; hostPublic = false; const cr = $('#bCopyRoom'); if (cr) cr.hidden = true; const pr = $('#bPubRoom'); if (pr) { pr.hidden = true; pr.textContent = '公開到大廳'; } }
+function netReset() { stopSpecHost(); stopSpecClient(); if (hostPublic && hostCode && window.FWCloud) FWCloud.unpublishRoom(hostCode); try { if (conn) conn.close(); } catch (e) { } try { if (peer) peer.destroy(); } catch (e) { } conn = null; peer = null; oppRoomLook = null; oppCaps = {}; hostCode = ''; hostPublic = false; hostSpectate = false; const chk = $('#chkSpectate'); if (chk) chk.checked = false; const sw = $('#specOptWrap'); if (sw) sw.hidden = true; const cr = $('#bCopyRoom'); if (cr) cr.hidden = true; const pr = $('#bPubRoom'); if (pr) { pr.hidden = true; pr.textContent = '公開到大廳'; } }
 function toLobby(msg) { netReset(); resetGame(); MODE = ''; oppUid = null; $('#menuRoom').hidden = true; $('#menuMain').hidden = false; show('lobby'); if (msg) toast(msg, 3500); }
 function onData(m) {
   if (!m || !m.t) return;
   switch (m.t) {
     case 'hello': if (MODE === 'hosting') {
-      if (hostPublic && hostCode && window.FWCloud) { FWCloud.unpublishRoom(hostCode); hostPublic = false; }
+      if (hostPublic && hostCode && window.FWCloud) {
+        if (hostSpectate && FWCloud.updateRoomState) {
+          FWCloud.updateRoomState(hostCode, { playing: true, spectate: true, viewers: 0 });
+        } else {
+          FWCloud.unpublishRoom(hostCode); hostPublic = false;
+        }
+      }
       oppUid = typeof m.uid === 'string' ? m.uid.slice(0, 36) : null;
       oppName = String(m.name || '對手').slice(0, 8);
       oppDeck = FW.validDeck(m.deck) ? m.deck : null;
@@ -1945,6 +2170,7 @@ function onData(m) {
         toast('對手已離開房間', 3000);
         break;
       }
+      if (MODE === 'host' && specHost) specHost.sendEnd({ winner: 0, turns: V ? V.turn : 0, reason: '對手中途離開' });
       forfeit('win', '對手中途離開'); toLobby('對手離開了房間'); break;
     }
   }
@@ -1970,6 +2196,7 @@ function wire(c) {
         $('#bAgain').disabled = true; $('#bAgain').textContent = '對手已離開';
         return;
       }
+      if (MODE === 'host' && specHost) specHost.sendEnd({ winner: 0, turns: V ? V.turn : 0, reason: '對手連線中斷' });
       forfeit('win', '對手連線中斷'); toLobby('與對手的連線中斷');
     }
   });
@@ -1992,27 +2219,47 @@ async function togglePublishRoom(want) {
     $('#roomMsg').textContent = '已取消公開。把房號或邀請連結傳給朋友即可加入…';
     return;
   }
-  const r = await FWCloud.publishRoom(hostCode, nick(), window.FWTHEME ? FWTHEME.get() : 'classic');
+  const r = await FWCloud.publishRoom(hostCode, nick(), window.FWTHEME ? FWTHEME.get() : 'classic', { spectate: hostSpectate, playing: false, viewers: 0 });
   if (r.ok) {
     hostPublic = true;
+    if (r.specSupported === false) {
+      hostSpectate = false;
+      const chk = $('#chkSpectate'); if (chk) chk.checked = false;
+      const sw = $('#specOptWrap'); if (sw) sw.hidden = true;
+    }
     if (pr) pr.textContent = '已公開（取消）';
-    $('#roomMsg').textContent = '已張貼至公開大廳！等待對手加入，或直接傳房號給朋友…';
+    $('#roomMsg').textContent = hostSpectate ? '已張貼至公開大廳（開放觀戰）！等待對手加入，或直接傳房號給朋友…' : '已張貼至公開大廳！等待對手加入，或直接傳房號給朋友…';
   } else {
     toast(r.missing ? '公開大廳資料表尚未啟用，請改傳邀請連結給朋友' : '公開房間失敗，請稍後再試', 3500);
   }
 }
 function host(opt) {
   if (typeof Peer === 'undefined') return toast('連線元件載入失敗');
-  MODE = 'hosting'; const code = code4(); hostCode = ''; hostPublic = false; $('#menuMain').hidden = true; $('#menuRoom').hidden = false; $('#roomCode').textContent = '····'; $('#roomMsg').textContent = '正在建立房間…'; $('#bCopyRoom').hidden = true; const pr = $('#bPubRoom'); if (pr) { pr.hidden = true; pr.textContent = '公開到大廳'; }
+  MODE = 'hosting'; const code = code4(); hostCode = ''; hostPublic = false; hostSpectate = false;
+  const chk = $('#chkSpectate'); if (chk) chk.checked = false;
+  const sw = $('#specOptWrap'); if (sw) sw.hidden = true;
+  $('#menuMain').hidden = true; $('#menuRoom').hidden = false; $('#roomCode').textContent = '····'; $('#roomMsg').textContent = '正在建立房間…'; $('#bCopyRoom').hidden = true; const pr = $('#bPubRoom'); if (pr) { pr.hidden = true; pr.textContent = '公開到大廳'; }
   peer = new Peer(PEERPRE + code, POPT);
   peer.on('open', () => {
     hostCode = code; $('#roomCode').textContent = code; $('#roomMsg').textContent = '把房號或邀請連結傳給朋友，等待對手加入…';
     $('#bCopyRoom').hidden = false;
     if (pr) pr.hidden = false;
+    if (sw && window.FWCloud && FWCloud.specSupported !== false) sw.hidden = false;
     if (opt && opt.autoPublic) togglePublishRoom(true);
   });
   peer.on('connection', c => { if (conn) { c.close(); return; } wire(c); });
   peer.on('error', peerErr);
+}
+if ($('#chkSpectate')) {
+  $('#chkSpectate').onchange = e => {
+    hostSpectate = !!e.target.checked;
+    if (hostPublic && hostCode && window.FWCloud && FWCloud.updateRoomState) {
+      FWCloud.updateRoomState(hostCode, { spectate: hostSpectate });
+      $('#roomMsg').textContent = hostSpectate ? '已張貼至公開大廳（開放觀戰）！等待對手加入…' : '已張貼至公開大廳！等待對手加入，或直接傳房號給朋友…';
+    } else if (hostSpectate && hostCode) {
+      $('#roomMsg').textContent = '已勾選「開放觀戰」，按「公開到大廳」即可讓大廳玩家觀戰！';
+    }
+  };
 }
 function join(forceCode) {
   if (typeof Peer === 'undefined') return toast('連線元件載入失敗');
@@ -2058,12 +2305,19 @@ $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') whenReady((
 $('#bCancel').onclick = () => toLobby();
 let quitT = 0;
 $('#bQuit').onclick = () => {
+  if (MODE === 'spectate' || MODE === 'replay') { toLobby(); return; }
   const over = isDuelOver();
-  if (MODE !== 'ai' && MODE !== 'replay' && !over) { const n = Date.now(); if (n - quitT > 3000) { quitT = n; toast(window.FWCloud && FWCloud.user ? '對戰中，再按一次「離開對戰」退出（會記一場敗）' : '對戰中，再按一次「離開對戰」即可退出房間'); return; } }
-  if (!over) forfeit('lose', '中途離開');
+  if (MODE !== 'ai' && !over) { const n = Date.now(); if (n - quitT > 3000) { quitT = n; toast(window.FWCloud && FWCloud.user ? '對戰中，再按一次「離開對戰」退出（會記一場敗）' : '對戰中，再按一次「離開對戰」即可退出房間'); return; } }
+  if (!over) {
+    if (MODE === 'host' && specHost) specHost.sendEnd({ winner: 1, turns: V ? V.turn : 0, reason: '房主中途離開' });
+    forfeit('lose', '中途離開');
+  }
   send({ t: 'bye', over, deck: MODE === 'host' && curMyDeck ? curMyDeck : null }); setTimeout(() => toLobby(), 60);
 };
-$('#bBack').onclick = () => { send({ t: 'bye', over: isDuelOver(), deck: MODE === 'host' && curMyDeck ? curMyDeck : null }); setTimeout(() => toLobby(), 60); };
+$('#bBack').onclick = () => {
+  if (MODE === 'spectate' || MODE === 'replay') { toLobby(); return; }
+  send({ t: 'bye', over: isDuelOver(), deck: MODE === 'host' && curMyDeck ? curMyDeck : null }); setTimeout(() => toLobby(), 60);
+};
 $('#bAgain').onclick = () => {
   if (MODE === 'ai') return openRps('ai', aiOppName());
   again.me = true; send({ t: 'again', look: myLook(), deck: FWDECK.active() }); $('#bAgain').disabled = true; $('#bAgain').textContent = '等待對手…'; tryAgain();
@@ -2105,6 +2359,6 @@ try { if (window.self !== window.top) document.body.classList.add('embedded'); }
 layout();
 if (window.FWFXC) FWFXC.setAmbient(true);
 setTimeout(refreshAiDeckSel, 0);
-window.FWUI = { BG, IMG, STAND, CV, toast, typeLine, show, zoom, whenReady, syncStands, showEmote, EMOTES, joinRoom: code => whenReady(() => join(code)), hostRoom: opt => whenReady(() => host(opt)), startReplay, refreshAiDeckSel };
+window.FWUI = { BG, IMG, STAND, CV, toast, typeLine, show, zoom, whenReady, syncStands, showEmote, EMOTES, joinRoom: code => whenReady(() => join(code)), hostRoom: opt => whenReady(() => host(opt)), spectateRoom: code => whenReady(() => startSpectate(code)), startReplay, refreshAiDeckSel };
 window.__FW = { get V() { return V; }, get PROMPT() { return PROMPT; }, answer, get duel() { return duel; }, set fast(x) { FAST = x; }, get ready() { return loaded >= ASSETS.length; }, get mode() { return MODE; }, get oppLook() { return oppLook; } };
 })();
