@@ -75,6 +75,7 @@ window.FWDECK = {
   active() { const st = load(); const d = st.list[st.active]; return d && !problem(d.cards) ? d.cards.slice() : DEF_IDS(); },
   activeName() { const st = load(); const d = st.list[st.active]; return d && !problem(d.cards) ? d.name : '封王預設牌組'; },
   code() { const st = load(); const d = st.list[st.active]; return deckCode(d && !problem(d.cards) ? d.cards : DEF_IDS()); },
+  codeOf(cards) { return Array.isArray(cards) && cards.length && cards.every(i => FW.isCardId(i)) ? deckCode(cards) : ''; },
   list() { return load().list.map((d, i) => ({ idx: i, name: d.name, cards: d.cards.slice(), ok: !problem(d.cards) })); },
   parseCode,
   importFromCode,

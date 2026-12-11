@@ -1364,3 +1364,13 @@ body.land #chainSheet.col .cs-box{bottom:calc(var(--hh)*var(--hv,.62) + 8px + en
 .btn:not(:disabled):hover{filter:drop-shadow(0 4px 8px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(255,224,132,.46)) brightness(1.13)}
 .btn.blue:not(:disabled):hover,.btn.ghost:not(:disabled):hover,.btn.pur:not(:disabled):hover,.btn.teal:not(:disabled):hover{filter:drop-shadow(0 4px 8px rgba(0,0,0,.6)) drop-shadow(0 0 13px rgba(100,224,255,.52)) brightness(1.14)}
 .btn.red:not(:disabled):hover{filter:drop-shadow(0 4px 8px rgba(0,0,0,.6)) drop-shadow(0 0 13px rgba(255,96,120,.55)) brightness(1.14)}
+
+/* ===== 我的戰績：對戰記錄雙牌組複製按鈕（我方牌組／對手或電腦牌組） ===== */
+.rmatchacts{display:flex;align-items:center;gap:4px;flex:none}
+.rmatchacts .btn.xs{min-height:28px;padding:4px 4px;font-size:11.5px;letter-spacing:.02em;--bw:10px;white-space:nowrap}
+@media (max-width:640px){
+  .rrow.rmatchrow{flex-wrap:wrap;row-gap:6px}
+  .rrow.rmatchrow .rmain{flex:1 1 180px}
+  .rrow.rmatchrow .rmatchacts{width:100%;justify-content:flex-end;padding-left:37px}
+  .rrow.rmatchrow .rmatchacts .btn.xs{min-height:30px;padding:4px 6px;font-size:12px}
+}

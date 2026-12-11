@@ -110,15 +110,85 @@ function alertMsg(t) { const n = document.querySelector('.acct-note'); if (n) n.
 
 /* ---------- 對戰紀錄與排行榜（含個人分析、抄牌與隱私開關） ---------- */
 const SHARE_KEY = 'fwduel-share-deck';
+const MATCH_DECKS_KEY = 'fwduel-match-decks';
+let hasOppDeckCol = null;
+let lastLocalMatchAt = 0;
 function shareDeckOn() { try { return LS.getItem(SHARE_KEY) !== '0'; } catch (e) { return true; } }
 function setShareDeck(on) { try { LS.setItem(SHARE_KEY, on ? '1' : '0'); } catch (e) { } }
+function isMissingOppDeckCol(err) {
+  const m = String(err && (err.message || err.code) || '');
+  return /opp_deck_code|PGRST204|42703|schema cache/i.test(m);
+}
+function loadLocalMatchDecks() {
+  try {
+    const a = JSON.parse(LS.getItem(MATCH_DECKS_KEY) || '[]');
+    return Array.isArray(a) ? a : [];
+  } catch (e) { return []; }
+}
+function saveLocalMatchDecks(list) {
+  try { LS.setItem(MATCH_DECKS_KEY, JSON.stringify(list.slice(0, 120))); } catch (e) { }
+}
+function rememberLocalMatchDeck(e) {
+  const list = loadLocalMatchDecks();
+  lastLocalMatchAt = e.at;
+  list.unshift(e);
+  saveLocalMatchDecks(list);
+}
+function patchLastOppDeck(oppCode) {
+  if (!oppCode || !lastLocalMatchAt) return;
+  const code = String(oppCode).slice(0, 120);
+  const list = loadLocalMatchDecks();
+  const hit = list.find(x => x && x.at === lastLocalMatchAt);
+  if (hit && !hit.oppCode) { hit.oppCode = code; saveLocalMatchDecks(list); }
+}
+function findLocalMatchDeck(r, localList) {
+  const ts = Date.parse(r.created_at) || 0;
+  let best = null, bestDiff = 180000;
+  for (const e of localList) {
+    if (!e || e.mode !== r.mode || e.result !== r.result || (e.turns | 0) !== (r.turns | 0)) continue;
+    if ((e.oppNick || '') !== (r.opp_nick || '')) continue;
+    const diff = Math.abs(ts - (e.at || 0));
+    if (diff < bestDiff) { best = e; bestDiff = diff; }
+  }
+  return best;
+}
+function findReplayOppDeck(r, replays) {
+  if (!replays.length || !window.FWDECK || !FWDECK.codeOf) return '';
+  const ts = Date.parse(r.created_at) || 0;
+  let best = null, bestDiff = 1800000; // 回放時間為開局時間，允許對局最長 30 分鐘內匹配
+  for (const rec of replays) {
+    if (!rec || rec.mode !== r.mode || (rec.turns | 0) !== (r.turns | 0) || !Array.isArray(rec.decks) || rec.decks.length < 2) continue;
+    const me = rec.viewMe ? 1 : 0;
+    const oppN = (rec.names && rec.names[1 - me]) || '';
+    if (oppN !== (r.opp_nick || '')) continue;
+    const diff = Math.abs(ts - (rec.at || 0));
+    if (diff < bestDiff) { best = rec; bestDiff = diff; }
+  }
+  if (!best) return '';
+  const me = best.viewMe ? 1 : 0;
+  return FWDECK.codeOf(best.decks[1 - me]) || '';
+}
 
 async function recordMatch(m) {
-  if (!sb || !user) return { ok: false, why: 'login' };
   const cut = (t, n) => t == null ? null : String(t).slice(0, n) || null;
-  const deckCode = shareDeckOn() ? cut(m.deckCode, 120) : null;
-  const row = { uid: user.id, nick: cut(m.nick, 20) || '決鬥者', mode: m.mode === 'pvp' ? 'pvp' : 'ai', result: m.result, turns: Math.max(0, Math.min(999, m.turns | 0)), reason: cut(m.reason, 80), opp_nick: cut(m.oppNick, 20), opp_uid: /^[0-9a-f-]{36}$/i.test(m.oppUid || '') ? m.oppUid : null, deck_name: cut(m.deckName, 20), deck_code: deckCode, ver: VER || null };
-  const { error } = await sb.from('fw_matches').insert(row);
+  const rawMyCode = cut(m.deckCode, 120);
+  const oppDeckCode = cut(m.oppDeckCode, 120);
+  const mode = m.mode === 'pvp' ? 'pvp' : 'ai';
+  const turns = Math.max(0, Math.min(999, m.turns | 0));
+  const oppNick = cut(m.oppNick, 20);
+  rememberLocalMatchDeck({ at: Date.now(), mode, result: m.result, turns, oppNick, myCode: rawMyCode, oppCode: oppDeckCode });
+  if (!sb || !user) return { ok: false, why: 'login' };
+  const deckCode = shareDeckOn() ? rawMyCode : null;
+  const row = { uid: user.id, nick: cut(m.nick, 20) || '決鬥者', mode, result: m.result, turns, reason: cut(m.reason, 80), opp_nick: oppNick, opp_uid: /^[0-9a-f-]{36}$/i.test(m.oppUid || '') ? m.oppUid : null, deck_name: cut(m.deckName, 20), deck_code: deckCode, ver: VER || null };
+  if (hasOppDeckCol !== false && oppDeckCode) row.opp_deck_code = oppDeckCode;
+  let { error } = await sb.from('fw_matches').insert(row);
+  if (error && row.opp_deck_code && isMissingOppDeckCol(error)) {
+    hasOppDeckCol = false;
+    delete row.opp_deck_code;
+    ({ error } = await sb.from('fw_matches').insert(row));
+  } else if (!error && row.opp_deck_code) {
+    hasOppDeckCol = true;
+  }
   if (error) { console.warn('[cloud] match', error.message); reportError(new Error('戰績寫入失敗：' + error.message), { where: 'match', mode: row.mode, result: row.result }); return { ok: false, why: 'error' }; }
   return { ok: true };
 }
@@ -144,28 +214,44 @@ async function drawRank() {
   if (!user) { body.innerHTML = '<p class="rnote">用 Google 登入後，就能看到排行榜、個人戰績分析與公開牌組。</p>'; return; }
   body.innerHTML = '<p class="rnote">讀取中…</p>'; const tab = rankTab;
   if (tab === 'me') {
-    const { data, error } = await sb.from('fw_matches').select('created_at,mode,result,turns,opp_nick,deck_name,deck_code,reason').eq('uid', user.id).order('created_at', { ascending: false }).limit(80);
+    const baseCols = 'created_at,mode,result,turns,opp_nick,deck_name,deck_code,reason';
+    const fullCols = baseCols + ',opp_deck_code';
+    let { data, error } = await sb.from('fw_matches').select(hasOppDeckCol === false ? baseCols : fullCols).eq('uid', user.id).order('created_at', { ascending: false }).limit(80);
+    if (error && hasOppDeckCol !== false && isMissingOppDeckCol(error)) {
+      hasOppDeckCol = false;
+      ({ data, error } = await sb.from('fw_matches').select(baseCols).eq('uid', user.id).order('created_at', { ascending: false }).limit(80));
+    } else if (!error && hasOppDeckCol !== false) {
+      hasOppDeckCol = true;
+    }
     if (tab !== rankTab) return;
     if (error) { body.innerHTML = '<p class="rnote">讀取失敗，請稍後再試。</p>'; return; }
     if (!data.length) { body.innerHTML = renderShareToggle() + '<p class="rnote">還沒有紀錄。打完一場「電腦練習」或連線對戰，就會出現在這裡。</p>'; wireRankBody(); return; }
-    const w = data.filter(r => r.result === 'win').length;
-    const l = data.filter(r => r.result === 'lose').length;
-    const rate = Math.round(w / data.length * 100);
-    const pvpRows = data.filter(r => r.mode === 'pvp');
+    const localDecks = loadLocalMatchDecks();
+    const replays = (window.FWREPLAY && FWREPLAY.loadAll) ? FWREPLAY.loadAll() : [];
+    const enriched = data.map(r => {
+      const loc = findLocalMatchDeck(r, localDecks);
+      const myCode = r.deck_code || (loc && loc.myCode) || '';
+      const oppCode = r.opp_deck_code || (loc && loc.oppCode) || findReplayOppDeck(r, replays) || '';
+      return Object.assign({}, r, { _myCode: myCode, _oppCode: oppCode });
+    });
+    const w = enriched.filter(r => r.result === 'win').length;
+    const l = enriched.filter(r => r.result === 'lose').length;
+    const rate = Math.round(w / enriched.length * 100);
+    const pvpRows = enriched.filter(r => r.mode === 'pvp');
     const pvpW = pvpRows.filter(r => r.result === 'win').length;
     // 依牌組彙整勝率
     const byDeck = new Map();
-    data.forEach(r => {
+    enriched.forEach(r => {
       const k = r.deck_name || '未命名牌組';
       const g = byDeck.get(k) || { name: k, w: 0, l: 0, n: 0, code: '' };
       g.n++; if (r.result === 'win') g.w++; else if (r.result === 'lose') g.l++;
-      if (!g.code && r.deck_code) g.code = r.deck_code;
+      if (!g.code && r._myCode) g.code = r._myCode;
       byDeck.set(k, g);
     });
     const deckStats = [...byDeck.values()].sort((a, b) => b.n - a.n).slice(0, 6);
     // 依對手彙整交手紀錄
     const byOpp = new Map();
-    data.forEach(r => {
+    enriched.forEach(r => {
       const k = r.opp_nick || '對手';
       const g = byOpp.get(k) || { name: k, w: 0, l: 0, n: 0 };
       g.n++; if (r.result === 'win') g.w++; else if (r.result === 'lose') g.l++;
@@ -173,21 +259,29 @@ async function drawRank() {
     });
     const oppStats = [...byOpp.values()].sort((a, b) => b.n - a.n).slice(0, 6);
     body.innerHTML = renderShareToggle() +
-      '<p class="rsum">最近 ' + data.length + ' 場：' + w + ' 勝 ' + l + ' 敗（勝率 ' + rate + '%）' +
+      '<p class="rsum">最近 ' + enriched.length + ' 場：' + w + ' 勝 ' + l + ' 敗（勝率 ' + rate + '%）' +
         (pvpRows.length ? '｜玩家對戰 ' + pvpW + ' 勝 ' + (pvpRows.length - pvpW) + ' 負' : '') + '</p>' +
       '<div class="ranal">' +
         '<div class="rcard"><h4>牌組勝率統計</h4>' + deckStats.map(d =>
           '<div class="rstatrow"><b>' + esc(d.name) + '</b><span>' + d.w + '勝' + d.l + '敗（' + Math.round(d.w / d.n * 100) + '%）</span>' +
-          (d.code ? '<button type="button" class="btn dark xs" data-copy-code="' + esc(d.code) + '">複製</button>' : '') + '</div>'
+          (d.code ? '<button type="button" class="btn dark xs" data-copy-code="' + esc(d.code) + '" data-copy-msg="已複製我方牌組代碼">複製</button>' : '') + '</div>'
         ).join('') + '</div>' +
         '<div class="rcard"><h4>常交手對手</h4>' + oppStats.map(o =>
           '<div class="rstatrow"><b>對 ' + esc(o.name) + '</b><span>' + o.w + '勝' + o.l + '敗（' + Math.round(o.w / o.n * 100) + '%）</span></div>'
         ).join('') + '</div>' +
       '</div>' +
-      '<div class="rlist">' + data.slice(0, 30).map(r =>
-        '<div class="rrow me-' + r.result + '"><b class="rres">' + RES[r.result] + '</b><div class="rmain"><span>對 ' + esc(r.opp_nick || '對手') + '<em>' + (r.mode === 'pvp' ? '玩家對戰' : '電腦練習') + '</em></span><small>' + esc(r.deck_name || '') + '・' + r.turns + ' 回合・' + esc(r.reason || '') + '</small></div>' +
-        (r.deck_code ? '<button type="button" class="btn dark xs" data-copy-code="' + esc(r.deck_code) + '">代碼</button>' : '') +
-        '<time>' + fmtDay(r.created_at) + '</time></div>').join('') + '</div>';
+      '<div class="rlist">' + enriched.slice(0, 30).map(r => {
+        const oppLbl = r.mode === 'ai' ? '電腦牌組' : '對手牌組';
+        const acts = (r._myCode || r._oppCode)
+          ? '<div class="rmatchacts">' +
+              (r._myCode ? '<button type="button" class="btn dark xs" data-copy-code="' + esc(r._myCode) + '" data-copy-msg="已複製我方牌組代碼" title="複製我方當初使用的牌組代碼">我方牌組</button>' : '') +
+              (r._oppCode ? '<button type="button" class="btn blue xs" data-copy-code="' + esc(r._oppCode) + '" data-copy-msg="已複製' + oppLbl + '代碼" title="複製' + oppLbl + '代碼">' + oppLbl + '</button>' : '') +
+            '</div>'
+          : '';
+        return '<div class="rrow rmatchrow me-' + r.result + '"><b class="rres">' + RES[r.result] + '</b><div class="rmain"><span>對 ' + esc(r.opp_nick || '對手') + '<em>' + (r.mode === 'pvp' ? '玩家對戰' : '電腦練習') + '</em></span><small>' + esc(r.deck_name || '') + '・' + r.turns + ' 回合・' + esc(r.reason || '') + '</small></div>' +
+          acts +
+          '<time>' + fmtDay(r.created_at) + '</time></div>';
+      }).join('') + '</div>';
     wireRankBody();
     return;
   }
@@ -226,7 +320,7 @@ function wireRankBody() {
   const body = document.getElementById('rankBody'); if (!body) return;
   const sh = body.querySelector('#bShareDeck');
   if (sh) sh.onclick = () => { setShareDeck(!shareDeckOn()); drawRank(); };
-  body.querySelectorAll('[data-copy-code]').forEach(b => { b.onclick = () => copyStr(b.dataset.copyCode, '已複製牌組代碼'); });
+  body.querySelectorAll('[data-copy-code]').forEach(b => { b.onclick = () => copyStr(b.dataset.copyCode, b.dataset.copyMsg || '已複製牌組代碼'); });
   body.querySelectorAll('[data-imp-code]').forEach(b => {
     b.onclick = async () => {
       if (!window.FWDECK || !FWDECK.importFromCode) return copyStr(b.dataset.impCode, '已複製牌組代碼');
@@ -366,6 +460,6 @@ function start() {
   });
   window.addEventListener('pagehide', () => { if (user && pushT) { clearTimeout(pushT); push(); } if (pubCode) unpublishRoom(pubCode); });
 }
-window.FWCloud = { get user() { return user; }, push: () => push(), recordMatch, reportError, openRank, publishRoom, unpublishRoom, listPublicRooms, openPublicLobby, ver: VER };
+window.FWCloud = { get user() { return user; }, push: () => push(), recordMatch, patchLastOppDeck, reportError, openRank, publishRoom, unpublishRoom, listPublicRooms, openPublicLobby, ver: VER };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
