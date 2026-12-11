@@ -264,7 +264,7 @@ async function drawRank() {
       '<div class="ranal">' +
         '<div class="rcard"><h4>牌組勝率統計</h4>' + deckStats.map(d =>
           '<div class="rstatrow"><b>' + esc(d.name) + '</b><span>' + d.w + '勝' + d.l + '敗（' + Math.round(d.w / d.n * 100) + '%）</span>' +
-          (d.code ? '<button type="button" class="btn dark xs" data-copy-code="' + esc(d.code) + '" data-copy-msg="已複製我方牌組代碼">複製</button>' : '') + '</div>'
+          (d.code ? '<button type="button" class="btn dark xs" data-pv-code="' + esc(d.code) + '" data-pv-title="我方牌組預覽" data-pv-sub="' + esc(d.name + '・' + d.w + '勝' + d.l + '敗') + '" data-pv-name="' + esc(d.name) + '" data-pv-msg="已複製我方牌組代碼">檢視</button>' : '') + '</div>'
         ).join('') + '</div>' +
         '<div class="rcard"><h4>常交手對手</h4>' + oppStats.map(o =>
           '<div class="rstatrow"><b>對 ' + esc(o.name) + '</b><span>' + o.w + '勝' + o.l + '敗（' + Math.round(o.w / o.n * 100) + '%）</span></div>'
@@ -272,13 +272,19 @@ async function drawRank() {
       '</div>' +
       '<div class="rlist">' + enriched.slice(0, 30).map(r => {
         const oppLbl = r.mode === 'ai' ? '電腦牌組' : '對手牌組';
+        const oppNick = r.opp_nick || (r.mode === 'ai' ? '電腦' : '對手');
+        const modeTxt = r.mode === 'pvp' ? '玩家對戰' : '電腦練習';
+        const mySub = (r.deck_name || '我方牌組') + '・對 ' + oppNick + '（' + modeTxt + '・' + r.turns + ' 回合）';
+        const oppSub = oppNick + ' 使用的牌組（' + modeTxt + '・' + r.turns + ' 回合）';
+        const oppDefName = (oppNick + '牌組').slice(0, 12);
+        const myDefName = (r.deck_name || '我的歷史牌組').slice(0, 12);
         const acts = (r._myCode || r._oppCode)
           ? '<div class="rmatchacts">' +
-              (r._myCode ? '<button type="button" class="btn dark xs" data-copy-code="' + esc(r._myCode) + '" data-copy-msg="已複製我方牌組代碼" title="複製我方當初使用的牌組代碼">我方牌組</button>' : '') +
-              (r._oppCode ? '<button type="button" class="btn blue xs" data-copy-code="' + esc(r._oppCode) + '" data-copy-msg="已複製' + oppLbl + '代碼" title="複製' + oppLbl + '代碼">' + oppLbl + '</button>' : '') +
+              (r._myCode ? '<button type="button" class="btn dark xs" data-pv-code="' + esc(r._myCode) + '" data-pv-title="我方牌組預覽" data-pv-sub="' + esc(mySub) + '" data-pv-name="' + esc(myDefName) + '" data-pv-msg="已複製我方牌組代碼" title="檢視、匯入或複製我方當初使用的牌組">我方牌組</button>' : '') +
+              (r._oppCode ? '<button type="button" class="btn blue xs" data-pv-code="' + esc(r._oppCode) + '" data-pv-title="' + oppLbl + '預覽" data-pv-sub="' + esc(oppSub) + '" data-pv-name="' + esc(oppDefName) + '" data-pv-msg="已複製' + oppLbl + '代碼" title="檢視、匯入或複製' + oppLbl + '">' + oppLbl + '</button>' : '') +
             '</div>'
           : '';
-        return '<div class="rrow rmatchrow me-' + r.result + '"><b class="rres">' + RES[r.result] + '</b><div class="rmain"><span>對 ' + esc(r.opp_nick || '對手') + '<em>' + (r.mode === 'pvp' ? '玩家對戰' : '電腦練習') + '</em></span><small>' + esc(r.deck_name || '') + '・' + r.turns + ' 回合・' + esc(r.reason || '') + '</small></div>' +
+        return '<div class="rrow rmatchrow me-' + r.result + '"><b class="rres">' + RES[r.result] + '</b><div class="rmain"><span>對 ' + esc(r.opp_nick || '對手') + '<em>' + modeTxt + '</em></span><small>' + esc(r.deck_name || '') + '・' + r.turns + ' 回合・' + esc(r.reason || '') + '</small></div>' +
           acts +
           '<time>' + fmtDay(r.created_at) + '</time></div>';
       }).join('') + '</div>';
@@ -303,7 +309,7 @@ async function drawRank() {
     }
     body.innerHTML = renderShareToggle() + '<div class="rlist">' + list.map(d =>
       '<div class="rrow rdeckrow"><b class="rno">' + d.wins + '勝</b><div class="rmain"><span>' + esc(d.name) + '<em>' + (d.mode === 'pvp' ? 'PVP' : '電腦') + '</em></span><small>決鬥者：' + esc(d.nick) + '・' + fmtDay(d.at) + '</small></div>' +
-      '<div class="rdeckacts"><button type="button" class="btn dark xs" data-copy-code="' + esc(d.code) + '">複製</button><button type="button" class="btn teal xs" data-imp-code="' + esc(d.code) + '" data-imp-name="' + esc(d.name) + '">抄牌匯入</button></div></div>'
+      '<div class="rdeckacts"><button type="button" class="btn blue xs" data-pv-code="' + esc(d.code) + '" data-pv-title="公開牌組預覽" data-pv-sub="' + esc(d.name + '・決鬥者：' + d.nick + '（' + d.wins + '勝）') + '" data-pv-name="' + esc(d.name) + '">檢視牌組</button><button type="button" class="btn teal xs" data-imp-code="' + esc(d.code) + '" data-imp-name="' + esc(d.name) + '">抄牌匯入</button></div></div>'
     ).join('') + '</div>';
     wireRankBody();
     return;
@@ -321,6 +327,21 @@ function wireRankBody() {
   const sh = body.querySelector('#bShareDeck');
   if (sh) sh.onclick = () => { setShareDeck(!shareDeckOn()); drawRank(); };
   body.querySelectorAll('[data-copy-code]').forEach(b => { b.onclick = () => copyStr(b.dataset.copyCode, b.dataset.copyMsg || '已複製牌組代碼'); });
+  body.querySelectorAll('[data-pv-code]').forEach(b => {
+    b.onclick = () => {
+      if (window.FWDECK && FWDECK.previewCode) {
+        FWDECK.previewCode(b.dataset.pvCode, {
+          title: b.dataset.pvTitle || '牌組內容預覽',
+          subtitle: b.dataset.pvSub || '',
+          defaultName: b.dataset.pvName || '匯入的牌組',
+          copyMsg: b.dataset.pvMsg || '已複製牌組代碼',
+          onImported: () => { const r = document.getElementById('rank'); if (r) r.hidden = true; }
+        });
+      } else {
+        copyStr(b.dataset.pvCode, b.dataset.pvMsg || '已複製牌組代碼');
+      }
+    };
+  });
   body.querySelectorAll('[data-imp-code]').forEach(b => {
     b.onclick = async () => {
       if (!window.FWDECK || !FWDECK.importFromCode) return copyStr(b.dataset.impCode, '已複製牌組代碼');

@@ -1365,7 +1365,7 @@ body.land #chainSheet.col .cs-box{bottom:calc(var(--hh)*var(--hv,.62) + 8px + en
 .btn.blue:not(:disabled):hover,.btn.ghost:not(:disabled):hover,.btn.pur:not(:disabled):hover,.btn.teal:not(:disabled):hover{filter:drop-shadow(0 4px 8px rgba(0,0,0,.6)) drop-shadow(0 0 13px rgba(100,224,255,.52)) brightness(1.14)}
 .btn.red:not(:disabled):hover{filter:drop-shadow(0 4px 8px rgba(0,0,0,.6)) drop-shadow(0 0 13px rgba(255,96,120,.55)) brightness(1.14)}
 
-/* ===== 我的戰績：對戰記錄雙牌組複製按鈕（我方牌組／對手或電腦牌組） ===== */
+/* ===== 我的戰績：對戰記錄雙牌組檢視按鈕（我方牌組／對手或電腦牌組） ===== */
 .rmatchacts{display:flex;align-items:center;gap:4px;flex:none}
 .rmatchacts .btn.xs{min-height:28px;padding:4px 4px;font-size:11.5px;letter-spacing:.02em;--bw:10px;white-space:nowrap}
 @media (max-width:640px){
@@ -1373,4 +1373,31 @@ body.land #chainSheet.col .cs-box{bottom:calc(var(--hh)*var(--hv,.62) + 8px + en
   .rrow.rmatchrow .rmain{flex:1 1 180px}
   .rrow.rmatchrow .rmatchacts{width:100%;justify-content:flex-end;padding-left:37px}
   .rrow.rmatchrow .rmatchacts .btn.xs{min-height:30px;padding:4px 6px;font-size:12px}
+}
+
+/* ===== 牌組預覽視窗（#dkPreview：展示全牌組卡片、自訂名稱匯入、複製代碼） ===== */
+#dkPreview{z-index:45}
+.dkpvin{width:min(680px,96vw);max-height:88vh;display:flex;flex-direction:column;gap:10px}
+.dkpv-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.dkpv-sub{margin:0;font-family:var(--text);font-size:13px;color:#d9e2f2}
+.dkpv-mix{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.dkpv-mix i.ktot{background:rgba(233,200,119,.18);color:#ffe9a8;border:1px solid rgba(233,200,119,.45);padding:2px 8px;border-radius:10px;font-style:normal;font-size:12px;font-weight:700}
+.dkpv-grid{flex:1;min-height:140px;max-height:46vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px 6px;padding:8px;border-radius:10px;background:rgba(4,10,24,.62);border:1px solid rgba(233,200,119,.24)}
+.dkpv-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:3px;border:1px solid rgba(233,200,119,.2);border-radius:7px;background:rgba(12,24,48,.55);color:#e8e2d0;cursor:pointer;font-family:var(--text);transition:transform .12s,border-color .15s,background .15s}
+.dkpv-card:hover{transform:translateY(-2px);border-color:#ffe49c;background:rgba(24,48,88,.75)}
+.dkpv-card .dki{width:100%;aspect-ratio:560/812;border-radius:4px;background:#07152e center/cover no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.dkpv-cnt{position:absolute;top:2px;right:2px;min-width:22px;padding:1px 5px;border-radius:9px;background:linear-gradient(180deg,#fff0b8,#d9a432);color:#1d1103;font-size:11px;font-weight:900;line-height:1.25;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.75)}
+.dkpv-nm{width:100%;font-size:11px;line-height:1.2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8e2d0}
+.dkpv-hint{margin:-4px 0 0;text-align:center;font-family:var(--text);font-size:11.5px;color:#9cb0cc}
+.dkpv-imp{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(233,200,119,.28)}
+.dkpv-imp label{flex:none;font-family:var(--text);font-size:13px;font-weight:700;color:#fbecc0;white-space:nowrap}
+.dkpv-in{flex:1;min-width:0;margin:0!important;padding:7px 10px!important;font-size:14px!important}
+.dkpv-imp .btn.sm{flex:none;min-width:92px;padding:6px 10px;min-height:36px}
+.dkpv-btns{margin-top:0}
+@media (max-width:640px){
+  .dkpvin{padding-left:12px;padding-right:12px}
+  .dkpv-grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px 5px;max-height:42vh}
+  .dkpv-imp{flex-wrap:wrap;gap:6px}
+  .dkpv-imp label{font-size:12px}
+  .dkpv-imp .btn.sm{flex:1 1 100%}
 }

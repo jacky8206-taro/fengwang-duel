@@ -79,6 +79,7 @@ window.FWDECK = {
   list() { return load().list.map((d, i) => ({ idx: i, name: d.name, cards: d.cards.slice(), ok: !problem(d.cards) })); },
   parseCode,
   importFromCode,
+  previewCode,
   valid(cards) { return Array.isArray(cards) && cards.every(i => FW.isCardId(i)) && !problem(cards); }
 };
 
@@ -198,6 +199,134 @@ async function importCode() {
   const txt = await dlg({ title: '輸入牌組代碼', msg: '貼上以 FW- 開頭的牌組代碼，匯入後會直接設為對戰牌組。', value: '', max: 64, ph: 'FW-…、FW2-… 或 FW3-…', ok: '匯入' });
   if (txt == null) return false;
   return importFromCode(txt);
+}
+/* 預覽視窗專用的直接匯入（可自訂名稱，若同內容且同名則直接切換） */
+function importCardsDirect(cards, rawName) {
+  const pr = problem(cards);
+  if (pr) { toast('這副牌組不合規：' + pr); return false; }
+  const st = load();
+  const sig = c => c.slice().sort((a, b) => a - b).join(',');
+  const wantSig = sig(cards);
+  const name = String(rawName || '').trim().slice(0, 12) || '匯入的牌組';
+  const sameNameIdx = st.list.findIndex(d => sig(d.cards) === wantSig && d.name === name);
+  if (sameNameIdx >= 0) {
+    st.active = sameNameIdx; save(st); lobbyDeck();
+    toast('「' + st.list[sameNameIdx].name + '」已在你的牌組中，已設為使用中');
+    return sameNameIdx;
+  }
+  if (st.list.length >= 8) {
+    const sameCardIdx = st.list.findIndex(d => sig(d.cards) === wantSig);
+    if (sameCardIdx >= 0) {
+      st.active = sameCardIdx; save(st); lobbyDeck();
+      toast('牌組已達 8 副上限，已切換至相同內容的「' + st.list[sameCardIdx].name + '」');
+      return sameCardIdx;
+    }
+    toast('最多 8 副牌組，請先到編輯牌組刪除一副再匯入');
+    return false;
+  }
+  st.list.push({ name, cards: cards.slice() });
+  const k = st.list.length - 1;
+  st.active = k; save(st); lobbyDeck();
+  toast('已匯入「' + name + '」並設為對戰牌組');
+  return k;
+}
+/* ---------- 牌組內容預覽視窗（點卡放大、自訂名稱匯入、複製代碼） ---------- */
+let pvModal = null;
+function ensurePreviewModal() {
+  if (pvModal) return pvModal;
+  const ov = document.createElement('div');
+  ov.id = 'dkPreview'; ov.className = 'ov'; ov.hidden = true;
+  ov.innerHTML =
+    '<div class="modalin dkpvin">' +
+      '<div class="ribbon" id="dkPvTitle">牌組內容預覽</div>' +
+      '<div class="dkpv-meta">' +
+        '<p class="dkpv-sub" id="dkPvSub"></p>' +
+        '<div class="dkmix dkpv-mix" id="dkPvMix"></div>' +
+      '</div>' +
+      '<div class="dkpv-grid" id="dkPvGrid"></div>' +
+      '<p class="dkpv-hint">點選任一張卡片可放大查看詳細效果</p>' +
+      '<div class="dkpv-imp">' +
+        '<label for="dkPvName">匯入名稱</label>' +
+        '<input type="text" id="dkPvName" class="dlginput dkpv-in" maxlength="12" placeholder="輸入牌組名稱…">' +
+        '<button type="button" class="btn teal sm" id="dkPvImp">直接匯入</button>' +
+      '</div>' +
+      '<div class="mbtns dkpv-btns">' +
+        '<button type="button" class="btn blue" id="dkPvCopy">複製牌組代碼</button>' +
+        '<button type="button" class="btn dark" id="dkPvClose">關閉</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(ov);
+  ov.onclick = e => {
+    if (e.target === ov) { ov.hidden = true; return; }
+    const card = e.target.closest('.dkpv-card');
+    if (card) zoom(+card.dataset.i);
+  };
+  ov.querySelector('#dkPvClose').onclick = () => { ov.hidden = true; };
+  pvModal = ov;
+  return ov;
+}
+async function copyStrRaw(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; } catch (e) { }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) { return false; }
+}
+function previewCode(code, opt) {
+  opt = opt || {};
+  const cards = parseCode(code);
+  if (!cards || !cards.length) { toast('無法讀取這組牌組代碼'); return false; }
+  const ov = ensurePreviewModal();
+  const title = opt.title || '牌組內容預覽';
+  const sub = opt.subtitle || '';
+  const defName = String(opt.defaultName || '匯入的牌組').trim().slice(0, 12) || '匯入的牌組';
+  ov.querySelector('#dkPvTitle').textContent = title;
+  const subEl = ov.querySelector('#dkPvSub');
+  subEl.textContent = sub;
+  subEl.hidden = !sub;
+  const mCnt = cards.filter(i => D[i].kind === 'm').length;
+  const sCnt = cards.filter(i => D[i].kind === 's').length;
+  const tCnt = cards.filter(i => D[i].kind === 't').length;
+  ov.querySelector('#dkPvMix').innerHTML =
+    '<i class="ktot">共 ' + cards.length + ' 張</i>' +
+    '<i class="km">同仁 ' + mCnt + '</i>' +
+    '<i class="ks">魔法 ' + sCnt + '</i>' +
+    '<i class="kt">陷阱 ' + tCnt + '</i>';
+  const cnt = countBy(cards);
+  const uniq = Object.keys(cnt).map(Number).sort((a, b) => {
+    const x = D[a], y = D[b];
+    return KORD[x.kind] - KORD[y.kind] || (x.kind === 'm' ? (y.lvl - x.lvl || y.atk - x.atk) : 0) || a - b;
+  });
+  ov.querySelector('#dkPvGrid').innerHTML = uniq.map(i =>
+    '<button type="button" class="dkpv-card" data-i="' + i + '" title="' + esc(D[i].name) + '">' +
+      '<div class="dki" style="background-image:' + BG(i) + '"></div>' +
+      '<b class="dkpv-cnt">×' + cnt[i] + '</b>' +
+      '<span class="dkpv-nm">' + esc(D[i].name) + '</span>' +
+    '</button>'
+  ).join('');
+  const nameInp = ov.querySelector('#dkPvName');
+  nameInp.value = defName;
+  const doImport = () => {
+    const res = importCardsDirect(cards, nameInp.value);
+    if (res !== false) {
+      ov.hidden = true;
+      if (typeof opt.onImported === 'function') opt.onImported(res);
+    }
+  };
+  ov.querySelector('#dkPvImp').onclick = doImport;
+  nameInp.onkeydown = e => {
+    if (e.key === 'Enter') doImport();
+    else if (e.key === 'Escape') ov.hidden = true;
+  };
+  ov.querySelector('#dkPvCopy').onclick = () => {
+    copyStrRaw(code).then(ok => toast(ok ? (opt.copyMsg || '已複製牌組代碼') : '複製失敗，請重試'));
+  };
+  ov.hidden = false;
+  return true;
 }
 /* ---------- 牌組統計與模擬起手試抽 ---------- */
 const HANDFX_SET = new Set(FW.HANDFX || ['ash', 'maxx', 'veiler', 'droll', 'crow']);
