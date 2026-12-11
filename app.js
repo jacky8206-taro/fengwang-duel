@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const D = FW.D, TXT = FWTXT.TXT, ICON = FWTXT.ICON;
 const IS_TOK = i => (i >= 41 && i <= 44) || i === 105;
-const CV = '?v=1207ux2';
+const CV = '?v=1211dec1';
 const IMG = i => i === 105 ? 'tok5.webp' : IS_TOK(i) ? 'tok' + (i - 40) + '.webp' : 'c' + String(i).padStart(2, '0') + '.webp' + CV;
 const BG = i => 'url(' + IMG(i) + ')';
 let oppLook = null, oppRoomLook = null, oppLookSeq = 0;
@@ -269,7 +269,8 @@ function cardEl(c, zt) {
   let inner = '';
   if (zt === 'mz' && c.fu && known) {
     const b = D[c.i]; const ac = c.atk > b.atk ? 'up' : c.atk < b.atk ? 'dn' : '';
-    inner += '<div class="stat"><span class="lv">★' + b.lvl + '</span>' + (c.pos === 'def' ? '<span class="o">' + c.atk + ' / </span><b class="d">' + c.def + '</b>' : '<b class="a ' + ac + '">' + c.atk + '</b><span class="o"> / ' + c.def + '</span>') + '</div>';
+    const lv = c.lvl != null ? c.lvl : b.lvl;
+    inner += '<div class="stat"><span class="lv' + (lv !== b.lvl ? ' chg' : '') + '">★' + lv + '</span>' + (c.pos === 'def' ? '<span class="o">' + c.atk + ' / </span><b class="d">' + c.def + '</b>' : '<b class="a ' + ac + '">' + c.atk + '</b><span class="o"> / ' + c.def + '</span>') + '</div>';
     if (c.cnt) inner += '<span class="chip">◆' + c.cnt + '</span>';
   }
   if (c.sw != null) inner += '<span class="chip">剩' + c.sw + '</span>';
@@ -411,7 +412,8 @@ function render() {
     const r = PROMPT.req;
     if (r.kind === 'idle') {
       mine = true; const n = r.opts.filter(o => o.u).length;
-      status = (r.battle ? '戰鬥階段：點選發光的同仁攻擊' : '你的' + r.title + (n ? '：點選發光的卡片行動' : '')) + '・右側圓鈕切換階段';
+      const gyOpts = r.opts.filter(o => o.k === 'gyign');
+      status = (r.battle ? '戰鬥階段：點選發光的同仁攻擊' : '你的' + r.title + (n ? '：點選發光的卡片行動' : '')) + (gyOpts.length ? '・休假區有可發動效果' : '') + '・右側圓鈕切換階段';
       const us = new Set(r.opts.filter(o => o.u).map(o => o.u));
       const atkUs = new Set(r.battle ? r.opts.filter(o => o.k === 'atk' && o.u).map(o => o.u) : []);
       document.querySelectorAll('#plane [data-u]').forEach(e => {
@@ -419,6 +421,8 @@ function render() {
         if (us.has(eu)) e.parentElement.classList.add('can');
         if (atkUs.has(eu)) e.parentElement.classList.add('can-atk');
       });
+      const myGy = document.querySelector('#p0 .pile.gy');
+      if (myGy) myGy.classList.toggle('can', gyOpts.length > 0);
     } else if (PICK) {
       status = '';
       const isAtk = PICK.req.tag === 'atktarget';
@@ -489,8 +493,9 @@ function typeLine(i) {
 function statsHTML(c, compact) {
   const d = D[c.i]; if (!d || d.kind !== 'm') return '';
   const atk = c.atk != null ? c.atk : d.atk; const cls = atk > d.atk ? 'up' : atk < d.atk ? 'dn' : '';
-  if (compact) return d.attr + '屬性・★' + d.lvl + '<br>ATK <b class="' + cls + '">' + atk + '</b>　DEF ' + d.def + (c.cnt ? '　計數器 ' + c.cnt : '');
-  return '<div><span>等級</span><b>★' + d.lvl + '</b></div><div><span>攻擊</span><b class="' + cls + '">' + atk + '</b></div><div><span>守備</span><b>' + d.def + '</b></div>' + (c.cnt ? '<div><span>計數</span><b>◆' + c.cnt + '</b></div>' : '');
+  const lv = c.lvl != null ? c.lvl : d.lvl;
+  if (compact) return d.attr + '屬性・★' + lv + '<br>ATK <b class="' + cls + '">' + atk + '</b>　DEF ' + d.def + (c.cnt ? '　計數器 ' + c.cnt : '');
+  return '<div><span>等級</span><b>★' + lv + '</b></div><div><span>攻擊</span><b class="' + cls + '">' + atk + '</b></div><div><span>守備</span><b>' + d.def + '</b></div>' + (c.cnt ? '<div><span>計數</span><b>◆' + c.cnt + '</b></div>' : '');
 }
 function inspect(c) {
   const box = $('#inspect'); if (!c) return;
@@ -514,7 +519,7 @@ function openSheet(c, opts) {
   $('#msName').textContent = d.name; $('#msType').textContent = typeLine(c.i); $('#msStats').innerHTML = statsHTML(c, true);
   $('#msText').textContent = TXT[c.i] || '';
   const bx = $('#msBtns'); bx.innerHTML = '';
-  (opts || []).forEach(o => { const b = document.createElement('button'); b.className = 'btn' + (o.k === 'atk' ? ' red' : o.k === 'act' || o.k === 'ign' || o.k === 'hign' ? ' pur' : ''); b.textContent = o.label; b.onclick = () => answer(o.id); bx.appendChild(b); });
+  (opts || []).forEach(o => { const b = document.createElement('button'); b.className = 'btn' + (o.k === 'atk' ? ' red' : o.k === 'act' || o.k === 'ign' || o.k === 'hign' || o.k === 'stign' || o.k === 'gyign' ? ' pur' : ''); b.textContent = o.label; b.onclick = () => answer(o.id); bx.appendChild(b); });
   $('#msheet').hidden = false;
 }
 $('#msClose').onclick = () => { $('#msheet').hidden = true; };
@@ -544,7 +549,8 @@ function showTip(c) {
     if (d.kind === 'm') {
       const atk = c.atk != null ? c.atk : d.atk;
       const cls = atk > d.atk ? 'up' : atk < d.atk ? 'dn' : '';
-      meta = '<span>★' + d.lvl + '</span><em class="ct-attr">' + escHtml(d.attr) + '</em>';
+      const lv = c.lvl != null ? c.lvl : d.lvl;
+      meta = '<span>★' + lv + '</span><em class="ct-attr">' + escHtml(d.attr) + '</em>';
       stats = '<div class="ct-stats"><span>⚔ <b class="' + cls + '">' + atk + '</b></span><span>🛡 ' + d.def + '</span>' + (c.cnt ? '<span>◆ ' + c.cnt + '</span>' : '') + '</div>';
     } else {
       meta = '<em class="ct-attr">' + (d.kind === 's' ? '魔' : '罠') + '</em>';
@@ -583,7 +589,7 @@ const ACT_SVG = {
 function actMeta(k) {
   if (k === 'atk') return { cls: 'act-atk', svg: ACT_SVG.atk };
   if (k === 'mset' || k === 'tset' || k === 'sset') return { cls: 'act-set', svg: ACT_SVG.set };
-  if (k === 'act' || k === 'ign' || k === 'hign') return { cls: 'act-eff', svg: ACT_SVG.eff };
+  if (k === 'act' || k === 'ign' || k === 'hign' || k === 'stign' || k === 'gyign') return { cls: 'act-eff', svg: ACT_SVG.eff };
   if (k === 'flip') return { cls: 'act-flip', svg: ACT_SVG.flip };
   if (k === 'pos') return { cls: 'act-pos', svg: ACT_SVG.pos };
   return { cls: 'act-sum', svg: ACT_SVG.sum };
@@ -1339,7 +1345,17 @@ $('#game').addEventListener('click', e => {
     if (z && z.dataset.zi != null) { haptic(8); answer(+z.dataset.zi); return; }
   }
   const p = e.target.closest('[data-pile]');
-  if (p) { closeBubble(); hideTip(); const k = p.dataset.pile, pl = V.pl[+k[2]], arr = pl[k.slice(0, 2)]; $('#lTitle').textContent = (+k[2] === V.me ? '我方' : '對方') + (k.slice(0, 2) === 'gy' ? '休假區' : '辭退區') + '（' + arr.length + '）'; $('#lBody').innerHTML = arr.length ? arr.slice().reverse().map(i => '<div class="th" data-i="' + i + '"><div class="card" style="background-image:' + BG(i) + '"></div></div>').join('') : '<p class="hint">沒有卡片</p>'; $('#list').hidden = false; return; }
+  if (p) {
+    closeBubble(); hideTip();
+    const k = p.dataset.pile, owner = +k[2], kind = k.slice(0, 2), pl = V.pl[owner], arr = pl[kind];
+    $('#lTitle').textContent = (owner === V.me ? '我方' : '對方') + (kind === 'gy' ? '休假區' : '辭退區') + '（' + arr.length + '）';
+    const gyActs = (kind === 'gy' && owner === V.me && PROMPT && PROMPT.req.kind === 'idle') ? PROMPT.req.opts.filter(o => o.k === 'gyign') : [];
+    const actHtml = gyActs.length
+      ? '<div class="gyactbar">' + gyActs.map(o => '<button type="button" class="btn pur sm gyact-btn" data-gyopt="' + o.id + '">發動「' + escHtml(D[o.i] ? D[o.i].name : '') + '」' + escHtml(o.label.replace(/^休假區效果：/, '：')) + '</button>').join('') + '</div>'
+      : '';
+    $('#lBody').innerHTML = actHtml + (arr.length ? arr.slice().reverse().map(i => '<div class="th" data-i="' + i + '"><div class="card" style="background-image:' + BG(i) + '"></div></div>').join('') : '<p class="hint">沒有卡片</p>');
+    $('#list').hidden = false; return;
+  }
   let el = e.target.closest('[data-u]'); if (!el) { const z = e.target.closest('.zone'); if (z) el = z.querySelector('[data-u]'); }
   if (!el || !+el.dataset.u) { closeBubble(); hideTip(); return; }
   const u = +el.dataset.u;
@@ -1363,7 +1379,12 @@ document.addEventListener('mouseover', e => {
   if (c.dataset.u) { const f = findCard(+c.dataset.u); inspect(f || { i: +c.dataset.i || 0 }); }
   else if (c.dataset.i) inspect({ i: +c.dataset.i });
 });
-$('#lBody').addEventListener('click', e => { const c = e.target.closest('[data-i]'); if (c) { if (narrow()) openSheet({ i: +c.dataset.i }, []); else zoom(+c.dataset.i); } });
+$('#lBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-gyopt]');
+  if (b) { $('#list').hidden = true; answer(+b.dataset.gyopt); return; }
+  const c = e.target.closest('[data-i]');
+  if (c) { if (narrow()) openSheet({ i: +c.dataset.i }, []); else zoom(+c.dataset.i); }
+});
 const PH_TRACK = [['draw', 'DP', '抽牌', null], ['standby', 'SP', '準備', null], ['main1', 'M1', '主要1', null], ['battle', 'BP', '戰鬥', 'bp'], ['main2', 'M2', '主要2', 'm2'], ['end', 'EP', '結束', 'ep']];
 $('#phaseBtn').onclick = () => {
   const m = $('#phaseMenu');
@@ -2056,8 +2077,8 @@ const VFX = ['magic', 'trap', 'pillar', 'slash', 'burst', 'shield', 'heal', 'cha
 let loaded = 0; const KEEP = [];
 const READY = (window.FWSW || Promise.resolve()).then(() => Promise.all(ASSETS.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { loaded++; const p = $('#loadBar'); if (p) { p.style.width = (loaded / ASSETS.length * 100) + '%'; $('#loadTxt').textContent = loaded >= ASSETS.length ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + ASSETS.length; } res(); }; im.src = u; KEEP.push(im); if (im.decode) im.decode().catch(() => { }); }))));
 READY.then(() => { setTimeout(() => { const l = $('#loading'); if (l) l.classList.add('done'); }, 400);
-  /* 擴充卡（45–104 號、西趴衍生物）在背景慢慢預載，不拖慢開場 */
-  const more = FW.CARD_IDS.filter(i => i > 44).map(IMG).concat(['tok5.webp']).concat(EMOTES.map(e => 'emo_' + e.id + '.webp' + CV)); let k = 0;
+  /* 擴充卡（45–136 號、衍生物）在背景慢慢預載，不拖慢開場 */
+  const more = FW.CARD_IDS.filter(i => i > 44).map(IMG).concat(['tok5.webp', 'c137.webp' + CV]).concat(EMOTES.map(e => 'emo_' + e.id + '.webp' + CV)); let k = 0;
   let warmed = false; const warm = () => { if (warmed) return; warmed = true; try { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage({ t: 'warm' }); } catch (e) { } };
   const next = () => { if (k >= more.length) return warm(); const im = new Image(); im.onload = im.onerror = () => setTimeout(next, 30); im.src = more[k++]; KEEP.push(im); };
   for (let j = 0; j < 4; j++) next(); });

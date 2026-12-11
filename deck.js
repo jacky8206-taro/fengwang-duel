@@ -34,11 +34,13 @@ function problem(cards) {
 /* ---------- 牌組代碼 ----------
    第 1 版（只含 1–40 號）：每個編號各記 0–3 張（2 bit），共 80 bit，Crockford Base32 寫成 16 碼，再加 1 碼檢查碼。
      格式：FW-XXXX-XXXX-XXXX-XXXX-C
-   第 2 版（含 45–104 號擴充卡）：依 FW.CARD_IDS 的順序記 100 張卡、共 200 bit，寫成 40 碼，再加 1 碼檢查碼。
-     格式：FW2-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-C
-   第 3 版（含 106–122 號老機台）：依 FW.CARD_IDS 的順序記 117 張卡、共 234 bit（補 1 bit），寫成 47 碼，再加 1 碼檢查碼。
+   第 2 版（含 45–104 號擴充卡）：依編號順序記 100 張卡、共 200 bit，寫成 40 碼，再加 1 碼檢查碼。
+     格式：FW2-XXXXX-…-XXXXX-C
+   第 3 版（含 106–122 號老機台）：依編號順序記 117 張卡、共 234 bit（補 1 bit），寫成 47 碼，再加 1 碼檢查碼。
      格式：FW3-XXXXX-…-XX-C
-   不分大小寫，O 當 0、I/L 當 1，空白與 - 會忽略。只用 1–40 號的牌組仍輸出第 1 版、只用 104 號以內仍輸出第 2 版，舊版遊戲也能讀。 */
+   第 4 版（含 123–136 號 12 月新卡）：依編號順序記 131 張卡、共 262 bit（補 3 bit），寫成 53 碼，再加 1 碼檢查碼。
+     格式：FW4-XXXXX-…-XXX-C
+   不分大小寫，O 當 0、I/L 當 1，空白與 - 會忽略。匯出一律產生 FW4-；舊版 FW／FW2／FW3 皆可正常匯入。 */
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 function enc(ids, cards) {
   const n = {}; cards.forEach(i => { n[i] = Math.min(3, (n[i] || 0) + 1); });
@@ -57,17 +59,20 @@ function dec(ids, t) {
 }
 const V1 = Array.from({ length: 40 }, (_, i) => i + 1);
 const V2 = FW.CARD_IDS.filter(i => i <= 104);
+const V3 = FW.CARD_IDS.filter(i => i <= 122);
+const V4 = FW.CARD_IDS;
+const DEC12 = new Set([123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136]);
 function deckCode(cards) {
-  if (cards.every(i => i >= 1 && i <= 40)) { const e = enc(V1, cards); return 'FW-' + e.out.match(/.{4}/g).join('-') + '-' + e.chk; }
-  if (cards.every(i => i <= 104)) { const e = enc(V2, cards); return 'FW2-' + e.out.match(/.{5}/g).join('-') + '-' + e.chk; }
-  const e = enc(FW.CARD_IDS, cards); return 'FW3-' + e.out.match(/.{1,5}/g).join('-') + '-' + e.chk;
+  const e = enc(V4, cards); return 'FW4-' + e.out.match(/.{1,5}/g).join('-') + '-' + e.chk;
 }
 function parseCode(txt) {
   let t = String(txt || '').toUpperCase().replace(/[\s\-_.，。]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
   if (t.startsWith('FW')) t = t.slice(2);
   if (t.length === 17) return dec(V1, t);
+  if (t.length === 18 && t[0] === '1') return dec(V1, t.slice(1));
   if (t.length === 42 && t[0] === '2') return dec(V2, t.slice(1));
-  if (t.length === 49 && t[0] === '3') return dec(FW.CARD_IDS, t.slice(1));
+  if (t.length === 49 && t[0] === '3') return dec(V3, t.slice(1));
+  if (t.length === 55 && t[0] === '4') return dec(V4, t.slice(1));
   return null;
 }
 /* 對戰使用中的牌組：不合規就退回預設 */
@@ -122,7 +127,7 @@ function drawDeck() {
 }
 function drawLib() {
   const c = countBy(work); const qq = q.trim();
-  const list = POOL.filter(i => (kind === 'all' || D[i].kind === kind) && (!ty || (D[i].kind === 'm' && D[i].type === ty)) && (!qq || D[i].name.includes(qq) || (TXT[i] || '').includes(qq))).sort(sorter);
+  const list = POOL.filter(i => (kind === 'all' || (kind === 'dec12' ? DEC12.has(i) : D[i].kind === kind)) && (!ty || (D[i].kind === 'm' && D[i].type === ty)) && (!qq || D[i].name.includes(qq) || (TXT[i] || '').includes(qq))).sort(sorter);
   $d('#dkLib').innerHTML = list.map(i => { const n = lim(i); return cardEl(i, null, ((c[i] || 0) >= n ? ' full' : '') + (n === 0 ? ' ban' : '')).replace('</div>', '</div>' + (n < 3 ? '<em class="dklim l' + n + '">' + LIMTAG[n] + '</em>' : '') + '<em class="dko">' + (c[i] || 0) + '/' + n + '</em><button class="dkadd" type="button" aria-label="加入 1 張">＋</button>'); }).join('') || '<p class="dkempty">找不到符合條件的卡片</p>';
   $d('#dkLibN').textContent = list.length + ' 種';
   document.querySelectorAll('#dkTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
@@ -175,7 +180,7 @@ async function copyText(t, inp) {
 }
 function showCode(cards, name) {
   const code = deckCode(cards);
-  return dlg({ title: '牌組代碼', msg: '「' + name + '」的代碼。把它存起來（例如傳到 LINE 的 Keep 或記事本），換手機、換瀏覽器或清除資料後，按「輸入代碼」貼上就能還原。', value: code, max: 64, ro: true, ok: '複製代碼',
+  return dlg({ title: '牌組代碼', msg: '「' + name + '」的代碼。把它存起來（例如傳到 LINE 的 Keep 或記事本），換手機、換瀏覽器或清除資料後，按「輸入代碼」貼上就能還原。', value: code, max: 96, ro: true, ok: '複製代碼',
     onOk: inp => { copyText(code, inp).then(ok => { if (ok) { toast('已複製牌組代碼'); $d('#dkDlgNo').click(); } else { toast('請長按上面的代碼手動複製'); inp.readOnly = false; inp.focus(); inp.select(); } }); return false; } });
 }
 /* 匯入指定代碼（供排行榜抄牌與對話框共用） */
@@ -196,7 +201,7 @@ async function importFromCode(txt, suggestedName) {
 }
 /* 匯入代碼：加成新牌組（或找到相同的），並設為對戰牌組 */
 async function importCode() {
-  const txt = await dlg({ title: '輸入牌組代碼', msg: '貼上以 FW- 開頭的牌組代碼，匯入後會直接設為對戰牌組。', value: '', max: 64, ph: 'FW-…、FW2-… 或 FW3-…', ok: '匯入' });
+  const txt = await dlg({ title: '輸入牌組代碼', msg: '貼上牌組代碼（支援 FW-／FW2-／FW3-／FW4-），匯入後會直接設為對戰牌組。', value: '', max: 96, ph: 'FW-…、FW2-…、FW3-… 或 FW4-…', ok: '匯入' });
   if (txt == null) return false;
   return importFromCode(txt);
 }
@@ -329,7 +334,7 @@ function previewCode(code, opt) {
   return true;
 }
 /* ---------- 牌組統計與模擬起手試抽 ---------- */
-const HANDFX_SET = new Set(FW.HANDFX || ['ash', 'maxx', 'veiler', 'droll', 'crow']);
+const HANDFX_SET = new Set(FW.HANDFX || ['ash', 'maxx', 'veiler', 'droll', 'crow', 'fuwalos', 'purulia', 'belle']);
 let testPool = [], testHand = [];
 function shuffleCopy(arr) {
   const a = arr.slice();
@@ -423,8 +428,8 @@ function wire() {
     ST.list.splice(cur, 1); if (ST.active >= ST.list.length || ST.active === cur) ST.active = 0; else if (ST.active > cur) ST.active--;
     save(ST); pickDeck(ST.active); draw(); lobbyDeck();
   };
-  /* 推薦牌組：現成的 4 副，一鍵帶入 */
-  const PRESETS = [['封王預設牌組', '初版 40 張，什麼都有一點，最適合剛開始玩'], ['蒸汽智謀牌組', '用陷阱與反制拖住對手，再讓蒸汽派收尾'], ['帝王技術牌組', '高星同仁與祭品出勤為主，打點高'], ['老機台牌組', '「老機台」系列一路鋪場，後期爆發力強']];
+  /* 推薦牌組：現成的 5 副，一鍵帶入 */
+  const PRESETS = [['封王預設牌組', '初版 40 張，什麼都有一點，最適合剛開始玩'], ['蒸汽智謀牌組', '用陷阱與反制拖住對手，再讓蒸汽派收尾'], ['帝王技術牌組', '高星同仁與祭品出勤為主，打點高'], ['老機台牌組', '融合 12 月新卡的「老機台」核心，展開與爆發更猛'], ['12月新增牌組', '收錄 12 月全部新卡，體驗班表展開、手坑抽牌與 3 連擊暗黑巨型機台']];
   $d('#dkPreBtn').onclick = () => {
     const box = $d('#dkPreList'); box.innerHTML = '';
     PRESETS.forEach((p, k) => { const cards = FW.AI_DECKS[k]; if (!cards || problem(cards)) return; const b = document.createElement('button'); b.className = 'btn ghost two'; b.innerHTML = '<b>' + p[0] + '</b><small>' + p[1] + '</small>'; b.onclick = () => { work = cards.slice(); dirty = true; sel = work[0]; draw(); $d('#dkPre').hidden = true; toast('已帶入「' + p[0] + '」，記得儲存'); }; box.appendChild(b); });
@@ -441,7 +446,7 @@ function wire() {
   $d('#dkGrid').ondblclick = e => { const c = e.target.closest('.dkc'); if (c) remove(+c.dataset.i); };
   $d('#dkLib').onclick = e => { const c = e.target.closest('.dkc'); if (!c) return; if (e.target.closest('.dkadd')) add(+c.dataset.i); else select(+c.dataset.i); };
   $d('#dkLib').ondblclick = e => { const c = e.target.closest('.dkc'); if (c && !e.target.closest('.dkadd')) add(+c.dataset.i); };
-  $d('#dkTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; if (kind !== 'm' && kind !== 'all') ty = ''; $d('#dkType2').value = ty; drawLib(); };
+  $d('#dkTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; if (kind !== 'm' && kind !== 'all' && kind !== 'dec12') ty = ''; $d('#dkType2').value = ty; drawLib(); };
   $d('#dkQ').oninput = e => { q = e.target.value; drawLib(); };
   $d('#dkType2').innerHTML = '<option value="">全部派系</option>' + FW.TYPES.filter(t => POOL.some(i => D[i].type === t)).map(t => '<option>' + t + '</option>').join('');
   $d('#dkType2').onchange = e => { ty = e.target.value; if (ty) kind = 'm'; drawLib(); };

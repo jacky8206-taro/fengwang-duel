@@ -1,6 +1,6 @@
 /* 封王決鬥 — 程序化 Canvas 動效引擎（參考 00GameDevs MIT 開源特效體系）
    提供三層加法光暈（Three-Scale Selective Glow）、17 大元素／機能程序化特效原型、
-   全部 122 張卡片專屬出場／發動映射表、戰鬥／連鎖／封印／勝利煙花與大廳微塵光點。
+   全部 137 張卡片專屬出場／發動映射表、戰鬥／連鎖／封印／勝利煙花與大廳微塵光點。
    無額外圖片依賴；無作用中特效時自動休眠（0% CPU）。 */
 (function (root) {
 'use strict';
@@ -17,7 +17,7 @@ const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
 const easeOutQuint = t => 1 - Math.pow(1 - t, 5);
 const easeInOutQuad = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
-/* ---------- 122 張卡片專屬特效映射表（1–122 全覆蓋） ----------
+/* ---------- 137 張卡片專屬特效映射表（1–137 全覆蓋） ----------
    t: 17 大程序化動效原型；c: 可選主色覆寫；s: 可選規模倍率；tag: 00GameDevs 參考原型 */
 const CARD_VFX = {
   /* 第一彈同仁（1–19） */
@@ -148,7 +148,23 @@ const CARD_VFX = {
   119: { t: 'steam_jet',       c: ['#fff4cc', '#ffae38', '#ff5228'], s: 1.08, tag: '炎紋灼地＋齒輪汽柱' },
   120: { t: 'steam_jet',       c: ['#fff5cc', '#f2b848', '#58d0ff'], s: 1.12, tag: '沖天汽柱＋金刃星火' },
   121: { t: 'steam_jet',       c: ['#e8fbff', '#4ce0ff', '#ffd258'], s: 1.14, tag: '星紋之門＋齒輪汽柱' },
-  122: { t: 'colossus_mech',   c: ['#fff6cc', '#ff5228', '#ffbe38'], s: 1.32, tag: '白熱炎爆＋熔脈地裂' }
+  122: { t: 'colossus_mech',   c: ['#fff6cc', '#ff5228', '#ffbe38'], s: 1.32, tag: '白熱炎爆＋熔脈地裂' },
+  /* 第六彈：12 月新增（123–137） */
+  123: { t: 'colossus_mech',   c: ['#fff4c4', '#ff9830', '#ffe468'], s: 1.30, tag: '極速汽柱＋重裝衝撞（老機台・特急灌籃）' },
+  124: { t: 'steam_jet',       c: ['#fff6d8', '#e6b24c', '#7ee8ff'], s: 1.06, tag: '齒輪汽柱＋光束召換（老機台・老雕像）' },
+  125: { t: 'steam_jet',       c: ['#fff4cc', '#ff8c38', '#4ee0ff'], s: 1.18, tag: '緊急雙汽柱＋閃光調度（緊急輪值班表）' },
+  126: { t: 'steam_jet',       c: ['#fff8d6', '#ffd24c', '#62f0d0'], s: 1.16, tag: '金輪汽柱＋衍生物降臨（特別輪值班表）' },
+  127: { t: 'alchemy_rune',    c: ['#fff3cc', '#e8a842', '#7ce8ff'], s: 1.14, tag: '轉車符陣＋齒輪矩陣（轉車調度場）' },
+  128: { t: 'gold_fortune',    c: ['#fff7cf', '#ffd24c', '#ff9248'], s: 1.14, tag: '金光渦流＋牌運抽引（懶散之壺）' },
+  129: { t: 'storm_vortex',    c: ['#f2fcff', '#7ce8ff', '#ffe688'], s: 1.10, tag: '輕風旋流＋茶水八卦（茶水間八卦・輕風）' },
+  130: { t: 'tidal_surge',     c: ['#e4fbff', '#38c0ff', '#72f0d8'], s: 1.10, tag: '流水波紋＋茶水八卦（茶水間八卦・流水）' },
+  131: { t: 'frost_sigil',     c: ['#f4e4ff', '#c468ff', '#78e8ff'], s: 1.16, tag: '幽光封陣＋休假阻斷（無效幽靈・屋敷）' },
+  132: { t: 'holy_revive',     c: ['#e8fff0', '#54e888', '#ffe478'], s: 0.98, tag: '生機光綻＋芽光復甦（成長球莖）' },
+  133: { t: 'cyber_bolt',      c: ['#fff2cc', '#ff9c38', '#4ee4ff'], s: 1.04, tag: '同步雷弧＋調星降臨（革命同步士）' },
+  134: { t: 'colossus_mech',   c: ['#fff5cc', '#f5a638', '#ff5838'], s: 1.16, tag: '震桌衝擊＋齒輪號令（老機台・拍桌指揮官）' },
+  135: { t: 'prism_reflect',   c: ['#fff4cc', '#ffd258', '#52e0ff'], s: 1.22, tag: '要塞護壁＋鐵甲結界（老機台・要塞）' },
+  136: { t: 'colossus_mech',   c: ['#f0d8ff', '#a848ff', '#ff5c38'], s: 1.32, tag: '決鬥戰場＋暗黑三連擊（老機台・決鬥場）' },
+  137: { t: 'steam_jet',       c: ['#fff2cc', '#d8a248', '#8ad8ff'], s: 0.84, tag: '重鐵汽柱（班次表衍生物）' }
 };
 
 /* ---------- Canvas 管理與零待機迴圈 ---------- */

@@ -1401,3 +1401,12 @@ body.land #chainSheet.col .cs-box{bottom:calc(var(--hh)*var(--hv,.62) + 8px + en
   .dkpv-imp label{font-size:12px}
   .dkpv-imp .btn.sm{flex:1 1 100%}
 }
+
+/* ===== 12月新增牌組分類、休假區起動按鈕與動態等級高亮 ===== */
+#dkTabs button[data-k="dec12"]{grid-column:1/-1;min-height:36px;font-size:13.5px;color:#ffe7a0;letter-spacing:.08em}
+#dkTabs button[data-k="dec12"].on{color:#1b2a05}
+.pile.gy.can{box-shadow:0 0 0 2px #ffdf6e,0 0 18px rgba(255,210,90,.92),inset 0 0 12px rgba(255,230,130,.45)!important;animation:canPulse 1.3s ease-in-out infinite;cursor:pointer}
+.pile.gy.can i{color:#fff3b8;text-shadow:0 0 8px rgba(255,210,80,.95)}
+.gyactbar{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin-bottom:8px;padding:8px 10px;border-radius:10px;background:rgba(92,38,160,.28);border:1px solid rgba(206,156,255,.5)}
+.gyact-btn{width:100%;min-height:38px;font-size:13px;white-space:normal;line-height:1.35;padding:6px 10px}
+.stat .lv.chg{color:#7ef2ff;text-shadow:0 0 6px rgba(80,220,255,.85)}

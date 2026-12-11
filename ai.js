@@ -7,13 +7,14 @@ const VAL = { 1: 96, 2: 84, 3: 72, 4: 56, 5: 66, 6: 60, 7: 54, 8: 46, 9: 54, 10:
   45: 56, 46: 88, 47: 54, 48: 42, 49: 44, 50: 56, 51: 76, 52: 74, 53: 82, 54: 94, 55: 84, 56: 76, 57: 88, 58: 70, 59: 72, 60: 90, 61: 86, 62: 78, 63: 72, 64: 56,
   65: 62, 66: 74, 67: 52, 68: 66, 69: 50, 70: 54, 71: 58, 72: 50, 73: 32, 74: 56, 75: 18, 76: 74, 77: 46, 78: 62, 79: 60, 80: 64, 81: 52, 82: 64, 83: 56, 84: 52,
   85: 82, 86: 78, 87: 74, 88: 68, 89: 58, 90: 76, 91: 74, 92: 72, 93: 78, 94: 84, 95: 86, 96: 76, 97: 78, 98: 78, 99: 78, 100: 84, 101: 76, 102: 50, 103: 68, 104: 76, 105: 0,
-  106: 78, 107: 84, 108: 44, 109: 52, 110: 74, 111: 66, 112: 62, 113: 54, 114: 76, 115: 66, 116: 68, 117: 78, 118: 54, 119: 58, 120: 70, 121: 68, 122: 58 };
+  106: 78, 107: 84, 108: 44, 109: 52, 110: 74, 111: 66, 112: 62, 113: 54, 114: 76, 115: 66, 116: 68, 117: 78, 118: 54, 119: 58, 120: 70, 121: 68, 122: 58,
+  123: 82, 124: 80, 125: 86, 126: 82, 127: 76, 128: 84, 129: 76, 130: 74, 131: 78, 132: 66, 133: 64, 134: 84, 135: 86, 136: 86, 137: 0 };
 const LEVELS = [
   { id: 'easy',   name: '輕鬆', oppName: '封王實習生', desc: '出牌較寬鬆、較少連鎖打斷，適合新手練習' },
   { id: 'normal', name: '標準', oppName: '封王之主',   desc: '均衡攻防、懂得清後台與連鎖反制，適合日常練習' },
   { id: 'hard',   name: '困難', oppName: '封王宗師',   desc: '宗師強化牌組、全盤戰鬥窮舉斬殺、最省陷阱控場與手坑聯防' }
 ];
-/* 困難模式（封王宗師）4 副合法競技強化牌組（100% 符合 40 張與禁限表、零卡手高壓制配置） */
+/* 困難模式（封王宗師）5 副合法競技強化牌組（100% 符合 40 張與禁限表、零卡手高壓制配置） */
 const HARD_DECKS = [
   // 0: 封王混沌宗師（封王之主＋混沌總監＋三特快車＋雙不滅北帝＋高密度強陷阱與控手）
   [1, 46, 66, 66, 66, 18, 5, 5, 5, 78, 78, 12, 13, 16, 16, 45, 85, 85, 86,
@@ -27,22 +28,26 @@ const HARD_DECKS = [
   [1, 46, 2, 52, 66, 66, 66, 18, 5, 5, 78, 78, 12, 13, 16, 45, 85, 85, 86,
    22, 55, 54, 53, 94, 95, 57, 25, 26, 23, 23, 24, 56,
    60, 34, 34, 35, 36, 37, 62, 62],
-  // 3: 老機台重裝宗師（暗黑巨型機台＋三巨龍三調度三搬運＋蒸汽動力全開＋緊急開機＋重陷阱）
-  [107, 114, 114, 114, 66, 66, 66, 65, 65, 110, 110, 110, 111, 111, 112, 112, 85, 86,
-   83, 83, 116, 117, 22, 55, 54, 53, 94, 95, 57, 25, 26, 23,
-   121, 60, 34, 34, 35, 36, 62, 62]
+  // 3: 老機台重裝宗師（融合 12 月新卡：特急灌籃＋老雕像＋拍桌指揮官＋要塞決鬥場＋緊急班表）
+  [106, 106, 107, 123, 114, 114, 110, 110, 110, 111, 111, 112, 124, 124, 124, 134, 85, 86, 131, 132,
+   125, 125, 126, 127, 128, 128, 135, 135, 116, 117, 22, 55, 54, 57,
+   136, 121, 60, 34, 35, 62],
+  // 4: 12月新增宗師牌組（收錄全 123–136 新卡＋競技泛用強卡）
+  [106, 106, 107, 123, 110, 110, 110, 111, 112, 124, 124, 124, 134, 129, 130, 131, 131, 132, 133, 85,
+   125, 125, 125, 126, 126, 127, 128, 128, 135, 135, 117, 22, 55, 54, 57,
+   136, 121, 60, 34, 35]
 ];
-const THREAT_FX = new Set(['jinzo', 'kycoo', 'bls', 'chaos', 'commander', 'breaker', 'agiant', 'adragon', 'adark', 'sangan', 'reaper', 'airknight', 'awyvern', 'atank', 'aengineer']);
+const THREAT_FX = new Set(['jinzo', 'kycoo', 'bls', 'chaos', 'commander', 'breaker', 'agiant', 'adragon', 'adark', 'sangan', 'reaper', 'airknight', 'awyvern', 'atank', 'aengineer', 'abullet', 'astatue', 'acmd']);
 const ALOCK_ST = new Set(['agiant', 'adark', 'asoldier', 'aengineer', 'abeast', 'ahound']);
 const PIERCE_FX = new Set(['airknight', 'agiant']);
 const ON_DMG_FX = new Set(['airknight', 'kycoo', 'don', 'reaper', 'daytrade', 'aengineer']);
-const CONT_EQUIP_IDS = new Set([26, 29, 33, 40, 83, 116, 119]);
-const HAND_TRAP_IDS = new Set([85, 86, 87, 88, 89]);
-const GY_TRIG_IDS = new Set([15, 45, 47, 75, 116]);
-const REVIVE_IDS = new Set([33, 40, 57, 121]);
-const SS_TRIG_IDS = new Set([32, 33, 40, 47, 57, 66, 71, 75, 90, 108, 111, 117, 121]);
-const JUDGMENT_HIGH_IDS = new Set([20, 22, 25, 26, 27, 35, 53, 54, 55, 57, 60, 61, 92, 94, 95, 100, 101, 104, 117, 120]);
-const NEG_ON_FIELD_FX = new Set(['bls', 'chaos', 'tiv', 'exiled', 'breaker', 'mobius', 'zaborg', 'heir', 'adark', 'awyvern', 'atank', 'partyhost', 'steameng', 'alchapp', 'commander', 'jinzo', 'kycoo', 'adragon', 'airknight', 'lily', 'aengineer']);
+const CONT_EQUIP_IDS = new Set([26, 29, 33, 40, 83, 116, 119, 127, 135, 136]);
+const HAND_TRAP_IDS = new Set([85, 86, 87, 88, 89, 129, 130, 131]);
+const GY_TRIG_IDS = new Set([15, 45, 47, 75, 116, 123, 126, 132, 133, 134]);
+const REVIVE_IDS = new Set([33, 40, 57, 121, 126]);
+const SS_TRIG_IDS = new Set([32, 33, 40, 47, 57, 66, 71, 75, 90, 108, 111, 117, 121, 123, 124, 125, 126, 127, 132, 133, 134, 135, 136]);
+const JUDGMENT_HIGH_IDS = new Set([20, 22, 25, 26, 27, 35, 53, 54, 55, 57, 60, 61, 92, 94, 95, 100, 101, 104, 117, 120, 125, 126, 128, 135, 136]);
+const NEG_ON_FIELD_FX = new Set(['bls', 'chaos', 'tiv', 'exiled', 'breaker', 'mobius', 'zaborg', 'heir', 'adark', 'awyvern', 'atank', 'partyhost', 'steameng', 'alchapp', 'commander', 'jinzo', 'kycoo', 'adragon', 'airknight', 'lily', 'aengineer', 'astatue', 'acmd', 'abullet']);
 
 function makeAI(D, opt) {
   opt = opt || {};
@@ -83,11 +88,16 @@ function makeAI(D, opt) {
     const hasRevHand = hand.some(h => REVIVE_IDS.has(h.i));
     const hasFrogGY = gy.includes(75);
     const hasAstreet = mST.some(s => s.fu && d(s.i).fx === 'astreet');
+    const hasAfortress = mST.some(s => s.fu && d(s.i).fx === 'afortress');
+    const hasSwitchyard = mST.some(s => s.fu && d(s.i).fx === 'switchyard');
+    const hasAduel = mST.some(s => s.fu && d(s.i).fx === 'aduel');
+    const hasGiantOnField = mfu.some(m => d(m.i).fx === 'agiant');
     const hasOppContST = oST.some(s => s.fu && CONT_EQUIP_IDS.has(s.i));
     const lethalOpen = !om.length && myDirectSum >= op.lp && v.turn > 1;
     // 預估我方本回合不含清場卡所能達到的最高打點（含手牌可通召／特召怪與蒸汽動力加成）
     const steamBoost = hand.some(h => h.i === 83) ? 500 : 0;
     const pureSteamBoard = !mm.length || mfu.every(m => d(m.i).type === '蒸汽派');
+    const pureEarthSteam = mm.length > 0 && mfu.every(m => d(m.i).attr === '地' && d(m.i).type === '蒸汽派');
     let projMax = mMax;
     for (const m of mfu) {
       if (d(m.i).type === '蒸汽派' && (m.atk || 0) + steamBoost > projMax) projMax = (m.atk || 0) + steamBoost;
@@ -98,6 +108,8 @@ function makeAI(D, opt) {
       if (cd.kind === 'm' && cd.lvl <= 4 && !cd.flip && (cd.atk + sb) > projMax) projMax = cd.atk + sb;
       if (h.i === 66 && !mm.length && om.length && (cd.atk + sb) > projMax) projMax = cd.atk + sb;
       if (h.i === 114 && pureSteamBoard && (cd.atk + sb) > projMax) projMax = cd.atk + sb;
+      if (h.i === 123 && pureEarthSteam && (3000 + sb) > projMax) projMax = 3000 + sb;
+      if (h.i === 124 && (3000 + sb) > projMax) projMax = 3000 + sb;
       if (h.i === 1 && hasLightGY && hasDarkGY && 3000 > projMax) projMax = 3000;
       if (h.i === 46 && hasLightGY && hasDarkGY && 2300 > projMax) projMax = 2300;
     }
@@ -105,7 +117,8 @@ function makeAI(D, opt) {
       me, my, op, mm, om, ofu, mfu, oST, mST,
       oMax, oAtkMax, mMax, projMax, mAtkMons, myAtkSum, myDirectSum,
       hasJinzo, hasMyFaceUp, myTotal, opTotal,
-      gy, hand, hasLightGY, hasDarkGY, hasChaosHand, hasRevHand, hasFrogGY, hasAstreet, hasOppContST, lethalOpen,
+      gy, hand, hasLightGY, hasDarkGY, hasChaosHand, hasRevHand, hasFrogGY,
+      hasAstreet, hasAfortress, hasSwitchyard, hasAduel, hasGiantOnField, hasOppContST, lethalOpen,
       find: u => mm.concat(om).find(c => c.u === u)
     };
   }
@@ -132,17 +145,52 @@ function makeAI(D, opt) {
     const cd = d(cardI), f = cd.fx;
     if (f === 'serpent') return -120;
     if (f === 'frog' && !c.mST.length) return -95;
+    if (f === 'bulb') return -75;
+    if (f === 'revsync') return -55;
     if (f === 'thunder' && hand.filter(h => h.i === cardI).length >= 2) return -45;
     let sc = VAL[cardI] || 50;
+    if (f === 'specialsch' && c.gy.concat(c.my.rm || []).some(i => d(i).type === '蒸汽派' && d(i).lvl === 10)) sc -= 35;
+    if (f === 'acmd' && hand.some(h => h.i === 136)) sc -= 28;
+    if (f === 'abullet' && c.gy.some(i => d(i).type === '蒸汽派')) sc -= 18;
     if (cd.kind === 'm' && cd.atk >= 2100 && c.hasRevHand && cardI !== 1 && !cd.noSS) sc -= 32;
     if (cd.kind === 'm' && c.hasChaosHand) {
       if (cd.attr === '光' && !c.hasLightGY && cardI !== 1) sc -= 28;
       if (cd.attr === '闇' && !c.hasDarkGY && cardI !== 46) sc -= 28;
     }
     if (f === 'astreet' && c.hasAstreet) sc -= 48;
-    if (cd.kind === 'm' && cd.lvl >= 6 && c.mm.length === 0 && !c.hasAstreet && cardI !== 1 && cardI !== 46) sc -= 20;
-    if ([1, 22, 54, 55, 57, 60, 61, 85, 86, 94, 95, 100].includes(cardI)) sc += 26;
+    if (f === 'afortress' && c.hasAfortress) sc -= 48;
+    if (f === 'switchyard' && c.hasSwitchyard) sc -= 48;
+    if (f === 'aduel' && c.hasAduel) sc -= 42;
+    if (cd.kind === 'm' && cd.lvl >= 6 && c.mm.length === 0 && !c.hasAstreet && cardI !== 1 && cardI !== 46 && cardI !== 123 && cardI !== 114) sc -= 20;
+    if ([1, 22, 54, 55, 57, 60, 61, 85, 86, 94, 95, 100, 125, 128, 131].includes(cardI)) sc += 26;
     return sc;
+  }
+
+  /* 評估我方場上 1 張卡被送墓（特急灌籃②／特別輪值班表②）的犧牲成本（越低越優先送） */
+  function fieldSendCost(card, c) {
+    if (!card) return 9999;
+    const i = card.i || 0, cd = d(i), f = cd.fx;
+    if (!card.fu && i === 125) return -2200; // 蓋放的緊急輪值班表送墓可檢索 Lv10 蒸汽派！
+    if (f === 'token') return -500;
+    if (f === 'bulb' || f === 'revsync') return -200;
+    if (f === 'abullet') return 2600;
+    if (f === 'agiant' || f === 'adark' || f === 'bls') return 3600;
+    if (cd.kind === 'm') {
+      const a = card.atk != null ? card.atk : (cd.atk || 0);
+      if (f === 'acmd' && c.hand.some(h => h.i === 136)) return 300;
+      return a + (THREAT_FX.has(f) ? 400 : 0);
+    }
+    if (f === 'switchyard' && card.fu) return 450;
+    if (f === 'astreet' && card.fu) return 650;
+    if (f === 'afortress' && card.fu) return 1100;
+    if (f === 'aduel' && card.fu) return 1600;
+    return card.fu ? 700 : 950;
+  }
+  function bulletFodderPenalty(c, a) {
+    const others = c.mm.concat(c.mST).filter(x => x.u !== a.u);
+    if (others.length < 2) return 9999;
+    const costs = others.map(x => fieldSendCost(x, c)).sort((x, y) => x - y);
+    return Math.max(0, costs[0] + costs[1]);
   }
 
   /* 估算單一攻擊者打指定目標的收益 */
@@ -150,9 +198,10 @@ function makeAI(D, opt) {
     const af = d(a.i).fx;
     const A0 = a.atk || 0;
     const lilyCan = af === 'lily' && c.my.lp > 2000;
+    const bPen = af === 'abullet' ? bulletFodderPenalty(c, a) / 55 : 0;
     if (!t) {
       const dmg = lilyCan && A0 + 3000 >= c.op.lp ? A0 + 3000 : A0;
-      let sc = 65 + dmg / 80;
+      let sc = 65 + dmg / 80 - (dmg >= c.op.lp ? 0 : bPen);
       if (ON_DMG_FX.has(af)) sc += 14;
       if (isHard && dmg >= c.op.lp) sc += 140;
       return { sc, dmg, kills: false, dies: false, safe: true, tgtU: 0 };
@@ -177,7 +226,7 @@ function makeAI(D, opt) {
     if (t.pos === 'atk') {
       if (A > t.atk) {
         const dmg = A - t.atk;
-        let sc = 56 + dmg / 90 + t.atk / 180;
+        let sc = 56 + dmg / 90 + t.atk / 180 - (dmg >= c.op.lp ? 0 : bPen);
         if (isHard && dmg >= c.op.lp) sc += 140;
         if (isHard && THREAT_FX.has(tf)) sc += 18;
         if (tf === 'ddwl' && A0 >= 1800) sc -= isHard ? 38 : 26;
@@ -187,7 +236,7 @@ function makeAI(D, opt) {
       }
       if (A === t.atk && A > 0) {
         const worthTrade = THREAT_FX.has(tf) || c.mm.length > c.om.length || tf === 'jinzo';
-        return { sc: worthTrade ? 12 : -18, dmg: 0, kills: true, dies: true, safe: false, tgtU: t.u };
+        return { sc: (worthTrade ? 12 : -18) - bPen, dmg: 0, kills: true, dies: true, safe: false, tgtU: t.u };
       }
       return { sc: -30, dmg: 0, kills: false, dies: true, safe: false, tgtU: t.u };
     }
@@ -195,7 +244,7 @@ function makeAI(D, opt) {
     if (A > t.def) {
       const pierces = PIERCE_FX.has(af) || (af === 'ox' && A - 400 > t.def);
       const dmg = pierces ? (af === 'ox' ? A - 400 - t.def : A - t.def) : 0;
-      let sc = 36 + t.atk / 260 + dmg / 90;
+      let sc = 36 + t.atk / 260 + dmg / 90 - (dmg >= c.op.lp ? 0 : bPen);
       if (pierces) sc += 16;
       if (af === 'airknight' && dmg > 0) sc += 22;
       if (isHard && dmg >= c.op.lp) sc += 140;
@@ -266,22 +315,24 @@ function makeAI(D, opt) {
     function simHit(at, df, myLpLeft) {
       let A = at.atk, lpCost = 0;
       const lilyCan = at.fx === 'lily' && myLpLeft > 2000;
+      const bLoss = at.fx === 'abullet' ? bulletFodderPenalty(c, at.a) : 0;
       if (!df) {
         let dmg = A;
         if (lilyCan && A + 3000 >= opLp) { dmg = A + 3000; lpCost = 2000; }
-        const bonus = (ON_DMG_FX.has(at.fx) ? 420 : 0) + (at.fx === 'aengineer' && hasOppTraps ? 650 : 0);
-        return { dmg, lpCost, kills: false, dies: false, bonus, valid: dmg > 0 };
+        const bonus = (ON_DMG_FX.has(at.fx) ? 420 : 0) + (at.fx === 'aengineer' && hasOppTraps ? 650 : 0) - (dmg >= opLp ? 0 : bLoss);
+        return { dmg, lpCost, kills: false, dies: false, bonus, valid: dmg > 0 && (dmg >= opLp || bLoss < 2600) };
       }
       if (!df.fu) {
-        if (A < 1100) return { valid: false };
-        const bonus = (at.fx === 'aengineer' && hasOppTraps ? 650 : 0) + (A >= 1500 ? 120 : -150);
+        if (A < 1100 || bLoss >= 1800) return { valid: false };
+        const bonus = (at.fx === 'aengineer' && hasOppTraps ? 650 : 0) + (A >= 1500 ? 120 : -150) - bLoss;
         return { dmg: 0, lpCost: 0, kills: true, dies: false, bonus, valid: true };
       }
       if (lilyCan && (df.pos === 'atk' ? df.atk >= 1400 : df.def >= 1400)) { A += 3000; lpCost = 2000; }
       if (df.fx === 'lily' && df.pos === 'atk' && opLp > 2000 && A < 3400) return { valid: false };
       if (df.fx === 'reaper') {
         if (df.pos === 'atk' && A > df.atk) {
-          return { dmg: A - df.atk, lpCost, kills: false, dies: false, bonus: (at.fx === 'aengineer' && hasOppTraps ? 650 : 0), valid: true };
+          const dmg = A - df.atk;
+          return { dmg, lpCost, kills: false, dies: false, bonus: (at.fx === 'aengineer' && hasOppTraps ? 650 : 0) - (dmg >= opLp ? 0 : bLoss), valid: dmg >= opLp || bLoss < 2000 };
         }
         return { valid: false };
       }
@@ -289,12 +340,12 @@ function makeAI(D, opt) {
         if (A > df.atk) {
           const dmg = A - df.atk;
           const dies = df.fx === 'ddwl';
-          const bonus = (ON_DMG_FX.has(at.fx) && dmg > 0 ? 380 : 0) + (at.fx === 'aengineer' && hasOppTraps ? 650 : 0);
-          return { dmg, lpCost, kills: true, dies, bonus, valid: true };
+          const bonus = (ON_DMG_FX.has(at.fx) && dmg > 0 ? 380 : 0) + (at.fx === 'aengineer' && hasOppTraps ? 650 : 0) - (dmg >= opLp ? 0 : bLoss);
+          return { dmg, lpCost, kills: true, dies, bonus, valid: dmg >= opLp || bLoss < 2800 };
         }
         if (A === df.atk && A > 0) {
           const worth = THREAT_FX.has(df.fx) || attackers.length > aliveCnt || df.fx === 'jinzo';
-          return worth ? { dmg: 0, lpCost, kills: true, dies: true, bonus: -120, valid: true } : { valid: false };
+          return (worth && bLoss < 1400) ? { dmg: 0, lpCost, kills: true, dies: true, bonus: -120 - bLoss, valid: true } : { valid: false };
         }
         return { valid: false };
       }
@@ -303,8 +354,8 @@ function makeAI(D, opt) {
         const pierces = PIERCE_FX.has(at.fx) || (at.fx === 'ox' && A - 400 > df.def);
         const dmg = pierces ? (at.fx === 'ox' ? A - 400 - df.def : A - df.def) : 0;
         const dies = df.fx === 'ddwl';
-        const bonus = (at.fx === 'airknight' && dmg > 0 ? 780 : 0) + (at.fx === 'aengineer' && hasOppTraps ? 650 : 0);
-        return { dmg, lpCost, kills: true, dies, bonus, valid: true };
+        const bonus = (at.fx === 'airknight' && dmg > 0 ? 780 : 0) + (at.fx === 'aengineer' && hasOppTraps ? 650 : 0) - (dmg >= opLp ? 0 : bLoss);
+        return { dmg, lpCost, kills: true, dies, bonus, valid: dmg >= opLp || bLoss < 2200 };
       }
       return { valid: false };
     }
@@ -523,8 +574,10 @@ function makeAI(D, opt) {
         }
         case 'ns': {
           const beats = cd.atk > c.oMax || !c.ofu.length;
-          if (cd.flip || f === 'reaper' || f === 'serpent' || ['ash', 'maxx', 'veiler', 'droll', 'crow', 'frog', 'doublecost', 'thunder'].includes(f)) s = 0;
+          if (cd.flip || f === 'reaper' || f === 'serpent' || ['ash', 'maxx', 'veiler', 'droll', 'crow', 'frog', 'doublecost', 'thunder', 'fuwalos', 'purulia', 'belle', 'bulb', 'revsync'].includes(f)) s = 0;
           else if (f === 'agear') s = 0;
+          else if (f === 'acmd') s = hand.some(h => h.u !== o.u && isAncD(d(h.i)) && d(h.i).kind === 'm') ? 88 : 54;
+          else if (f === 'astatue') s = 84;
           else if (f === 'atank') s = hand.some(h => h.u !== o.u && isAncD(d(h.i)) && d(h.i).kind === 'm' && d(h.i).lvl <= 4) ? 78 : 46;
           else if (f === 'awyvern') s = 76;
           else if (f === 'steameng' || f === 'partyhost') s = 70;
@@ -540,7 +593,8 @@ function makeAI(D, opt) {
           break;
         }
         case 'mset': {
-          if (['ash', 'maxx', 'veiler', 'droll', 'crow'].includes(f)) s = 0;
+          if (['ash', 'maxx', 'veiler', 'droll', 'crow', 'fuwalos', 'purulia', 'belle'].includes(f)) s = 0;
+          else if (f === 'bulb' || f === 'revsync') s = c.mm.length === 0 ? 38 : 10;
           else if (f === 'faith') s = 58;
           else if (f === 'fiber') s = behind >= 3 ? 62 : 8;
           else if (f === 'vindictive' || f === 'penguin') s = c.om.length ? 60 : 44;
@@ -558,6 +612,8 @@ function makeAI(D, opt) {
           if (f === 'agear') {
             const hasBigAnc = hand.some(h => d(h.i).lvl >= 5 && isAncD(d(h.i)));
             s = (hasNS && hasBigAnc) ? 85 : (c.mm.length < 3 ? 44 : 0);
+          } else if (f === 'astatue') {
+            s = hasMassBackrow ? 78 : 94;
           } else {
             s = hasMassBackrow ? 78 : 95;
           }
@@ -571,7 +627,9 @@ function makeAI(D, opt) {
         }
         case 'hign': {
           if (f === 'thunder') s = 94;
-          else if (f === 'crow') s = (isHard && c.op.gy.some(i => [15, 75, 1, 46, 106].includes(i))) ? 56 : 0;
+          else if (f === 'abullet') s = hasMassBackrow ? 78 : 93;
+          else if (f === 'crow') s = (isHard && c.op.gy.some(i => [15, 75, 1, 46, 106, 123, 126, 132, 134].includes(i))) ? 56 : 0;
+          else s = 0; // fuwalos / purulia 留在對手回合連鎖發動
           break;
         }
         case 'flip': {
@@ -597,7 +655,11 @@ function makeAI(D, opt) {
           break;
         }
         case 'ign': {
-          if (f === 'exiled') {
+          if (f === 'astatue') {
+            s = 96;
+          } else if (f === 'acmd') {
+            s = 97;
+          } else if (f === 'exiled') {
             const realFoe = c.om.some(m => !m.fu || d(m.i).fx !== 'token');
             s = realFoe ? 86 : 0;
           } else if (f === 'breaker') {
@@ -621,10 +683,32 @@ function makeAI(D, opt) {
           }
           break;
         }
+        case 'stign': {
+          if (f === 'switchyard') {
+            const cheap = hand.some(h => discardKeepScore(h.i, c, hand) < 42);
+            s = (hand.length >= 2 || cheap) ? 94 : 0;
+          } else if (f === 'aduel') {
+            const hasGyM = gy.some(i => d(i).kind === 'm');
+            s = (!isT1 && isMP1 && c.om.length > 0 && hasGyM) ? 98 : 0;
+          }
+          break;
+        }
+        case 'gyign': {
+          if (f === 'acmd') s = 95;
+          else if (f === 'specialsch') {
+            const cheapField = c.mST.some(x => !x.fu && x.i === 125) || c.mm.some(m => (m.atk || 0) < 2200) || c.mST.some(x => x.fu && x.i === 127);
+            s = (c.myTotal >= 1 && (cheapField || c.mm.length === 0)) ? 92 : 0;
+          } else if (f === 'bulb') {
+            s = (c.mm.length < 4 && c.my.deck >= 4) ? 74 : 0;
+          } else if (f === 'revsync') {
+            s = (c.mm.length < 4 && c.my.deck >= 4) ? 76 : 0;
+          }
+          break;
+        }
         case 'sset': {
           if (isHard && c.hasFrogGY && !c.mST.length && c.mMax >= c.oMax && !['judgment', 'strike', 'mirror', 'ring'].includes(f)) { s = 0; break; }
-          const baseSet = cd.kind === 't' ? (f === 'evenly' ? 52 : 50)
-            : ['cbtg', 'moon', 'enemyctl', 'cosmic', 'twin', 'scapegoat', 'mst'].includes(f) ? 42 : 0;
+          const baseSet = cd.kind === 't' ? (f === 'aduel' ? 56 : f === 'evenly' ? 52 : 50)
+            : ['cbtg', 'moon', 'enemyctl', 'cosmic', 'twin', 'scapegoat', 'mst', 'urgentsch'].includes(f) ? (f === 'urgentsch' ? 46 : 42) : 0;
           if (!baseSet) { s = 0; break; }
           if (hasLstormReady) { s = 0; break; }
           if (isSmart && opts.some(x => x.k === 'act' && d(x.i).fx === 'storm') && c.oST.length > c.mST.length) { s = 0; break; }
@@ -769,6 +853,16 @@ function makeAI(D, opt) {
               s = lethalB ? 118 : 0;
               break;
             }
+            case 'afortress': s = (!c.hasAfortress && !hasLstormReady) ? 101 : 0; break;
+            case 'switchyard': s = (!c.hasSwitchyard && !hasLstormReady) ? 98 : 0; break;
+            case 'specialsch': s = 100; break;
+            case 'urgentsch': s = (c.om.length > c.mm.length && c.mm.length <= 3) ? 97 : 0; break;
+            case 'slothpot': s = c.opTotal >= 2 ? 104 : (c.opTotal === 1 ? 92 : 0); break;
+            case 'aduel': {
+              const can3 = c.hasGiantOnField && c.om.length > 0 && !isT1 && isMP1 && gy.some(i => d(i).kind === 'm');
+              s = can3 ? 98 : (c.hasGiantOnField && !c.hasAduel ? 72 : 0);
+              break;
+            }
             default: s = 0;
           }
           break;
@@ -818,11 +912,46 @@ function makeAI(D, opt) {
         return one(byMax(o, sc));
       }
       case 'cost':
-      case 'discard': {
+      case 'discard':
+      case 'returnBottom': {
         const ranked = o.slice().sort((a, b) => discardKeepScore(a.i, c, c.hand) - discardKeepScore(b.i, c, c.hand));
         if (req.multi) return ranked.slice(0, Math.max(1, req.min)).map(x => x.id);
         return one(ranked[0]);
       }
+      case 'bulletCost':
+      case 'sendGY': {
+        const ranked = o.slice().sort((a, b) => {
+          const fa = c.mm.concat(c.mST).find(x => x.u === a.id) || { i: a.i, atk: a.atk, fu: true };
+          const fb = c.mm.concat(c.mST).find(x => x.u === b.id) || { i: b.i, atk: b.atk, fu: true };
+          return fieldSendCost(fa, c) - fieldSendCost(fb, c);
+        });
+        if (req.multi) return ranked.slice(0, Math.max(1, req.min)).map(x => x.id);
+        return one(ranked[0]);
+      }
+      case 'acmdCost': {
+        const sc = x => x.loc === 'deck' ? 10000 : x.loc === 'hand' ? 500 : -5000;
+        return one(byMax(o, sc));
+      }
+      case 'extraNS': {
+        const sc = x => {
+          const cd = d(x.i);
+          let v0 = cd.atk || 0;
+          if (cd.fx === 'awyvern') v0 += 900;
+          if (cd.fx === 'astatue') v0 += 1200;
+          if (cd.fx === 'atank') v0 += 600;
+          if (cd.fx === 'agiant' || cd.fx === 'adark') v0 += 1400;
+          return v0;
+        };
+        return one(byMax(o, sc));
+      }
+      case 'aduelGiant': return one(byMax(o, x => -(x.atk || 0)));
+      case 'aduelMat': {
+        const gyOnly = o.filter(x => x.loc === 'gy');
+        const pool = gyOnly.length ? gyOnly : o;
+        const ranked = pool.slice().sort((a, b) => (VAL[a.i] || 0) - (VAL[b.i] || 0));
+        return [ranked[0].id]; // 只辭退最低價值的 1 張（優先墓地）！
+      }
+      case 'placeST': return one(byMax(o, x => VAL[x.i] || 0));
       case 'steal': return one(byMax(o, x => monThreat(c.find(x.id) || { i: x.i, atk: x.atk, fu: !!x.i, pos: 'atk' }, c, true)));
       case 'removeMon': return one(byMax(foes, x => monThreat(c.find(x.id) || { i: x.i, atk: x.atk, fu: !!x.i, pos: 'atk' }, c, true)));
       case 'removeST': {
@@ -876,6 +1005,11 @@ function makeAI(D, opt) {
             if (cd.attr === '闇' && !c.hasDarkGY) v0 += 18;
           }
           if (x.i === 116 && !c.hasAstreet && !c.hand.some(h => h.i === 116)) v0 += 36;
+          if (x.i === 135 && !c.hasAfortress && !c.hand.some(h => h.i === 135)) v0 += 42;
+          if (x.i === 136 && !c.hasAduel && !c.hand.some(h => h.i === 136)) v0 += 34;
+          if (x.i === 124 && !c.hand.some(h => h.i === 124)) v0 += 36;
+          if (x.i === 134 && !c.hand.some(h => h.i === 134)) v0 += 38;
+          if (x.i === 123 && !c.hand.some(h => h.i === 123)) v0 += 34;
           if (x.i === 117 && !c.mm.length) v0 += 38;
           if (x.i === 119 && c.mfu.some(m => d(m.i).type === '蒸汽派' && m.atk <= c.oMax && m.atk + 600 > c.oMax)) v0 += 36;
           if (x.i === 114 && (!c.mm.length || c.mfu.every(m => d(m.i).type === '蒸汽派'))) v0 += 34; // 蒸汽巨龍號可免祭品出場！
@@ -939,6 +1073,10 @@ function makeAI(D, opt) {
           const cd = d(x.i);
           if (x.i === 15) return 500;
           if (x.i === 75 && !c.mST.length) return 480;
+          if (x.i === 132) return 460;
+          if (x.i === 134 && c.hand.some(h => h.i === 136)) return 470;
+          if (x.i === 133 && c.mfu.some(m => d(m.i).type === '蒸汽派' && (m.lvl || d(m.i).lvl) >= 7)) return 440;
+          if (x.i === 123 && c.gy.some(i => d(i).type === '蒸汽派')) return 410;
           if (c.hasRevHand && cd.kind === 'm' && !cd.noSS && x.i !== 1 && cd.atk >= 2100) return 320 + cd.atk / 20;
           if (c.hasChaosHand && cd.kind === 'm') {
             if (cd.attr === '光' && !c.hasLightGY) return 360 + (cd.atk || 0) / 30;
@@ -990,6 +1128,16 @@ function makeAI(D, opt) {
         return !wins && would && c.my.lp > 2000 && (inf.other >= 1400 || inf.direct) ? 'y' : 'n';
       }
       case 'ddwl': return inf.other >= inf.my || (isHard && inf.other >= 1800) ? 'y' : 'n';
+      case 'specialTok': {
+        // 僅在需要觸發手牌「緊急輪值班表」或「老機台・老雕像」且場上未滿時才給對方班次表衍生物
+        const needMore = c.om.length <= c.mm.length;
+        const hasFollow = c.hand.some(h => h.i === 125 || h.i === 124 || h.i === 53 || h.i === 54 || h.i === 25 || h.i === 26 || h.i === 93);
+        return (needMore && c.mm.length <= 3 && hasFollow) ? 'y' : 'n';
+      }
+      case 'aduel2': {
+        const hasGyM = c.gy.some(i => d(i).kind === 'm');
+        return (hasGyM && ((v.tp === c.me && v.turn > 1 && v.phase === 'main1') || (v.tp !== c.me && c.oMax >= 3000))) ? 'y' : 'n';
+      }
     }
     return 'y';
   }
@@ -997,6 +1145,7 @@ function makeAI(D, opt) {
   function choice(req, v) {
     const c = ctxOf(v);
     if (req.tag === 'sspos') {
+      if (req.card === 137) return 'def'; // 給對方的班次表衍生物一律守備表示！
       const inf = req.info || { atk: 0, def: 0 };
       const cantAtk = v.tp !== c.me || v.turn === 1 || v.phase === 'main2' || v.phase === 'end';
       const weaker = c.oMax > 0 && inf.atk < c.oMax;
@@ -1060,10 +1209,11 @@ function makeAI(D, opt) {
       const f = d(o.i).fx;
       if (f === 'cbtg') return 95;
       if (f === 'judgment' || f === 'strike' || f === 'adragon') return 90;
-      if (f === 'ash' || f === 'droll' || f === 'maxx') return 85;
+      if (f === 'belle') return 88;
+      if (f === 'ash' || f === 'droll' || f === 'maxx' || f === 'fuwalos' || f === 'purulia') return 85;
       if (f === 'ring' || f === 'cylinder' || f === 'abomb' || f === 'ceasefire') return 82;
       if (f === 'mirror' || f === 'bth' || f === 'torrential') return 78;
-      if (f === 'impermanence' || f === 'veiler') return 75;
+      if (f === 'impermanence' || f === 'veiler' || f === 'urgentsch' || f === 'aduel') return 75;
       if (f === 'mst' || f === 'cosmic' || f === 'twin' || f === 'dust') return 72;
       return 60;
     };
@@ -1160,7 +1310,13 @@ function makeAI(D, opt) {
             }
           }
         }
-        else if (f === 'ash') {
+        else if (f === 'ash' || f === 'belle') {
+          go = true;
+        }
+        else if (f === 'fuwalos' && v.tp !== c.me && SS_TRIG_IDS.has(req.lastI)) {
+          go = true;
+        }
+        else if (f === 'aduel' && c.hasGiantOnField && req.lastMon) {
           go = true;
         }
         else if ((f === 'veiler' || f === 'impermanence') && req.lastMon) {
@@ -1204,6 +1360,8 @@ function makeAI(D, opt) {
       if (!go) {
         if (f === 'droll') go = true;
         else if (f === 'maxx' && v.tp !== c.me && v.phase === 'standby') go = true;
+        else if ((f === 'fuwalos' || f === 'purulia') && v.tp !== c.me && v.phase === 'standby') go = true;
+        else if (f === 'urgentsch' && ((req.ctx === 'open' && v.tp !== c.me && v.phase === 'end' && c.om.length > c.mm.length) || (req.ctx === 'attack' && !c.mm.length && c.om.length > 0))) go = true;
         else if ((f === 'veiler' || f === 'impermanence') && req.ctx === 'summon') {
           const thr = c.ofu.find(m => ['jinzo', 'kycoo', 'commander', 'agiant', 'airknight'].includes(d(m.i).fx));
           if (thr) { S.wantNegU = thr.u; go = true; }
@@ -1231,7 +1389,7 @@ function makeAI(D, opt) {
 
       if (go) {
         if (isEasy && rng() > 0.38) continue;
-        if (!isHard && !isEasy && rng() > 0.72 && f !== 'bth' && f !== 'mirror' && f !== 'ash') continue;
+        if (!isHard && !isEasy && rng() > 0.72 && f !== 'bth' && f !== 'mirror' && f !== 'ash' && f !== 'belle') continue;
         S.lastU = o.u;
         return o.id;
       }
