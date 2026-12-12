@@ -221,7 +221,7 @@ function build(scene,p,img,opp){
     for(const fn of updates)fn(t,q);
   };
 }
-function play(id,{opp=false,who='',k='act',big=false,special=false,ms=1450,sound=()=>{},shake=()=>{}}={}){
+function play(id,{opp=false,who='',desc='',k='act',big=false,special=false,ms=1450,sound=()=>{},shake=()=>{}}={}){
   stop();
   const p=DuelProfiles[id],card=FW.D[id];
   if(!p||!T||failed)return Promise.resolve(false);
@@ -250,9 +250,11 @@ function play(id,{opp=false,who='',k='act',big=false,special=false,ms=1450,sound
         root.className='duelScene';
         root.style.setProperty('--a',p.a);root.style.setProperty('--b',p.b);
         const label=k==='flip'?'反轉':k==='sum'?(special?'特殊出勤':'出勤'):({m:'同仁效果',t:'陷阱發動',s:'魔法發動'})[card.kind];
-        root.innerHTML='<div class="duelCaption"><small></small><strong></strong></div>';
+        root.innerHTML='<div class="duelCaption"><small></small><strong></strong><p></p></div>';
         root.querySelector('small').textContent=(who||(opp?'對手':'我方'))+'　◆　'+label;
         root.querySelector('strong').textContent=card.name;
+        const dp=root.querySelector('p');
+        if(desc){dp.textContent=desc.replace(/\n+/g,'　');}else{dp.remove();}
         root.prepend(canvas);document.body.append(root);
         let origin,hitOnce=false;
         function frame(now){
