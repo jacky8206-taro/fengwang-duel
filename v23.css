@@ -1,0 +1,44 @@
+/* 新增演出與操作層不攔截棋盤點擊 */
+.strike23,.guide23{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:33}
+.strike23 canvas{position:absolute;inset:0;width:100%;height:100%}
+.strikeTitle{position:absolute;top:14%;left:0;padding:8px 7vw 10px 4vw;background:linear-gradient(90deg,#030919fa,#09122ae8 65%,transparent);color:#fff6d4;text-shadow:0 0 14px var(--tone);font-family:var(--serif,serif);animation:call23 .24s ease-out both}
+.strikeTitle:after{content:'';position:absolute;left:0;bottom:0;width:100%;height:2px;background:linear-gradient(90deg,var(--tone),#fff,transparent)}
+.strikeTitle strong,.strikeTitle small{display:block;letter-spacing:.12em}
+.strikeTitle strong{font-size:clamp(22px,4vmin,42px)}
+.strikeTitle small{color:#ffd98a;font:bold clamp(10px,1.6vmin,16px) sans-serif;margin-bottom:3px}
+@keyframes call23{from{translate:-100% 0}to{translate:0 0}}
+.terminal23 .strikeTitle{top:25%;background:linear-gradient(90deg,#340817,#3d1c11de,transparent)}
+.combatPose23 img{filter:brightness(1.42) drop-shadow(0 0 9px #fff1c9)!important}
+.aceLine{position:absolute;top:10%;left:0;width:100%;text-align:center;font:bold clamp(16px,3.1vmin,32px) var(--serif,serif);letter-spacing:.09em;color:#fffbe8;text-shadow:0 2px 4px #000,0 0 15px var(--a);animation:voice23 .5s ease-out both}
+@keyframes voice23{from{opacity:0;letter-spacing:.38em;transform:translateY(-12px)}}
+.ace23:before,.ace23:after{content:'';position:absolute;left:0;width:100%;height:5%;background:#01020b;box-shadow:0 0 20px #000;z-index:1}
+.ace23:after{bottom:0}
+.ace23 .duelCaption{bottom:7%}
+#game.dragEnabled23 #h0 .card.can,#game.dragEnabled23 #m0 .can-atk .card{touch-action:none;-webkit-touch-callout:none;cursor:grab}
+.held23{opacity:.45}
+#game .legal23{outline:2px solid #57ebe1;outline-offset:-2px;box-shadow:inset 0 0 24px #0ee6e968;border-radius:7px}
+#game .chosen23{outline:3px solid #ffda76;box-shadow:inset 0 0 28px #ffc52a90,0 0 18px #fce185}
+.guide23{z-index:85;--line:#79faff}
+.wire23{position:absolute;height:4px;transform-origin:0 50%;background:linear-gradient(90deg,#68faff33,var(--line),white);box-shadow:0 0 14px var(--line)}
+.wire23:after{content:'';position:absolute;right:-3px;top:-8px;border:10px solid transparent;border-left:21px solid white;border-right:none}
+.ghost23{position:absolute;width:clamp(48px,10vmin,104px);aspect-ratio:560/812;transform:translate(-50%,-62%) rotate(-6deg);box-shadow:0 3px 12px #000,0 0 20px #90ffff;border-radius:4px;background:center/cover;opacity:.83}
+.guide23 span,.choice23{border:1px solid #cfa052;background:linear-gradient(#142c44f7,#050c1dfc);box-shadow:0 6px 26px #0009;color:#fff4cf;padding:10px 16px;border-radius:12px}
+.guide23 span{position:absolute;left:50%;translate:-50% 0;white-space:nowrap;font:bold 14px sans-serif}
+.choice23{position:fixed;display:grid;gap:7px;z-index:92;text-align:center;max-width:92vw;max-height:88dvh;overflow:auto}
+.choice23 button{font:700 15px sans-serif;color:#ffe8ac;background:#12395b;border:1px solid #508baf;border-radius:6px;padding:10px 16px;cursor:pointer;min-height:44px}
+.choice23 button:hover,.choice23 button:focus-visible{background:#275b80;border-color:#ffda78}
+.choice23 button:last-child{background:transparent;border:none;color:#bdcddb}
+#chainStack .cl .chainName23{position:absolute;right:calc(100% + 8px);bottom:8px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:min(26vw,220px);background:linear-gradient(90deg,#0b1a2dcf,#071627);font:bold 13px sans-serif;letter-spacing:.04em;color:#9df3ff;border-bottom:1px solid;padding:5px 8px}
+#chainStack .cl.o .chainName23{color:#ffb078}
+#chainStack .cl.solving23 .chainName23{background:#6b3705;color:#fff1ac}
+#chainStack .cl.solving23 .chainName23:before{content:'解算 ▸ '}
+#chainStack:has(.cl:nth-child(5)) .cl{width:min(44px,6vh);margin-block:-5px}
+#chainStack:has(.cl:nth-child(7)) .cl:not(.solving23) .chainName23{display:none}
+body.narrow #chainStack .cl .chainName23{font-size:11px;max-width:36vw}
+#gearMenu{max-height:calc(100dvh - 73px);overflow-y:auto;overscroll-behavior:contain}
+#gearMenu button{flex-shrink:0}
+@media(prefers-reduced-motion:reduce){.strikeTitle,.aceLine{animation:none}}
+.ace23 .aceLine{z-index:2;top:0;height:7.5%;display:grid;place-items:center;background:linear-gradient(#030613f7,#030613d9,transparent);font-size:clamp(12px,2.55vmin,25px);letter-spacing:.06em;white-space:nowrap}
+.ace23:before{height:4%}
+@media(max-width:540px){.ace23 .duelCaption strong{font-size:clamp(16px,5.1vw,26px)}.ace23 .aceLine{font-size:3.5vw}.strikeTitle{top:17%}}
+#lobbySet a[href="preview.html"]{text-decoration:none;display:flex;justify-content:center;align-items:center}

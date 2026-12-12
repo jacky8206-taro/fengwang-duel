@@ -2,3 +2,5 @@ tools/node_modules/
 tools/.cache/
 tools/out/
 tools/package-lock.json
+tools/local23.js
+local-*.js

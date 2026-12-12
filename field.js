@@ -30,7 +30,7 @@ let quality = 0, enabled = false, lost = false, dirty = true, raf = 0, last = 0;
 let opts = { motion: () => true, speed: () => 1 };
 let renderer, scene, board, cam, deck, turn, fx, glint;
 let W, H, C, bw, bh, theme = 'ui', otheme = '', signature = '', shot = null, hover = null, elapsed = 0;
-const textures = new Map(), pieces = new Map(), gems = [], rails = [], clouds = [], dials = [];
+const textures = new Map(), pieces = new Map(), gems = [], rails = [], clouds = [], dials = [], scars = [];
 
 try {
   const saved = localStorage.getItem('fw-field-v2');
@@ -98,6 +98,7 @@ function reset() {
   rest();
   hover = null;
   signature = '';
+  scars.length=0;
   clear(board);
   board = deck = fx = null;
   pieces.clear();
@@ -308,6 +309,7 @@ function compass(x, y, side) {
 }
 
 function build() {
+  scars.length=0;
   clear(board);
   pieces.clear();
   dials.length = gems.length = rails.length = clouds.length = 0;
@@ -705,5 +707,24 @@ if (h0) {
   });
 }
 
-window.Field3D = { bind: o => { if (o) opts = Object.assign({ motion: () => true, speed: () => 1 }, o); }, enable, sync, rest, reset, focus };
+// 限制殘留在棋盤上的灼痕數量，場地重建時一起釋放。
+function fracture(el,mine,power){
+  if(!deck||!opts.motion()||!document.querySelector('#game.fieldLive'))return;
+  const [x,y]=el?coords(el.parentElement):[0,(mine?-1:1)*H*.285];
+  const map=paint('scar23',512,512,c=>{
+    c.translate(256,256);
+    for(let i=0;i<13;i++){
+      c.rotate(2.4);c.beginPath();c.moveTo(0,0);
+      for(let k=1;k<10;k++)c.lineTo(k*(16+i%6*2),Math.sin(i*13+k*28)*k*2);
+      c.shadowBlur=9;c.shadowColor='#ff5418';c.lineWidth=8;c.strokeStyle='#1c0910';c.stroke();
+      c.lineWidth=2;c.strokeStyle='#ffc364';c.stroke();
+    }
+  });
+  const w=C*(power===3?6:power===2?3.5:2.25);
+  const s=sheet(deck,w,w,basic(0xffffff,{map,transparent:true,depthWrite:false,opacity:.93}),x,y,2.82);
+  s.rotation.z=scars.length*2.4;scars.push(s);
+  if(scars.length>5)clear(scars.shift());
+  sync();
+}
+window.Field3D = { fracture, bind: o => { if (o) opts = Object.assign({ motion: () => true, speed: () => 1 }, o); }, enable, sync, rest, reset, focus };
 })();

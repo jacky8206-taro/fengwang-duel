@@ -408,8 +408,11 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
   const fig = figOf(aEl), tfig = figOf(tgtEl);
   if (fig) clearFigAnims(fig);
   const f = fig || at(size(mk('fly atkfly hitting' + (info.mine ? '' : ' o')), ra.w, ra.h), ra.l, ra.t); if (!fig) { f.style.backgroundImage = aEl.style.backgroundImage; aEl.style.visibility = 'hidden'; }
-  let a1 = null, a2 = null, a3 = null;
+  let a1 = null, a2 = null, a3 = null, shot = null;
   try {
+    const identity=+aEl.dataset.i;
+    shot=H.big()&&!H.skipping()&&window.Cinematic?.attack(identity,ra,rb,{av:info.av,blocked:info.def&&info.av<=info.dv,ms:330*T+80});
+    if(shot)f.classList.add('combatPose23');
     // 蓄力後衝刺，留下殘影
     const back = 'translate(' + (-dx * .08) + 'px,' + (-dy * .08) + 'px) scale(1.15)';
     const lunge = 'translate(' + dx * .86 + 'px,' + dy * .86 + 'px) scale(1.3)';
@@ -422,6 +425,10 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
     if (a1) { try { a1.cancel(); } catch (e) { } a1 = null; }
     if (a2) await a2.finished.catch(() => { });
     // 命中
+    f.classList.remove('combatPose23');
+    if(H.skipping()){if(shot)shot.stop();return}
+    if(shot)shot.hit();
+    if(H.big()&&!(info.def&&info.av<=info.dv))window.Field3D?.fracture(tgtEl,!info.mine,info.av>=3000?2:1);
     LAST_HIT = { x: rb.x, y: rb.y, t: performance.now() };
     snd('impact'); if (H.haptic) H.haptic(20);
     if (info.def && info.av <= info.dv) snd('block', { delay: .02 }); else if (info.def) snd('chain_break', { vol: .7, rate: .8 });
@@ -466,6 +473,8 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
     if (a2) { try { a2.cancel(); } catch (e) { } a2 = null; }
     if (a3) await a3.finished.catch(() => { });
   } finally {
+    if (shot && H.skipping()) shot.stop();
+    f.classList.remove("combatPose23");
     [a1, a2, a3].forEach(a => { if (a) try { a.cancel(); } catch (e) { } });
     if (fig) clearFigAnims(fig); else { f.remove(); aEl.style.visibility = ''; }
   }
@@ -571,6 +580,11 @@ FX.finalBlow = async function (pt, side) {
   }
   const p = clampPt(pt || { x: innerWidth / 2, y: innerHeight * .3 }, innerWidth * .2, innerHeight * .2);
   await impactFrame(p.x, p.y, { heavy: true, direct: true, lethal: true, mine: true, ang: -0.78, S: Math.min(innerWidth, innerHeight) * .26 });
+  if(big&&!H.skipping()){
+    window.Field3D?.fracture(null,side===0,3);
+    const center=H.center(side===0);
+    window.Cinematic?.attack(1,center,center,{av:4000,final:true});
+  }
   if (FXC()) FXC().finalBlow(p.x, p.y);
   flash('white', 300); punchStage(); shake(3);
   ring(p.x, p.y, Math.min(innerWidth, innerHeight) * 1.1, 'white big', 900); ring(p.x, p.y, Math.min(innerWidth, innerHeight) * .7, 'gold', 700);

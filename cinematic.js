@@ -247,7 +247,9 @@ function play(id,{opp=false,who='',desc='',k='act',big=false,special=false,ms=14
       try{
         init();
         const draw=build(scene,p,img,opp),canvas=renderer.domElement;
-        root.className='duelScene';
+        const showAce=k==='sum'&&big&&window.Legend?.aces.has(id);
+        const entrance=showAce?Legend.arrival(scene,id,form):null;
+        root.className='duelScene'+(showAce?' ace23':'');
         root.style.setProperty('--a',p.a);root.style.setProperty('--b',p.b);
         const label=k==='flip'?'反轉':k==='sum'?(special?'特殊出勤':'出勤'):({m:'同仁效果',t:'陷阱發動',s:'魔法發動'})[card.kind];
         root.innerHTML='<div class="duelCaption"><small></small><strong></strong><p></p></div>';
@@ -255,6 +257,11 @@ function play(id,{opp=false,who='',desc='',k='act',big=false,special=false,ms=14
         root.querySelector('strong').textContent=card.name;
         const dp=root.querySelector('p');
         if(desc){dp.textContent=desc.replace(/\n+/g,'　');}else{dp.remove();}
+        if(showAce){
+          const line=document.createElement('aside');line.className='aceLine';
+          line.textContent='「'+Legend.skills[id].quote+'」';root.append(line);
+          sound('summon_big',{rate:.9});
+        }
         root.prepend(canvas);document.body.append(root);
         let origin,hitOnce=false;
         function frame(now){
@@ -275,8 +282,8 @@ function play(id,{opp=false,who='',desc='',k='act',big=false,special=false,ms=14
               (12.6-2.05*ease(t/.34)+q*.95-hit*.92)*Math.max(1,.86/camera.aspect));
             camera.rotation.z=(opp?-1:1)*(.11*(1-ease(t/.34))+kick*.14*sin(t*138));
             root.style.opacity=Math.min(sat(t*10),sat((1-t)*6));
-            root.lastChild.style.opacity=sat((t-.22)*7);
-            draw(phase,q,hit);renderer.render(scene,camera);
+            root.querySelector('.duelCaption').style.opacity=sat((t-.22)*7);
+            entrance?.(phase,hit);draw(phase,q,hit);renderer.render(scene,camera);
             raf=requestAnimationFrame(frame);
           }catch(e){abort(e)}
         }
@@ -288,6 +295,50 @@ function play(id,{opp=false,who='',desc='',k='act',big=false,special=false,ms=14
     if(img.complete&&img.naturalWidth)start();else img.decode().then(start,abort);
   });
 }
-window.Cinematic={prepare,play,stop};
+/* 攻擊與終結共用發動演出的 WebGL context，落點由戰鬥動畫通知。 */
+function attack(id,from,to,{av=0,blocked=false,final=false,ms=420,auto=false,sound=()=>{}}={}){
+  if(!T||failed||!window.Legend||!Legend.skills[id])return null;
+  stop();
+  const root=document.createElement('div'),scene=new T.Scene();
+  let raf,timeout,ended=false,impactAt=null,resolve;
+  const done=new Promise(r=>resolve=r);
+  function finish(){
+    if(ended)return;
+    ended=true;cancelAnimationFrame(raf);clearTimeout(timeout);root.remove();
+    scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();o.material?.dispose()});
+    renderer?.renderLists.dispose();active=null;resolve();
+  }
+  active=finish;
+  try{
+    init();
+    const fx=Legend.strike(scene,from,to,id,av,form,blocked,final);
+    const start=performance.now(),span=final?980:Math.max(310,ms*1.15);
+    root.className='strike23'+(final?' terminal23':'');
+    root.style.setProperty('--tone',DuelProfiles[id]?.a||'#ffb323');
+    const title=document.createElement('div');title.className='strikeTitle';
+    const main=document.createElement('strong'),note=document.createElement('small');
+    note.textContent=final?'FINAL IMPACT':(FW.D[id]?.name||'')+'　／　ATK '+av;
+    main.textContent=final?'決勝一擊':Legend.skills[id].name;
+    title.append(note,main);root.append(renderer.domElement,title);document.body.append(root);
+    function hit(){
+      if(ended||impactAt!==null)return;
+      impactAt=performance.now();if(auto)sound('impact');
+    }
+    function frame(now){
+      if(ended)return;
+      try{
+        if(final||(auto&&now-start>=ms))hit();
+        const q=impactAt===null?0:sat((now-impactAt)/span);
+        if(q===1)return finish();
+        const u=impactAt===null?sat((now-start)/ms):1;
+        fx.draw(u,q);root.style.opacity=String(sat((1-q)*3));renderer.render(scene,fx.camera);
+        raf=requestAnimationFrame(frame);
+      }catch(err){console.warn('攻擊演出已略過',err);finish()}
+    }
+    if(auto)sound('dash');
+    raf=requestAnimationFrame(frame);timeout=setTimeout(finish,ms+span+1500);
+    return {hit,done,stop:finish};
+  }catch(err){console.warn('攻擊演出降級',err);finish();return null}
+}
+window.Cinematic={prepare,play,stop,attack};
 })();
-

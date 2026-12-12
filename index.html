@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0e0620">
-<title>封王決鬥 PHOENIXES DUEL</title>
+<title>封王決鬥 V2.3 PHOENIXES DUEL</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -35,7 +35,7 @@ window.FWSW = new Promise(function (done) {
 
 <!-- 大廳 -->
 <section id="lobby" class="screen on">
-  <div class="ltools"><button class="btn dark sm" id="bRank">排行榜</button><button class="btn dark sm" id="bLook">外觀</button><button class="btn dark sm" id="bLSet" aria-expanded="false" aria-controls="lobbySet">設定</button><button class="btn dark sm" id="bHelp">規則說明</button><div class="lset" id="lobbySet" hidden></div></div>
+  <div class="ltools"><button class="btn dark sm" id="bRank">排行榜</button><button class="btn dark sm" id="bLook">外觀</button><button class="btn dark sm" id="bLSet" aria-expanded="false" aria-controls="lobbySet">設定</button><button class="btn dark sm" id="bHelp">規則說明</button><div class="lset" id="lobbySet" hidden><a class="btn dark sm" href="preview.html" target="_blank" rel="noopener">V2.3 演出圖鑑</a></div></div>
   <div class="crest">
     
     <h1 class="logo"><img src="ui_logo.webp" alt="封王決鬥"></h1>
@@ -132,6 +132,9 @@ window.FWSW = new Promise(function (done) {
     <button class="btn ghost" id="bHelp2">規則說明</button>
     <button class="btn ghost" id="bSpeed">動畫：一般</button>
     <button class="btn ghost" id="bFxQ">特效品質：高</button>
+    <button class="btn ghost" id="aceMode23">王牌演出</button>
+    <button class="btn ghost" id="chainMode23">連鎖回應</button>
+    <button class="btn ghost" id="dragMode23">拖曳操作</button>
     <button class="btn ghost" id="bBigFx">大型演出：開</button>
     <button class="btn ghost" id="bManualZone">手動選位置：關</button>
     <div class="oprow"><span>對手展示</span><button class="opb" id="bOppM" aria-label="減少秒數">−</button><b id="oppSec">2.5 秒</b><button class="opb" id="bOppP" aria-label="增加秒數">＋</button></div>
@@ -199,13 +202,17 @@ window.FWSW = new Promise(function (done) {
 <script src="cards.js?v=1211dec1"></script>
 <script src="ai.js?v=1211dec1"></script>
 <script src="fxcanvas.js?v=1211dec1"></script>
-<script src="duelfx.js?v=1212fx3d3"></script></script>
-<script src="audio.js?v=1207ux2"></script>
+<script src="duelfx.js?v=23"></script>
+<script src="audio.js?v=23"></script>
+<link rel="stylesheet" href="v23.css?v=23">
+<script>if(location.protocol==='file:')document.write('<script src="tools/local23.js"><'+'/script>')</script>
 <script src="three.min.js"></script>
 <script src="profiles.js?v=1212fx3d"></script>
-<script src="cinematic.js?v=1212fx3d2"></script>
-<script src="field.js?v=1212v2"></script>
-<script src="app.js?v=1212v2"></script>
+<script src="legend.js?v=23"></script>
+<script src="cinematic.js?v=23"></script>
+<script src="field.js?v=23"></script>
+<script src="controls23.js?v=23"></script>
+<script src="app.js?v=23"></script>
 <script src="theme.js?v=1206sl1"></script>
 <script src="deck.js?v=1211dec1"></script>
 <script src="gallery.js?v=1211dec1"></script>

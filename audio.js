@@ -36,7 +36,7 @@ function setup() {
 function load(key) {
   if (bufs[key]) return Promise.resolve(bufs[key]);
   if (loading[key]) return loading[key];
-  loading[key] = fetch(key + '.mp3' + V).then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).then(b => { bufs[key] = b; return b; }).catch(() => { delete loading[key]; return null; });
+  loading[key] = fetch(window.DuelAudio23?.[key] || key + '.mp3' + V).then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).then(b => { bufs[key] = b; return b; }).catch(() => { delete loading[key]; return null; });
   return loading[key];
 }
 /* iOS／Chrome 必須在使用者操作時才能啟動聲音 */
