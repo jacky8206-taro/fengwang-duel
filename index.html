@@ -25,9 +25,10 @@ window.FWSW = new Promise(function (done) {
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
 <link rel="stylesheet" href="style.css?v=1211sp1">
-<link rel="stylesheet" href="duelfx.css?v=1212fx3d3">
+<link rel="stylesheet" href="duelfx.css?v=1212v2">
 <link rel="stylesheet" href="cinematic.css?v=1212fx3d2">
 <link rel="stylesheet" href="theme.css?v=1206th1">
+<link rel="stylesheet" href="field.css?v=1212v2">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
@@ -134,6 +135,7 @@ window.FWSW = new Promise(function (done) {
     <button class="btn ghost" id="bBigFx">大型演出：開</button>
     <button class="btn ghost" id="bManualZone">手動選位置：關</button>
     <div class="oprow"><span>對手展示</span><button class="opb" id="bOppM" aria-label="減少秒數">−</button><b id="oppSec">2.5 秒</b><button class="opb" id="bOppP" aria-label="增加秒數">＋</button></div>
+    <button class="btn ghost" id="fieldMode">戰場：3D 精緻</button>
     <button class="btn ghost" id="bTheme">場景：經典遺跡</button>
     <button class="btn ghost" id="bSleeve">卡套：原版</button>
     <button class="btn ghost" data-snd="music">音樂：開</button>
@@ -202,7 +204,8 @@ window.FWSW = new Promise(function (done) {
 <script src="three.min.js"></script>
 <script src="profiles.js?v=1212fx3d"></script>
 <script src="cinematic.js?v=1212fx3d2"></script>
-<script src="app.js?v=1212fx3d3"></script>
+<script src="field.js?v=1212v2"></script>
+<script src="app.js?v=1212v2"></script>
 <script src="theme.js?v=1206sl1"></script>
 <script src="deck.js?v=1211dec1"></script>
 <script src="gallery.js?v=1211dec1"></script>

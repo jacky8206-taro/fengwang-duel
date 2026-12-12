@@ -2,7 +2,7 @@
 :root{--fxg1:#fff6d2;--fxg2:#f0cc6e;--fxg3:#a8781f;--fxc:#7ff3ff;--fxp:#ff7fb6}
 
 /* ===== 共用 ===== */
-.scrflash{position:fixed;inset:0;pointer-events:none;z-index:40;animation:scrf .26s ease-out both}
+.scrflash{position:fixed;inset:-12vmax;pointer-events:none;z-index:40;animation:scrf .26s ease-out both}
 .scrflash.white{background:#fff}
 .scrflash.direct{background:radial-gradient(circle,rgba(255,255,255,.98),rgba(255,115,65,.78) 55%,rgba(180,20,10,.45))}
 .scrflash.gold{background:radial-gradient(circle,rgba(255,240,190,.95),rgba(240,200,110,.6) 60%,rgba(120,60,0,.3))}
@@ -174,7 +174,7 @@
 @keyframes spdlScr{0%{opacity:.9;transform:scale(.96)}100%{opacity:0;transform:scale(1.08)}}
 
 /* ===== 程序化動畫衝擊幀（雙段黑白反相閃幀＋極座標放射尖刺＋階梯量化動態＋方向性拖尾粒子） ===== */
-.imp-post{position:fixed;inset:0;z-index:34;pointer-events:none;animation:impPost var(--ipd,132ms) steps(1,end) both}
+.imp-post{position:fixed;inset:-12vmax;z-index:34;pointer-events:none;animation:impPost var(--ipd,132ms) steps(1,end) both}
 .imp-post.lethal{animation-name:impPostLethal}
 .imp-post.light{animation-name:impPostLight}
 @keyframes impPost{
