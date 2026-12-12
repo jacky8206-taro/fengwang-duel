@@ -183,7 +183,7 @@ class Duel {
   constructor(io, opt) {
     opt = opt || {};
     this.io = io; this.rng = opt.rng || Math.random; this.nuid = 1; this.cards = {};
-    this.names = opt.names || ['玩家一', '玩家二'];
+    this.names = opt.names?.slice() || ['玩家一', '玩家二'];
     this.P = [0, 1].map((_, p) => ({ lp: opt.lp && opt.lp[p] > 0 ? opt.lp[p] : 8000, deck: [], hand: [], gy: [], rm: [], mz: [null, null, null, null, null], sz: [null, null, null, null, null] }));
     this.turn = 0; this.tp = opt.first != null ? opt.first : (this.rng() < 0.5 ? 0 : 1); this.phase = '';
     this.evq = [[], []]; this.over = false; this.winner = null; this.reason = '';
@@ -201,6 +201,22 @@ class Duel {
       const dk = opt.decks && validDeck(opt.decks[p]) ? opt.decks[p] : DEFAULT_DECK;
       dk.forEach(i => this.P[p].deck.push(this.mk(i, p)));
       this.shuffle(this.P[p].deck);
+    }
+    const mode = opt.arcade || {};
+    this.overtime = mode.kind === 'overtime';
+    if (mode.kind === 'raid' && validDeck(mode.partner)) {
+      this.reserve = {hand:[], deck:mode.partner.map(i=>this.mk(i,0))};
+      this.shuffle(this.reserve.deck);
+      this.teamTurn = 0;
+      this.names[0] = '搭檔 A';
+    }
+    if (mode.kind === 'lab' && Array.isArray(mode.hand)) {
+      const pool = this.P[0].deck.slice(), top = [];
+      for(const i of mode.hand.slice(0,6)){
+        const k = pool.findIndex(c=>c.img===i);
+        if(k>=0) top.push(pool.splice(k,1)[0]);
+      }
+      this.P[0].deck = pool.concat(top.reverse());
     }
   }
   mk(img, p) {
@@ -293,7 +309,7 @@ class Duel {
   }
   view(v) {
     return {
-      me: v, turn: this.turn, tp: this.tp, phase: this.phase, nsUsed: this.nsUsed, over: this.over, winner: this.winner, reason: this.reason, names: this.names,
+      me: v, turn: this.turn, tp: this.tp, phase: this.phase, nsUsed: this.nsUsed, nsLeft:this.overtime ? Math.max(0,2-this.normalCount) : undefined, over: this.over, winner: this.winner, reason: this.reason, names: this.names.slice(),
       pl: this.P.map((pl, p) => ({
         lp: pl.lp, deck: pl.deck.length,
         hand: pl.hand.map(c => p === v ? { u: c.uid, i: c.img } : { u: 0, i: 0 }),
@@ -383,7 +399,7 @@ class Duel {
       if (this.fortressProt(c, this.curLink.p)) { this.log(nm(c) + ' 受「老機台・要塞」保護，不會被效果破壞'); return false; }
     }
     const prem = c.d.fx === 'premature' && c.fu && c.eq ? this.cards[c.eq] : null;
-    this.fx({ t: 'boom', u: c.uid });
+    this.fx({ t: 'boom', u: c.uid, p:c.ctl });
     this.log((c.fu || c.loc === 'mz' ? nm(c) : this.who(c.ctl) + ' 的蓋放卡' + nm(c)) + (banish ? ' 被破壞並辭退' : ' 被破壞'));
     this.destroying = true; this.moveTo(c, banish ? 'rm' : 'gy'); this.destroying = false;
     if (prem && prem.loc === 'mz') this.destroy(prem);
@@ -523,7 +539,7 @@ class Duel {
       t.forEach(m => this.sendGY(m)); this.cleanup(); tributed = true;
     }
     const z = await this.pickZone(p, 'mz', c, !tributed); if (z == null || z < 0) return false;
-    if (!freeNS) { if (this.nsUsed) this.extraTS[p].used = true; this.nsUsed = true; }
+    if (!freeNS) { if (this.nsUsed) this.extraTS[p].used = true; this.nsUsed = !this.overtime || ++this.normalCount >= 2; }
     this.place(c, p, 'mz', z); c.fu = !set; c.pos = set ? 'def' : 'atk'; c.setTurn = c.sumTurn = this.turn; c.proper = true; c.ssFrom = 'hand';
     if (set) { this.log(this.who(p) + ' 蓋放了 1 位同仁'); this.fx({ t: 'set', u: c.uid }); await this.runTrigs(); return true; }
     if (c.d.fx === 'breaker') c.cnt = 1;
@@ -996,9 +1012,21 @@ class Duel {
     this.sync();
   }
   async doTurn() {
-    const p = this.tp; this.turn++; this.nsUsed = false;
+    const p = this.tp; this.turn++; this.nsUsed = false; this.normalCount = 0;
+    if (this.reserve && p === 0) {
+      if (this.teamTurn++) {
+        for(const zone of ['hand','deck']) {
+          const old = this.P[0][zone];
+          this.P[0][zone] = this.reserve[zone];
+          this.reserve[zone] = old;
+        }
+        if(this.teamTurn === 2) this.draw(0,5,true);
+      }
+      this.names[0] = this.teamTurn%2 ? '搭檔 A' : '搭檔 B';
+      this.log('交棒給'+this.names[0]+'，共用場地與生命值');
+    }
     this.phase = 'draw'; this.fx({ t: 'turn', p, n: this.turn }); this.log('── 第 ' + this.turn + ' 回合：' + this.who(p) + ' ──');
-    this.draw(p, 1); this.cleanup();
+    this.draw(p, this.overtime ? 2 : 1); this.cleanup();
     this.phase = 'standby'; this.fx({ t: 'phase', p, ph: 'standby' });
     for (const s of this.st(1 - p)) if (s.fu && s.d.fx === 'snatch' && s.eq) { this.P[p].lp += 1000; this.fx({ t: 'heal', p, n: 1000 }); this.log(nm(s) + '：' + this.who(p) + ' 回復 1000 生命值'); }
     for (const c of this.P[p].gy.filter(x => x.d.fx === 'serpent')) {
@@ -1061,6 +1089,7 @@ class Duel {
       const t = await this.pick(p, '手牌超過 6 張，選擇 1 張捨棄', this.P[p].hand, 1, 1, false, { tag: 'discard' });
       this.log(this.who(p) + ' 捨棄了 ' + nm(t[0])); this.sendGY(t[0]);
     }
+    if(this.overtime){ this.dmg(p,500,'加班'); this.cleanup(); }
   }
   idleOpts(p, battle) {
     const o = []; let id = 0; const pl = this.P[p]; const add = (k, c, label) => o.push({ id: id++, k, u: c ? c.uid : 0, i: c ? c.img : 0, label });
@@ -1313,7 +1342,7 @@ class Duel {
     const destroyed = [];
     for (const c of killed) if (c.loc === 'mz') {
       const tom = c.d.fx === 'tomato' && c.fu;
-      this.fx({ t: 'boom', u: c.uid }); this.log(nm(c) + ' 被戰鬥破壞'); this.moveTo(c, 'gy'); destroyed.push(c);
+      this.fx({ t: 'boom', u: c.uid, p:c.ctl }); this.log(nm(c) + ' 被戰鬥破壞'); this.moveTo(c, 'gy'); destroyed.push(c);
       if (tom && c.loc === 'gy') this.pendingTrig.push({ k: 'tomato', c });
     }
     for (const x of [a, t]) if (x && x.d.fx === 'debugger' && this.on(x) && destroyed.some(y => y !== x && y.owner !== x.ctl)) this.pendingTrig.push({ k: 'debugger', c: x });

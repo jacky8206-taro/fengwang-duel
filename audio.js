@@ -75,10 +75,51 @@ function startMusic(name) {
     const g = ctx.createGain(); g.gain.value = 0; s.connect(g); g.connect(musicBus);
     const now = ctx.currentTime; s.start(now, st); g.gain.linearRampToValueAtTime(1, now + 1.4);
     if (cur) { const o = cur; o.gain.gain.cancelScheduledValues(now); o.gain.gain.setValueAtTime(o.gain.gain.value, now); o.gain.gain.linearRampToValueAtTime(0, now + 1.2); setTimeout(() => { try { o.src.stop(); } catch (e) { } }, 1400); }
-    cur = { name, src: s, gain: g };
+    cur = { name, src: s, gain: g, origin:now };
   });
 }
+// Match 128 beats to each existing duel loop. Only cue the next beat.
+let timer24,beat24=-1,danger24=false,lead24=0,accent24='',until24=0,layer24;
+function reset24(){
+ clearInterval(timer24);timer24=null;danger24=false;lead24=0;until24=0;beat24=-1;accent24='';
+ if(layer24){if(ctx)layer24.gain.setTargetAtTime(0,ctx.currentTime,.025);const node=layer24;setTimeout(()=>{try{node.disconnect()}catch(e){}},450);layer24=null}
+}
+function rhythm24(){
+ if(!ctx||ctx.state!=='running'||!musicOn||document.hidden||!cur||!['duel','xmas'].includes(cur.name))return;
+ const step=LOOP[cur.name]/128,now=ctx.currentTime,k=Math.ceil((now-cur.origin)/step);
+ const at=cur.origin+k*step;
+ if(k===beat24||at-now>.105)return;
+ beat24=k;
+ const cue=now<until24?accent24:'';
+ if(!cue&&!danger24)return;
+ if(!layer24){layer24=ctx.createGain();layer24.connect(musicBus)}
+ function hit(offset,from,to,amp,length){
+   const o=ctx.createOscillator(),g=ctx.createGain(),s=at+offset;
+   o.frequency.setValueAtTime(from,s);o.frequency.exponentialRampToValueAtTime(to,s+length);
+   g.gain.setValueAtTime(.0001,s);g.gain.linearRampToValueAtTime(amp,s+.008);g.gain.exponentialRampToValueAtTime(.0001,s+length);
+   o.connect(g);g.connect(layer24);o.start(s);o.stop(s+length+.01);
+ }
+ if(danger24||cue==='final'){hit(0,110,39,.34,.24);hit(.15,87,38,.18,.15)}
+ if(cue==='chain'||cue==='final'){for(let i=0;i<4;i++)hit(i*step/4,210+i*22,65,.135,.09)}
+ if(cue==='ace'||cue==='open'||cue==='rally'){
+   hit(0,160,42,.36,.33);
+   if(cue!=='open')hit(step/2,115,50,.23,.18);
+   if(cue==='rally')hit(.32,165,90,.22,.12);
+ }
+}
+function pulse(e,v){
+ if(!v?.pl||!['duel','xmas'].includes(want))return;
+ if(!timer24)timer24=setInterval(rhythm24,60);
+ const a=v.pl[v.me].lp,b=v.pl[1-v.me].lp,lead=Math.sign(a-b);
+ danger24=Math.min(a,b)<=2000;
+ let cue=e.t==='start'?'open':e.t==='link'&&e.n>=3?'chain':e.t==='show'&&e.k==='sum'&&e.big?'ace':'';
+ if(lead24&&lead&&lead24!==lead)cue='rally';
+ if(lead)lead24=lead;
+ if(Math.min(a,b)<=0)cue='final';
+ if(cue&&ctx){accent24=cue;until24=ctx.currentTime+(cue==='open'?3.6:2.7)}
+}
 function music(name) {
+  if(!name||name==='lobby')reset24();
   want = name || null;
   if (!ctx) return;
   if (!want) { if (cur) { const o = cur, now = ctx.currentTime; o.gain.gain.cancelScheduledValues(now); o.gain.gain.setValueAtTime(o.gain.gain.value, now); o.gain.gain.linearRampToValueAtTime(0, now + 1.2); setTimeout(() => { try { o.src.stop(); } catch (e) { } }, 1400); cur = null; } return; }
@@ -137,5 +178,5 @@ function ui() {
   labels();
 }
 document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ui) : ui();
-window.FWSND = { dbg: () => ({ state: ctx && ctx.state, loaded: Object.keys(bufs).length, music: cur && cur.name, want }), sfx, music, duck, setMusic, setSfx, setMusicVol, setSfxVol, get musicOn() { return musicOn; }, get sfxOn() { return sfxOn; }, get musicVol() { return musicVol; }, get sfxVol() { return sfxVol; } };
+window.FWSND = { pulse, reset24, dbg: () => ({ state: ctx && ctx.state, loaded: Object.keys(bufs).length, music: cur && cur.name, want, beat:beat24, danger:danger24, accent:accent24 }), sfx, music, duck, setMusic, setSfx, setMusicVol, setSfxVol, get musicOn() { return musicOn; }, get sfxOn() { return sfxOn; }, get musicVol() { return musicVol; }, get sfxVol() { return sfxVol; } };
 })();

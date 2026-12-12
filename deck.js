@@ -120,6 +120,7 @@ function drawDeck() {
   $d('#dkGrid').innerHTML = sorted.map(i => cardEl(i)).join('') || '<p class="dkempty">牌組是空的。從右側卡片庫點選卡片，再按「＋1」放進牌組。</p>';
   const m = work.filter(i => D[i].kind === 'm').length, s = work.filter(i => D[i].kind === 's').length, t = work.filter(i => D[i].kind === 't').length;
   $d('#dkCount').innerHTML = '<b class="' + (work.length < MIN || work.length > MAX ? 'bad' : '') + '">' + work.length + '</b><span>／' + MIN + '–' + MAX + ' 張</span>';
+  const lv24 = $d('#live24'); if (lv24 && window.Arcade24) lv24.textContent = Arcade24.summary(work);
   $d('#dkMix').innerHTML = '<i class="km">同仁 ' + m + '</i><i class="ks">魔法 ' + s + '</i><i class="kt">陷阱 ' + t + '</i>';
   const pr = problem(work); $d('#dkWarn').textContent = pr; $d('#dkWarn').hidden = !pr;
   $d('#dkSave').disabled = !dirty || !!pr; $d('#dkSave').classList.toggle('dirty', dirty && !pr);
@@ -336,11 +337,7 @@ function previewCode(code, opt) {
 /* ---------- 牌組統計與模擬起手試抽 ---------- */
 const HANDFX_SET = new Set(FW.HANDFX || ['ash', 'maxx', 'veiler', 'droll', 'crow', 'fuwalos', 'purulia', 'belle']);
 let testPool = [], testHand = [];
-function shuffleCopy(arr) {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
-  return a;
-}
+
 function renderDeckStats(cards) {
   const box = $d('#dkStatBox'); if (!box) return;
   const total = cards.length || 1;
@@ -392,10 +389,9 @@ function renderTestHand() {
 function openDeckTest() {
   if (!work.length) return toast('牌組還是空的，先放幾張卡再試抽');
   renderDeckStats(work);
-  testPool = shuffleCopy(work);
-  testHand = testPool.splice(0, Math.min(5, testPool.length));
-  renderTestHand();
+  Arcade24.lab(work.slice(),dirty,(hand,pool)=>{testHand=hand;testPool=pool;renderTestHand()});
   $d('#dkTestModal').hidden = false;
+  $d('#dkTestModal .dktestin').scrollTop = 0;
 }
 function wire() {
   $d('#bDeckCode').onclick = () => whenReady(async () => {
@@ -406,8 +402,7 @@ function wire() {
   $d('#dkTest').onclick = openDeckTest;
   $d('#dkTestClose').onclick = () => { $d('#dkTestModal').hidden = true; };
   $d('#dkTestModal').onclick = e => { if (e.target.id === 'dkTestModal') $d('#dkTestModal').hidden = true; };
-  $d('#dkRedraw').onclick = () => { testPool = shuffleCopy(work); testHand = testPool.splice(0, Math.min(5, testPool.length)); renderTestHand(); };
-  $d('#dkDraw1').onclick = () => { if (testPool.length && testHand.length < 10) { testHand.push(testPool.shift()); renderTestHand(); } };
+
   $d('#dkTestHand').onclick = e => { const c = e.target.closest('[data-i]'); if (c) zoom(+c.dataset.i); };
   $d('#dkCodeOut').onclick = () => { const pr = problem(work); if (pr) return toast('牌組還不合規，無法產生代碼：' + pr); showCode(work, ST.list[cur].name + (dirty ? '（未儲存的版本）' : '')); };
   $d('#dkCodeIn').onclick = () => guard(async () => { const k = await importCode(); if (k === false) return; ST = load(); pickDeck(k); draw(); });

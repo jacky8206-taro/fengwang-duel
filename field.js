@@ -30,6 +30,7 @@ let quality = 0, enabled = false, lost = false, dirty = true, raf = 0, last = 0;
 let opts = { motion: () => true, speed: () => 1 };
 let renderer, scene, board, cam, deck, turn, fx, glint;
 let W, H, C, bw, bh, theme = 'ui', otheme = '', signature = '', shot = null, hover = null, elapsed = 0;
+let weather, health = [8000, 8000], paintAt = -1;
 const textures = new Map(), pieces = new Map(), gems = [], rails = [], clouds = [], dials = [], scars = [];
 
 try {
@@ -95,6 +96,7 @@ function rest() {
 }
 
 function reset() {
+  health=[8000,8000];
   rest();
   hover = null;
   signature = '';
@@ -110,6 +112,7 @@ function reset() {
 }
 
 function hide() {
+  if(weather)weather.hidden=true;
   shot = null;
   cancelAnimationFrame(raf);
   raf = 0;
@@ -613,6 +616,78 @@ function project(now) {
 
 function mineTurn() { const p0 = $('#plate0'); return !!(p0 && p0.classList.contains('turn')); }
 
+function climate(now,moving){
+  if(!weather){
+    weather=document.createElement('canvas');weather.setAttribute('aria-hidden','true');
+    weather.style.cssText='position:absolute;pointer-events:none;inset:0;width:100%;height:100%';
+    renderer.domElement.after(weather);
+  }
+  weather.hidden=false;
+  if(now-paintAt<(quality?100:45)&&weather.width===W&&weather.height===H)return;
+  paintAt=now;
+  if(weather.width!==W||weather.height!==H){weather.width=W;weather.height=H}
+  const c=weather.getContext('2d'), t=moving?elapsed:0;
+  c.clearRect(0,0,W,H);
+  for(let side=0;side<2;side++){
+    const key=side?(otheme||theme):theme, lp=health[side];
+    const damage=lp<=0?5:lp<=1000?4:lp<=2000?3:lp<=4000?2:lp<=6000?1:0;
+    const light='#'+(THEME_PAL[key]||THEME_PAL.ui).pt.toString(16).padStart(6,'0');
+    for(const mirror of [false,true]){
+      c.save();c.translate(mirror?W:0,side?0:H);c.scale(mirror?-1:1,side?1:-1);
+      const scale=Math.min(W/850,H/520);
+      c.scale(scale,scale);
+      const depth=H/scale/2;
+      c.beginPath();c.rect(0,0,195,depth);c.clip();
+      const glow=c.createLinearGradient(0,0,180,0);
+      glow.addColorStop(0,damage>=3?'#ff51164d':light+'42');glow.addColorStop(1,light+'00');
+      c.fillStyle=glow;c.fillRect(0,0,180,depth);
+      c.strokeStyle=c.fillStyle=light;
+      const line=(x,y,X,Y)=>{c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()};
+      const circle=(x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()};
+      c.globalAlpha=.35;
+      if(['ui','gears','library'].includes(key)){
+        c.save();c.translate(18,depth*.58);c.rotate(t*(key==='gears'?.37:.13));circle(0,0,73);circle(0,0,60);
+        for(let i=0;i<24;i++){c.rotate(Math.PI/12);if(key==='gears')c.fillRect(-6,67,12,14);else c.fillText('◇✧△✦'[i%4],-6,57);if(i%4===0)line(0,12,0,43)}
+        c.restore();
+      }
+      if(['island','xmas','glacier','volcano'].includes(key)){
+        for(let j=0;j<7;j++){
+          c.globalAlpha=.08+j*.024;c.lineWidth=key==='island'?2:8;
+          c.strokeStyle=key==='xmas'?(j<4?'#58ffce':'#ae95ff'):light;
+          c.beginPath();for(let i=0;i<=depth;i+=5)c.lineTo(8+6*j+15*Math.sin(t+j*.3+i*.04)+10*Math.cos(t*.6+i*.06),i);
+          c.stroke();
+        }
+      }
+      c.lineWidth=1.3;
+      for(let i=0;i<(quality?8:17);i++){
+        const f=(i*.618+t*(.06+i%4*.023))%1,x=13+80*((i*.731)%1)+14*Math.sin(t+i),y=depth*(['forest','xmas','demon'].includes(key)?1-f:f);
+        c.save();c.translate(x,y);c.globalAlpha=Math.sin(f*Math.PI)*.67;c.rotate(i+t*.55);
+        switch(key){
+          case 'xmas':for(let k=0;k<3;k++){line(-4,0,4,0);c.rotate(Math.PI/3)}break;
+          case 'forest':case 'demon':
+            c.beginPath();c.ellipse(0,0,2.4,key==='forest'?6:12,.1,0,Math.PI*2);c.fill();line(0,-12,0,12);break;
+          case 'ruins':c.strokeRect(-4,-4,8,8);c.fillRect(-2,-2,5,4);break;
+          case 'lab':circle(0,0,3+i%6);if(i%4===0&&Math.sin(t*5+i)>.6){line(0,0,14,22);line(14,22,6,23);line(6,23,25,40)}break;
+          case 'library':c.strokeRect(-8,-5,8,10);c.strokeRect(0,-5,8,10);break;
+          case 'grave':case 'volcano':case 'glacier':{
+            const r=key==='volcano'?6:20,g=c.createRadialGradient(0,0,0,0,0,r);
+            g.addColorStop(0,light);g.addColorStop(1,light+'00');c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);break}
+          default:c.fillRect(0,0,2,2);
+        }
+        c.restore();
+      }
+      for(let i=0;i<damage*2;i++){
+        c.beginPath();const y=(.1+(i*.387)% .82)*depth;
+        c.moveTo(0,y);
+        for(let k=1;k<=7;k++)c.lineTo(k*(6+damage*2.6)+6*Math.sin(k*7+i),y+Math.sin(k*29+i)*k*4);
+        c.globalAlpha=.78;c.lineWidth=5;c.strokeStyle='#090c17';c.stroke();
+        c.lineWidth=1.4;c.strokeStyle=damage>=3?'#ff8b52':light;c.stroke();
+        if(damage===5){c.globalAlpha=.65;c.fillStyle='#201821';c.fill()}
+      }
+      c.restore();
+    }
+  }
+}
 function frame(now) {
   raf = 0;
   if (!ready()) return;
@@ -629,6 +704,7 @@ function frame(now) {
     if (!moving && shot) rest();
     if (moving) elapsed += dt;
     project(now);
+    climate(now,moving);
     const time = elapsed;
     for (const p of pieces.values()) animatePiece(p, now, moving);
     for (const [i, g] of gems.entries()) {
@@ -726,5 +802,5 @@ function fracture(el,mine,power){
   if(scars.length>5)clear(scars.shift());
   sync();
 }
-window.Field3D = { fracture, bind: o => { if (o) opts = Object.assign({ motion: () => true, speed: () => 1 }, o); }, enable, sync, rest, reset, focus };
+window.Field3D = { life:(a,b)=>{health=[a,b]}, fracture, bind: o => { if (o) opts = Object.assign({ motion: () => true, speed: () => 1 }, o); }, enable, sync, rest, reset, focus };
 })();
