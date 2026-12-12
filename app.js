@@ -113,7 +113,7 @@ function haptic(pat) {
   if (navigator.userActivation && !navigator.userActivation.hasActive) return;
   try { navigator.vibrate(pat); } catch (e) { }
 }
-let LAST_HAND_SRC = null, SKIP_ENTER_U = 0;
+let LAST_HAND_SRC = null, SKIP_ENTER_U = 0, pendingActivation = null;
 let CHAIN_LIST = {}, CHAIN_TOP = 0, PREV_ATK = null, PREV_PILE = null, PREV_PHASE = '';
 /* 對手操作展示秒數（玩家可在選單調整） */
 let OPPSEC = 2.5; try { const v = parseFloat(localStorage.getItem('fwduel-oppsec')); if (v >= .5 && v <= 10) OPPSEC = v; } catch (e) { }
@@ -123,6 +123,7 @@ function wait(ms) { if (SKIP) return Promise.resolve(); return new Promise(r => 
 function track(a) { if (!a) return a; if (SKIP) { try { a.finish(); } catch (e) { } return a; } ANIMS.add(a); const rm = () => ANIMS.delete(a); a.finished.then(rm, rm); return a; }
 function skipNow() {
   if (SKIP || !PLAYING) return; SKIP = true;
+  if (window.Cinematic) Cinematic.stop();
   ANIMS.forEach(a => { try { a.finish(); } catch (e) { } }); ANIMS.clear();
   [...WAITS].forEach(f => f());
   try { FWFX.clearChain(); if (FWFX.clearCanvas) FWFX.clearCanvas(); } catch (e) { }
@@ -977,11 +978,19 @@ async function play(e, nextView) {
     case 'start': sfx('start'); if (PRE.on) { await deckDrop(1, T); PRE.dropped[1] = true; await deckDrop(0, T); PRE.dropped[0] = true; await wait(200 * T); await dealOpening(T); PRE.on = false; render(); } await banner('start', '決鬥開始', '', 1100 * T); aiMaybeEmote(.5, ['05']); break;
     case 'turn': sfx(e.p === me ? 'turn' : 'turn_opp'); await banner(e.p === me ? '' : 'opp', MODE === 'spectate' ? ((V ? V.names[e.p] : (e.p === 0 ? '玩家一' : '玩家二')) + ' 的回合') : (e.p === me ? '你的回合' : '對手的回合'), '', 950 * T); if (!FAST) await FWFX.phase('draw', e.p === me); break;
     case 'show': {
-      const opp = MODE === 'spectate' ? false : (e.p !== me), dd = D[e.i] || {};
+      const opp = MODE === 'spectate' ? false : (e.p !== me), dd = D[e.i] || {}, session = SESSION;
+      const whoLbl = MODE === 'spectate' && V ? V.names[e.p] : '';
+      pendingActivation = e.k === 'act' ? { i: e.i, p: e.p } : null;
+      if (BIGON() && window.Cinematic) Cinematic.prepare(e.i);
       if (opp && e.k === 'act' && (dd.kind === 's' || dd.kind === 't')) aiEmo.stAt = Date.now();
       if (!opp && e.k === 'sum' && !e.big && !e.sp && !FAST) {
         const flew = await fastSummonFly(e, nextView, T);
-        if (flew) break;
+        if (flew) {
+          if (session === SESSION && !SKIP && BIGON() && window.Cinematic) {
+            await Cinematic.play(e.i, { opp: false, who: whoLbl, k: e.k, special: false, big: false, ms: 1120 * T, sound: sfx, shake: FWFX.shake });
+          }
+          break;
+        }
       }
       if (e.k === 'sum' && e.big && !FAST) await FWFX.gate(opp, e.i);
       sfx(e.k === 'act' ? (dd.kind === 't' ? 'trap' : dd.kind === 's' ? 'spell' : 'spell') : e.k === 'flip' ? 'place' : (e.big ? 'place' : 'summon'), e.k === 'flip' ? { rate: .85 } : null);
@@ -1000,7 +1009,13 @@ async function play(e, nextView) {
         await Promise.race([wait(dur), tap]); removeEventListener('pointerdown', h);
         w.classList.add('out'); await wait(220); } else await wait(dur);
       w.remove();
-      if (e.k === 'act' && !FAST && (dd.kind === 's' || dd.kind === 't')) await cardFx(e.i, opp, T);
+      if (session !== SESSION || SKIP) break;
+      let played3d = false;
+      if (BIGON() && window.Cinematic) {
+        played3d = await Cinematic.play(e.i, { opp, who: whoLbl, k: e.k, special: !!e.sp, big: !!e.big, ms: (e.big ? 1740 : e.k === 'act' ? 1460 : 1120) * T, sound: sfx, shake: FWFX.shake });
+        if (session !== SESSION || SKIP) break;
+      }
+      if (!played3d && e.k === 'act' && !FAST && (dd.kind === 's' || dd.kind === 't')) await cardFx(e.i, opp, T);
       if (e.k === 'act' && !FAST) { const fe = elOf(e.u); if (fe && fe.closest('.zone.sz')) { fe.classList.remove('lift'); void fe.offsetWidth; fe.style.setProperty('--lt', (1100 * T) + 'ms'); fe.classList.add('lift'); landFx(fe, 'act'); setTimeout(() => fe.classList.remove('lift'), 1150 * T); await wait(650 * T); } }
       break;
     }
@@ -1052,6 +1067,15 @@ async function play(e, nextView) {
       await FWFX.damage(s, e.n, el, pl, e.t === 'heal'); break;
     }
     case 'link': {
+      // 誘發效果可直接建立連鎖，主動發動則已在 show 播過
+      const shown = pendingActivation && pendingActivation.i === e.i && pendingActivation.p === e.p;
+      pendingActivation = null;
+      if (!shown && BIGON() && !SKIP && e.i && window.Cinematic) {
+        const session = SESSION;
+        const whoLbl = MODE === 'spectate' && V ? V.names[e.p] : '';
+        await Cinematic.play(e.i, { opp: MODE !== 'spectate' && e.p !== me, who: whoLbl, k: 'act', ms: 1120 * T, sound: sfx, shake: FWFX.shake });
+        if (session !== SESSION) break;
+      }
       const st = $('#chainStack'); const x = document.createElement('div'); x.className = 'cl' + (e.p === me ? '' : ' o'); x.style.backgroundImage = BG(e.i); x.innerHTML = '<b>' + e.n + '</b>'; st.appendChild(x); chainEls[e.n] = x;
       CHAIN_LIST[e.n] = { i: e.i, p: e.p }; CHAIN_TOP = Math.max(CHAIN_TOP, e.n);
       if (e.n >= 2 && !FAST) { const done = await FWFX.chainLink(e.n, CHAIN_LIST); if (!done) { sfx('chain'); const c = sideCenter(e.p === me); vfx('chain', c.x, c.y + 10, Math.min(innerWidth * .8, 620), Math.min(innerWidth * .8, 620) / 4, 'v-chain', 800 * T + 100); const n = node('cnum', c.x, c.y, e.n); await wait(700 * T); n.remove(); } }
@@ -1517,7 +1541,7 @@ function updateRplBar(step, total) {
   $('#rplPause').textContent = RPL.paused ? '繼續' : '暫停';
   $('#rplSpd').textContent = '速度 ' + RPL_SPDS[RPL.spdIdx][1];
 }
-function resetGame() { stopSpecClient(); emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; const sh = $('#specHostBadge'); if (sh) sh.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null; SKIP_ENTER_U = 0; curMyDeck = null; curMyDeckName = ''; curOppDeck = null; try { FWFX.clearChain(); if (FWFX.clearCracks) FWFX.clearCracks(); if (FWFX.clearCanvas) FWFX.clearCanvas(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'modalPill', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { const el = $('#' + i); if (el) el.hidden = true; }); modalMin = false; modalBgDown = false; const mp = $('#modalPill'); if (mp) mp.classList.remove('nudge'); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
+function resetGame() { pendingActivation = null; if (window.Cinematic) Cinematic.stop(); stopSpecClient(); emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; const sh = $('#specHostBadge'); if (sh) sh.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null; SKIP_ENTER_U = 0; curMyDeck = null; curMyDeckName = ''; curOppDeck = null; try { FWFX.clearChain(); if (FWFX.clearCracks) FWFX.clearCracks(); if (FWFX.clearCanvas) FWFX.clearCanvas(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'modalPill', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { const el = $('#' + i); if (el) el.hidden = true; }); modalMin = false; modalBgDown = false; const mp = $('#modalPill'); if (mp) mp.classList.remove('nudge'); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
 function showResult() {
   const fv = FINAL_V || V;
   if (!fv) return;

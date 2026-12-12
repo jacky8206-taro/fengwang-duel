@@ -1,0 +1,153 @@
+/* 每列依編號排列。主色、輔色、運動方式、立體物件。 */
+window.DuelProfiles = (() => {
+  const profiles = {};
+  function rows(first, data) {
+    data.trim().split(/\r?\n/).forEach((line,j)=>{
+      const id=first+j, [a,b,motion,prop]=line.trim().split(/\s+/);
+      if(!FW.D[id]) return;
+      const n=id===13||id===14?12:id;
+      const isOldTok=(id>=41&&id<=44)||id===105;
+      const art=id>=123?'c'+id:isOldTok?'tok'+(id===105?5:id-40):FW.D[id].kind==='m'?'sm'+String(n).padStart(2,'0'):'fx_'+(id===37?36:id);
+      profiles[id]={id,a:'#'+a,b:'#'+b,motion,prop,art:art+'.webp'};
+    });
+  }
+  rows(1,`
+ffbd32 ff3920 crown blade
+a264ff ff416c lock gear
+ffad3e 84edff steam gear
+ffb524 ffe99b bull coin
+ba73ff ffc657 vortex page
+ffc756 ffa395 sweep page
+22f7c2 ffa836 brew gem
+ff5427 ffd852 crown shard
+ffbc50 fffac7 storm page
+72dfff ffb654 sweep page
+ffcc65 63efff vortex clock
+ffc665 86deff dash blade
+8befef ffb340 dash blade
+ff944c ffe59a dash blade
+43caff 9effee tide gem
+8874ff ffd86c vortex skull
+b85bff ffaa23 brew gem
+ff7637 ffd761 crown blade
+ffc84c ff3954 crown star
+25ede6 ffb232 tornado page
+ffa41c fff7b2 rise blade
+89fa34 ffd435 vortex coin
+ff47ad fbb2ff lock hex
+ff4b18 ffc32d bear coin
+fa55dd 5c86ff twin heart
+42fbba 69caff twin page
+3d84ff a4faff storm shard
+ff6020 ffce39 dash gear
+ff469c ffe570 rain heart
+79dfff fff1ae ward hex
+4aff61 12d5b4 tornado shard
+88ff48 ffbd22 burst star
+bb63ff ffd44c rise gem
+ff2727 ffd362 burst shard
+44f55b ff3220 bear coin
+ff3020 ffb321 lock stop
+ff3020 ffb321 lock stop
+ff5722 ffc445 steam coin
+ff9f27 fff881 steam gear
+ffd544 6dff85 rain coin
+ffbf14 62dfff rise star
+298dff 80faff tide star
+ff325d ffc835 burst heart
+94ff2a 32ffbc tornado star
+ffab38 79fcff vortex page
+ae39ff ffc52f twin gem
+ff3337 a355ff burst heart
+50bfff ffd366 tide gem
+22e5ff ffd32b storm gear
+ffc848 ffbda5 rise page
+61baff d4faff storm page
+ffb830 5dbdff bull coin
+ffd897 fffdef vortex shard
+ffaf21 bd48ff storm shard
+ff641b ffd050 burst coin
+3077ff ff223c twin blade
+ffe5a7 ffffff rise page
+598eff 9feaff lock hex
+19e8ff ff3840 twin gear
+b688ff fffad1 ward shard
+ff6738 ffd439 slam hammer
+448fff ffc45b vortex clock
+5fdfff caffff dash page
+fc76b9 ffe7fb ward heart
+ff9941 94ddff steam gear
+ff7d30 ffd98c dash gear
+ffc338 55ff77 bull coin
+ff1c38 ff9628 bear blade
+96fd37 ffda42 brew gem
+ff6b1b ffe953 sweep gem
+ff49ca ffbb35 vortex star
+ff49c3 ffa835 burst star
+ffc160 65fbba rise page
+98ff5b ffe772 rise star
+ffac51 ffffff slam star
+ff322e ffd250 crown blade
+ff4c1c ffc943 slam hammer
+55dfff ffb349 steam gear
+ff8515 fff0aa dash blade
+ffbd65 96cfff ward hex
+ba56ff ffbb38 brew gem
+58caff ff56ae twin star
+ffa62b ffffff steam gear
+ff1f30 ffe8ba sweep blade
+8c90ff ffd98f lock page
+ffc849 fffde0 rain page
+eb9956 fdcee6 lock hex
+ffce37 89ceff sweep page
+348bff 93eeff vortex gear
+ff8423 68caff slam shard
+be5bff 92feff rise clock
+fc65c6 ffd444 vortex coin
+c45bff ff8c1c brew drop
+b438ff ffffc1 storm page
+ffbf32 fffff1 sweep shard
+266cff ffbc59 tornado gem
+21dfff 5668ff twin shard
+89ee47 ffc737 brew coin
+ad74ff ffffee ward clock
+ffd54d ff3056 slam blade
+ff5716 ffe366 sweep blade
+ff3620 ffda5c lock blade
+ff7514 ffdd61 pit shard
+8b39ff ffb93b pit gem
+ff4cd3 ffe321 burst coin
+ffb423 ffe290 steam gear
+b337ff ff4351 storm gear
+52bdff ffae47 vortex gear
+ff941d 66d4ff steam gear
+4ffff2 ffcd57 rise gear
+ff9421 ffe56d dash gear
+ff7446 80dfff sweep wrench
+ffbe43 ff5624 dash gear
+ff8731 ffe282 tornado gear
+ff4b11 ffc049 slam gear
+449dff ffc647 ward gear
+ff401f 278aff twin gear
+46ffae ffd956 brew wrench
+ffb732 fff6bc slam wrench
+ff942c dfefff dash gear
+418fff ffd049 vortex gear
+ff4313 ffb324 burst gear
+ff9830 ffe468 steam gear
+e6b24c 7ee8ff rise gear
+ff8c38 4ee0ff dash clock
+ffd24c 62f0d0 rise clock
+e8a842 7ce8ff vortex gear
+ffd24c ff9248 vortex coin
+7ce8ff ffe688 tornado page
+38c0ff 72f0d8 tide drop
+c468ff 78e8ff ward skull
+54e888 ffe478 rise gem
+ff9c38 4ee4ff dash gear
+f5a638 ff5838 slam hammer
+ffd258 52e0ff lock hex
+a848ff ff5c38 crown blade
+d8a248 8ad8ff slam gear`);
+  return profiles;
+})();

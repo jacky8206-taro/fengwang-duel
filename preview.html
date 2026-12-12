@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>封王決鬥｜演出圖鑑</title>
+<style>
+body{margin:0;background:#060c1a url(ui_board.webp) center/cover fixed;color:white;text-align:center;font-family:sans-serif}
+main{min-height:100vh;background:#04091cb3;display:grid;place-content:center;gap:14px}img{height:48vh;max-width:80vw;object-fit:contain;margin:auto;box-shadow:0 14px 54px #000}
+button,select,a{color:#ffe8ad;background:#101a30;border:1px solid #987b43;font-size:16px;padding:10px;border-radius:5px;cursor:pointer;text-decoration:none}nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}select{max-width:92vw;margin:auto}button:hover{background:#354160}h2{letter-spacing:.15em;margin:0}
+</style><main><h2>封王決鬥　演出圖鑑</h2><img id="art"><select aria-label="卡牌"></select><nav><button id="prev">上一張</button><button id="go">播放演出</button><button id="next">下一張</button><a href="index.html">進入遊戲</a></nav><div id="msg">播放中點擊即可略過</div></main>
+<script src="engine.js?v=1212fx3d"></script><link rel="stylesheet" href="cinematic.css?v=1212fx3d">
+<script src="three.min.js"></script>
+<script src="profiles.js?v=1212fx3d"></script>
+<script src="cinematic.js?v=1212fx3d"></script>
+<script>
+const pick=document.querySelector('select');
+for(const c of Object.values(FW.D))pick.add(new Option(String(c.img).padStart(3,0)+'　'+c.name,c.img));
+function change(){
+ const i=+pick.value;
+ const isOldTok=(i>=41&&i<=44)||i===105;
+ art.src=isOldTok?'tok'+(i===105?5:i-40)+'.webp':'c'+String(i).padStart(2,0)+'.webp';
+ Cinematic.prepare(i);
+}
+let busy=false;
+async function run(){
+ if(busy)return;
+ busy=true;
+ const i=+pick.value;
+ const ok=await Cinematic.play(i,{ms:2250,k:FW.D[i].kind==='m'?'sum':'act',sound:n=>new Audio('sfx_'+n+'.mp3').play().catch(()=>{})});
+ msg.textContent=ok?'播放中點擊即可略過':'無法播放 3D，請確認瀏覽器已啟用 WebGL';
+ busy=false;
+}
+pick.onchange=change;go.onclick=run;
+function step(d){pick.selectedIndex=(pick.selectedIndex+d+pick.length)%pick.length;change();run()}
+prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+document.addEventListener('pointerdown',()=>Cinematic.stop());
+change();
+</script></html>
