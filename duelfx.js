@@ -132,25 +132,28 @@ function proceduralSpikes(x, y, opt) {
   pCore.setAttribute('d', coreD); pCore.setAttribute('class', 'imp-core');
   svg.appendChild(pOut); svg.appendChild(pCore);
   layer().appendChild(svg);
-  const dur = full ? (opt.lethal ? 260 : 220) : 190;
+  const dur = full ? (opt.lethal ? 300 : 260) : 220;
   svg.style.setProperty('--id', dur + 'ms');
   setTimeout(() => svg.remove(), dur + 40);
   return svg;
 }
 async function impactFrame(x, y, opt) {
   opt = opt || {};
-  const fullFlash = !!(opt.heavy || opt.direct || opt.lethal) && H.big() && !lite() && !RM.matches;
-  const holdMs = fullFlash ? (opt.lethal ? 124 : 92) : (opt.hitStop || 72);
-  if (!RM.matches) proceduralSpikes(x, y, Object.assign({}, opt, { fullFlash }));
+  const big = H.big() && !RM.matches;
+  const fullFlash = !!(opt.heavy || opt.direct || opt.lethal) && big;
+  const lightFlash = !fullFlash && big;
+  const holdMs = fullFlash ? (opt.lethal ? 170 : 132) : (lightFlash ? (opt.hitStop || 96) : (opt.hitStop || 72));
+  const fxPt = opt.direct ? clampPt({ x, y }, Math.min(130, innerWidth * .14), Math.min(110, innerHeight * .14)) : { x, y };
+  if (!RM.matches) proceduralSpikes(fxPt.x, fxPt.y, Object.assign({}, opt, { fullFlash }));
   let post = null;
-  if (fullFlash) {
-    post = mk('imp-post' + (opt.lethal ? ' lethal' : ''));
+  if (fullFlash || lightFlash) {
+    post = mk('imp-post' + (opt.lethal ? ' lethal' : fullFlash ? '' : ' light'));
     post.style.setProperty('--ipd', holdMs + 'ms');
-    const sl = at(mk('imp-x' + (opt.direct || opt.lethal ? ' hot' : '')), x, y);
-    const sz = Math.min(innerWidth, innerHeight) * (opt.lethal ? .86 : .64);
+    const sl = at(mk('imp-x' + (opt.direct || opt.lethal ? ' hot' : fullFlash ? '' : ' light')), fxPt.x, fxPt.y);
+    const sz = Math.min(innerWidth, innerHeight) * (opt.lethal ? .88 : fullFlash ? .68 : .44);
     size(sl, sz, sz);
     sl.style.setProperty('--ia', ((opt.ang || -0.6) * 180 / Math.PI).toFixed(1) + 'deg');
-    later(sl, 240);
+    later(sl, fullFlash ? 260 : 200);
   }
   try {
     await wait(holdMs);
@@ -158,10 +161,10 @@ async function impactFrame(x, y, opt) {
     if (post) post.remove();
   }
   // 回彩瞬間：高速方向性拖尾粒子往外噴發
-  const dist = Math.min(innerWidth, innerHeight) * (opt.lethal ? .48 : opt.direct ? .4 : opt.heavy ? .34 : .25);
+  const dist = Math.min(innerWidth, innerHeight) * (opt.lethal ? .48 : opt.direct ? .42 : opt.heavy ? .36 : .28);
   const mainCls = (opt.direct || opt.lethal) ? 'fire' : opt.mine ? 'gold' : 'pink';
-  streaks(x, y, opt.lethal ? 34 : opt.direct ? 26 : opt.heavy ? 22 : 14, mainCls, dist);
-  if (fullFlash) streaks(x, y, opt.lethal ? 12 : 8, 'cyan', dist * 1.12);
+  streaks(fxPt.x, fxPt.y, opt.lethal ? 34 : opt.direct ? 26 : opt.heavy ? 22 : 16, mainCls, dist);
+  if (fullFlash) streaks(fxPt.x, fxPt.y, opt.lethal ? 12 : 8, 'cyan', dist * 1.12);
 }
 FX.impactFrame = impactFrame;
 function ring(x, y, w, cls, ms) { const r = later(size(at(mk('shock ' + (cls || '')), x, y), w), ms || 600); r.style.animationDuration = (ms || 600) + 'ms'; return r; }
@@ -424,7 +427,7 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
     if (info.def && info.av <= info.dv) snd('block', { delay: .02 }); else if (info.def) snd('chain_break', { vol: .7, rate: .8 });
     const S = Math.max(rb.w, ra.w);
     const blocked = info.def && info.av <= info.dv, broke = info.def && info.av > info.dv;
-    const heavy = !blocked && (info.direct || (info.av != null && info.av >= 2200));
+    const heavy = !blocked && (info.direct || (info.av != null && info.av >= 1800));
     if (tgtEl && !blocked) { const sk = tfig || tgtEl; sk.classList.remove('struck'); void sk.offsetWidth; sk.classList.add('struck'); setTimeout(() => sk.classList.remove('struck'), 500); }
     if (blocked || broke) {
       H.vfx('shield', rb.x, rb.y, S * 2.2, S * 2.2, 'v-shield', 900 * T + 100);

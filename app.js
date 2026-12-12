@@ -100,7 +100,7 @@ const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') :
 const BIGON = () => !FAST && BIGFX && !RMQ.matches;
 function defaultFxQ() {
   if (RMQ.matches) return 'std';
-  if ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.deviceMemory && navigator.deviceMemory <= 3)) return 'std';
+  if ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.deviceMemory && navigator.deviceMemory <= 2)) return 'std';
   return 'high';
 }
 let FXQ = defaultFxQ();
@@ -1501,25 +1501,29 @@ if ($('#bManualZone')) {
 function startFpsWatch() {
   if (fpsDowngraded || FXQ !== 'high' || FAST || RMQ.matches) return;
   const watch = ++fpsWatchId;
-  let frames = 0, t0 = performance.now();
-  const step = now => {
+  // 等待進場動畫與 WebGL 初始編譯完成後再偵測，避免誤判降級特效
+  setTimeout(() => {
     if (watch !== fpsWatchId || FXQ !== 'high' || !$('#game').classList.contains('on')) return;
-    if (document.hidden) { frames = 0; t0 = now; requestAnimationFrame(step); return; }
-    frames++;
-    const dt = now - t0;
-    if (dt >= 3000) {
-      const fps = frames * 1000 / dt;
-      if (fps < 40 && frames > 10) {
-        fpsDowngraded = true;
-        FXQ = 'std';
-        fxqLabel();
-        toast('已為了流暢度降低特效', 3200);
+    let frames = 0, t0 = performance.now();
+    const step = now => {
+      if (watch !== fpsWatchId || FXQ !== 'high' || !$('#game').classList.contains('on')) return;
+      if (document.hidden || document.querySelector('.duelScene')) { frames = 0; t0 = now; requestAnimationFrame(step); return; }
+      frames++;
+      const dt = now - t0;
+      if (dt >= 3500) {
+        const fps = frames * 1000 / dt;
+        if (fps < 28 && frames > 10) {
+          fpsDowngraded = true;
+          FXQ = 'std';
+          fxqLabel();
+          toast('已為了流暢度降低特效', 3200);
+        }
+        return;
       }
-      return;
-    }
+      requestAnimationFrame(step);
+    };
     requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
+  }, 2500);
 }
 function oppLabel() { $('#oppSec').textContent = (OPPSEC % 1 ? OPPSEC.toFixed(1) : OPPSEC) + ' 秒'; $('#bOppM').disabled = OPPSEC <= .5; $('#bOppP').disabled = OPPSEC >= 10; }
 function oppSet(d) { OPPSEC = Math.max(.5, Math.min(10, Math.round((OPPSEC + d) * 2) / 2)); try { localStorage.setItem('fwduel-oppsec', String(OPPSEC)); } catch (e) { } oppLabel(); }
