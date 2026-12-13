@@ -26,18 +26,18 @@ const THEME_PAL = {
 };
 const VALID_THEME = new Set(Object.keys(THEME_PAL));
 
-let quality = 0, enabled = false, lost = false, dirty = true, raf = 0, last = 0;
+let quality = 2, enabled = false, lost = false, dirty = true, raf = 0, last = 0;
 let opts = { motion: () => true, speed: () => 1 };
 let renderer, scene, board, cam, deck, turn, fx, glint;
-let W, H, C, bw, bh, theme = 'ui', otheme = '', signature = '', shot = null, hover = null, elapsed = 0;
-let weather, health = [8000, 8000], paintAt = -1;
-const textures = new Map(), pieces = new Map(), gems = [], rails = [], clouds = [], dials = [], scars = [];
+let W, H, C, bw, bh, theme = 'ui', otheme = '', signature = '', hover = null, elapsed = 0;
+
+const textures = new Map(), pieces = new Map(), gems = [], rails = [], dials = [];
 
 try {
-  const saved = localStorage.getItem('fw-field-v2');
+  const saved = localStorage.getItem('fw-field-v25');
   if (saved !== null) quality = Number(saved);
-  if (!NAMES[quality]) quality = 0;
-} catch { quality = 0; }
+  if (!NAMES[quality]) quality = 2;
+} catch { quality = 2; }
 
 function label() {
   if (mode) mode.textContent = '戰場：' + (lost || !T ? '經典' : NAMES[quality]);
@@ -67,7 +67,29 @@ function oppThemeKey() {
 }
 
 function ready() { return !!(enabled && T && !lost && quality !== 2 && !document.hidden && game && plane && stage); }
-function sync() { dirty = true; if (ready() && !raf) raf = requestAnimationFrame(frame); }
+const edges=document.createElement('div');
+edges.className='ambient25';edges.setAttribute('aria-hidden','true');
+stage.append(edges);
+let edgeKey='';
+function syncEdges(){
+  const own=curThemeKey(),opp=oppThemeKey()||own;
+  edges.hidden=!enabled||!opts.motion();
+  if(edgeKey===own+opp)return;
+  edgeKey=own+opp;
+  edges.replaceChildren();
+  for(const [side,theme] of [opp,own].entries()){
+    const half=document.createElement('div');
+    half.className=theme;
+    half.style.color='#'+THEME_PAL[theme].pt.toString(16).padStart(6,'0');
+    for(let i=0;i<12;i++){
+      const dot=document.createElement('i');
+      dot.style.cssText=(i%2?'left':'right')+':'+(1+(i*7%11))+'%;animation-delay:-'+(i*1.74)+'s;animation-duration:'+(7+i%4)+'s';
+      half.append(dot);
+    }
+    edges.append(half);
+  }
+}
+function sync() { syncEdges();dirty = true; if (ready() && !raf) raf = requestAnimationFrame(frame); }
 
 function clear(group) {
   if (!group) return;
@@ -79,32 +101,13 @@ function clear(group) {
   group.removeFromParent();
 }
 
-function zoomTargets() {
-  return [$('#arena'), $('#stands'), $('#fx'), $('#fxc')].filter(Boolean);
-}
-
-function rest() {
-  if (shot) sync();
-  shot = null;
-  for (const el of zoomTargets()) {
-    el.style.removeProperty('scale');
-    el.style.removeProperty('translate');
-    el.style.removeProperty('transform-origin');
-  }
-  if (stage) stage.style.perspective = '1500px';
-  if (cam) cam.zoom = 1;
-}
-
 function reset() {
-  health=[8000,8000];
-  rest();
   hover = null;
   signature = '';
-  scars.length=0;
   clear(board);
   board = deck = fx = null;
   pieces.clear();
-  dials.length = gems.length = rails.length = clouds.length = 0;
+  dials.length = gems.length = rails.length = 0;
   for (const t of textures.values()) t.dispose();
   textures.clear();
   renderer?.renderLists.dispose();
@@ -112,8 +115,7 @@ function reset() {
 }
 
 function hide() {
-  if(weather)weather.hidden=true;
-  shot = null;
+
   cancelAnimationFrame(raf);
   raf = 0;
   if (game) game.classList.remove('fieldLive');
@@ -123,7 +125,7 @@ function hide() {
 }
 
 function enable(on) {
-  enabled = !!on;
+  enabled = !!on;syncEdges();
   if (!enabled || quality === 2) hide();
   else sync();
 }
@@ -132,7 +134,7 @@ if (mode) {
   mode.onclick = () => {
     if (!T || lost) return;
     quality = (quality + 1) % 3;
-    try { localStorage.setItem('fw-field-v2', String(quality)); } catch {}
+    try { localStorage.setItem('fw-field-v25', String(quality)); } catch {}
     label();
     hide();
     enable(enabled);
@@ -312,10 +314,9 @@ function compass(x, y, side) {
 }
 
 function build() {
-  scars.length=0;
   clear(board);
   pieces.clear();
-  dials.length = gems.length = rails.length = clouds.length = 0;
+  dials.length = gems.length = rails.length = 0;
   board = new T.Group();
   scene.add(board);
   board.position.y = -H * .1;
@@ -528,15 +529,6 @@ function resize() {
   return true;
 }
 
-function burst(p, now) {
-  const ring = put(deck, new T.RingGeometry(.953, 1, 48), basic(0xffdc95, { transparent: true, depthWrite: false, blending: T.AdditiveBlending }), p.body.position.x, p.body.position.y, 6);
-  const chips = new T.InstancedMesh(new T.OctahedronGeometry(1), basic(0xffdc8b), 20);
-  chips.frustumCulled = false;
-  deck.add(chips);
-  clouds.push({ ring, chips, now });
-}
-
-const dummy = T ? new T.Object3D() : null;
 function animatePiece(p, now, moving) {
   const { el, body, block, shadow, light, shine } = p;
   const z = el.parentElement;
@@ -557,10 +549,7 @@ function animatePiece(p, now, moving) {
       roll = -.038 * Math.sin(bounce * Math.PI);
     }
   }
-  if (t >= .58 && !p.landed) {
-    if (t < 1.6 && moving) burst(p, now);
-    p.landed = true;
-  }
+
   if (el.classList.contains('lift') && moving) {
     p.lift ||= now;
     lift += C * .55 * Math.sin(Math.PI * clamp((now - p.lift) / (1100 * opts.speed())));
@@ -579,32 +568,8 @@ function animatePiece(p, now, moving) {
   shine.material.opacity = (pointed ? .58 : p.rare ? .59 : .085) * Math.pow(.5 + .5 * Math.sin(elapsed * 2.4 + body.position.x * .009), 3);
 }
 
-function focus(a, b, ms, hit = false) {
-  if (!ready() || !opts.motion() || !game.classList.contains('fieldLive') || !a) return;
-  const u = a.getBoundingClientRect();
-  const v = b ? b.getBoundingClientRect() : u;
-  shot = { start: performance.now(), ms, hit, x: (u.left + u.right + v.left + v.right) / 4, y: (u.top + u.bottom + v.top + v.bottom) / 4 };
-  sync();
-}
-
-function project(now) {
-  let zoom = 1, dx = 0, dy = 0;
-  if (shot) {
-    const f = clamp((now - shot.start) / shot.ms);
-    const s = Math.sin(f * Math.PI) ** 2;
-    zoom += s * (shot.hit ? .054 : .092);
-    dx = (innerWidth / 2 - shot.x) * s * .09;
-    dy = (innerHeight / 2 - shot.y) * s * .09;
-    for (const el of zoomTargets()) {
-      const x = el.id === 'arena' ? el.offsetLeft : 0;
-      const y = el.id === 'arena' ? el.offsetTop : 0;
-      el.style.transformOrigin = (shot.x - x) + 'px ' + (shot.y - y) + 'px';
-      el.style.scale = zoom;
-      el.style.translate = dx + 'px ' + dy + 'px';
-    }
-    if (f >= 1) rest();
-  }
-  const distance = 1500 / zoom;
+function project() {
+  const distance = 1500;
   stage.style.perspective = distance + 'px';
   cam.position.set(0, H / 2, distance);
   cam.fov = 2 * Math.atan(bh / (2 * distance)) * 180 / Math.PI;
@@ -616,78 +581,6 @@ function project(now) {
 
 function mineTurn() { const p0 = $('#plate0'); return !!(p0 && p0.classList.contains('turn')); }
 
-function climate(now,moving){
-  if(!weather){
-    weather=document.createElement('canvas');weather.setAttribute('aria-hidden','true');
-    weather.style.cssText='position:absolute;pointer-events:none;inset:0;width:100%;height:100%';
-    renderer.domElement.after(weather);
-  }
-  weather.hidden=false;
-  if(now-paintAt<(quality?100:45)&&weather.width===W&&weather.height===H)return;
-  paintAt=now;
-  if(weather.width!==W||weather.height!==H){weather.width=W;weather.height=H}
-  const c=weather.getContext('2d'), t=moving?elapsed:0;
-  c.clearRect(0,0,W,H);
-  for(let side=0;side<2;side++){
-    const key=side?(otheme||theme):theme, lp=health[side];
-    const damage=lp<=0?5:lp<=1000?4:lp<=2000?3:lp<=4000?2:lp<=6000?1:0;
-    const light='#'+(THEME_PAL[key]||THEME_PAL.ui).pt.toString(16).padStart(6,'0');
-    for(const mirror of [false,true]){
-      c.save();c.translate(mirror?W:0,side?0:H);c.scale(mirror?-1:1,side?1:-1);
-      const scale=Math.min(W/850,H/520);
-      c.scale(scale,scale);
-      const depth=H/scale/2;
-      c.beginPath();c.rect(0,0,195,depth);c.clip();
-      const glow=c.createLinearGradient(0,0,180,0);
-      glow.addColorStop(0,damage>=3?'#ff51164d':light+'42');glow.addColorStop(1,light+'00');
-      c.fillStyle=glow;c.fillRect(0,0,180,depth);
-      c.strokeStyle=c.fillStyle=light;
-      const line=(x,y,X,Y)=>{c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()};
-      const circle=(x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()};
-      c.globalAlpha=.35;
-      if(['ui','gears','library'].includes(key)){
-        c.save();c.translate(18,depth*.58);c.rotate(t*(key==='gears'?.37:.13));circle(0,0,73);circle(0,0,60);
-        for(let i=0;i<24;i++){c.rotate(Math.PI/12);if(key==='gears')c.fillRect(-6,67,12,14);else c.fillText('◇✧△✦'[i%4],-6,57);if(i%4===0)line(0,12,0,43)}
-        c.restore();
-      }
-      if(['island','xmas','glacier','volcano'].includes(key)){
-        for(let j=0;j<7;j++){
-          c.globalAlpha=.08+j*.024;c.lineWidth=key==='island'?2:8;
-          c.strokeStyle=key==='xmas'?(j<4?'#58ffce':'#ae95ff'):light;
-          c.beginPath();for(let i=0;i<=depth;i+=5)c.lineTo(8+6*j+15*Math.sin(t+j*.3+i*.04)+10*Math.cos(t*.6+i*.06),i);
-          c.stroke();
-        }
-      }
-      c.lineWidth=1.3;
-      for(let i=0;i<(quality?8:17);i++){
-        const f=(i*.618+t*(.06+i%4*.023))%1,x=13+80*((i*.731)%1)+14*Math.sin(t+i),y=depth*(['forest','xmas','demon'].includes(key)?1-f:f);
-        c.save();c.translate(x,y);c.globalAlpha=Math.sin(f*Math.PI)*.67;c.rotate(i+t*.55);
-        switch(key){
-          case 'xmas':for(let k=0;k<3;k++){line(-4,0,4,0);c.rotate(Math.PI/3)}break;
-          case 'forest':case 'demon':
-            c.beginPath();c.ellipse(0,0,2.4,key==='forest'?6:12,.1,0,Math.PI*2);c.fill();line(0,-12,0,12);break;
-          case 'ruins':c.strokeRect(-4,-4,8,8);c.fillRect(-2,-2,5,4);break;
-          case 'lab':circle(0,0,3+i%6);if(i%4===0&&Math.sin(t*5+i)>.6){line(0,0,14,22);line(14,22,6,23);line(6,23,25,40)}break;
-          case 'library':c.strokeRect(-8,-5,8,10);c.strokeRect(0,-5,8,10);break;
-          case 'grave':case 'volcano':case 'glacier':{
-            const r=key==='volcano'?6:20,g=c.createRadialGradient(0,0,0,0,0,r);
-            g.addColorStop(0,light);g.addColorStop(1,light+'00');c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);break}
-          default:c.fillRect(0,0,2,2);
-        }
-        c.restore();
-      }
-      for(let i=0;i<damage*2;i++){
-        c.beginPath();const y=(.1+(i*.387)% .82)*depth;
-        c.moveTo(0,y);
-        for(let k=1;k<=7;k++)c.lineTo(k*(6+damage*2.6)+6*Math.sin(k*7+i),y+Math.sin(k*29+i)*k*4);
-        c.globalAlpha=.78;c.lineWidth=5;c.strokeStyle='#090c17';c.stroke();
-        c.lineWidth=1.4;c.strokeStyle=damage>=3?'#ff8b52':light;c.stroke();
-        if(damage===5){c.globalAlpha=.65;c.fillStyle='#201821';c.fill()}
-      }
-      c.restore();
-    }
-  }
-}
 function frame(now) {
   raf = 0;
   if (!ready()) return;
@@ -695,16 +588,16 @@ function frame(now) {
     if (document.querySelector('.duelScene')) { last = now; raf = requestAnimationFrame(frame); return; }
     if (!renderer) setup();
     const moving = opts.motion();
-    const active = !!shot || clouds.length > 0 || [...pieces.values()].some(p => now - p.born < 950 || p.lift);
+    const active = [...pieces.values()].some(p => now - p.born < 950 || p.lift);
     const interval = active ? 15 : quality ? 82 : 32;
     if (!dirty && now - last < interval) { raf = requestAnimationFrame(frame); return; }
     if (dirty && !resize()) return;
     const dt = Math.min(.08, (now - last) / 1000);
     last = now;
-    if (!moving && shot) rest();
+
     if (moving) elapsed += dt;
     project(now);
-    climate(now,moving);
+
     const time = elapsed;
     for (const p of pieces.values()) animatePiece(p, now, moving);
     for (const [i, g] of gems.entries()) {
@@ -731,24 +624,10 @@ function frame(now) {
     }
     pos.needsUpdate = moving;
     fx.visible = moving;
-    for (let i = clouds.length - 1; i >= 0; i--) {
-      const { ring, chips, now: start } = clouds[i], u = clamp((now - start) / 470);
-      if (u === 1 || !moving) { clear(ring); clear(chips); clouds.splice(i, 1); continue; }
-      ring.scale.setScalar(C * (.4 + 1.25 * (1 - (1 - u) ** 3)));
-      ring.material.opacity = 1 - u;
-      for (let j = 0; j < 20; j++) {
-        const a = j * tau / 20, r = C * (.4 + u * (.6 + j % 5 * .13));
-        dummy.position.set(ring.position.x + r * Math.cos(a), ring.position.y + r * Math.sin(a), 5 + C * (1 + j % 4 * .4) * u * (1 - u));
-        dummy.scale.setScalar(C * .034 * (1 - u));
-        dummy.updateMatrix();
-        chips.setMatrixAt(j, dummy.matrix);
-      }
-      chips.instanceMatrix.needsUpdate = true;
-    }
     renderer.domElement.hidden = false;
     renderer.render(scene, cam);
     game.classList.add('fieldLive');
-    if (moving || shot || clouds.length) raf = requestAnimationFrame(frame);
+    if (moving) raf = requestAnimationFrame(frame);
   } catch (e) {
     console.warn('啟用經典場地', e);
     lost = true;
@@ -783,24 +662,5 @@ if (h0) {
   });
 }
 
-// 限制殘留在棋盤上的灼痕數量，場地重建時一起釋放。
-function fracture(el,mine,power){
-  if(!deck||!opts.motion()||!document.querySelector('#game.fieldLive'))return;
-  const [x,y]=el?coords(el.parentElement):[0,(mine?-1:1)*H*.285];
-  const map=paint('scar23',512,512,c=>{
-    c.translate(256,256);
-    for(let i=0;i<13;i++){
-      c.rotate(2.4);c.beginPath();c.moveTo(0,0);
-      for(let k=1;k<10;k++)c.lineTo(k*(16+i%6*2),Math.sin(i*13+k*28)*k*2);
-      c.shadowBlur=9;c.shadowColor='#ff5418';c.lineWidth=8;c.strokeStyle='#1c0910';c.stroke();
-      c.lineWidth=2;c.strokeStyle='#ffc364';c.stroke();
-    }
-  });
-  const w=C*(power===3?6:power===2?3.5:2.25);
-  const s=sheet(deck,w,w,basic(0xffffff,{map,transparent:true,depthWrite:false,opacity:.93}),x,y,2.82);
-  s.rotation.z=scars.length*2.4;scars.push(s);
-  if(scars.length>5)clear(scars.shift());
-  sync();
-}
-window.Field3D = { life:(a,b)=>{health=[a,b]}, fracture, bind: o => { if (o) opts = Object.assign({ motion: () => true, speed: () => 1 }, o); }, enable, sync, rest, reset, focus };
+window.Field3D = { bind: o => { if (o) opts = Object.assign({ motion: () => true, speed: () => 1 }, o); }, enable, sync, reset };
 })();

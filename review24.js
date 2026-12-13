@@ -12,7 +12,7 @@ window.Review24=(()=>{
        for(const e of ev){
          const row=stats[e.p];
          if(e.t==='dmg'){row[0]+=e.n;row[1]=Math.max(row[1],e.n)}
-         if(e.t==='show'&&e.k==='sum')row[e.sp?3:2]++;
+         if(e.t==='show'&&e.k==='sum')row[e.sp?3:2]+=e.batch?.length||1;
          if(e.t==='link'){row[4]++;chain.add(e.p);for(const q of chain)stats[q][5]=Math.max(stats[q][5],e.n)}
          if(e.t==='chainEnd')chain.clear();
          if(e.t==='boom'&&row)row[6]++;

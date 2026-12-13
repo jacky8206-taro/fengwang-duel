@@ -48,6 +48,11 @@ function unlock() {
 ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, unlock, { capture: true, passive: true }));
 document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => { }); else ctx.resume().catch(() => { }); });
 
+const activeEffects=new Set();
+function stopEffects(){
+  for(const s of activeEffects){try{s.stop()}catch{}}
+  activeEffects.clear();until24=0;
+}
 function sfx(name, o) {
   if (!sfxOn || !ctx || ctx.state !== 'running') return;
   const b = bufs['sfx_' + name]; if (!b) return;
@@ -57,6 +62,7 @@ function sfx(name, o) {
   const s = ctx.createBufferSource(); s.buffer = b;
   if (o && o.rate) s.playbackRate.value = o.rate;
   const g = ctx.createGain(); g.gain.value = (VOL[name] || .8) * (o && o.vol != null ? o.vol : 1);
+  activeEffects.add(s);s.onended=()=>activeEffects.delete(s);
   s.connect(g); g.connect(sfxBus); s.start(now + (o && o.delay || 0));
 }
 /* 解碼後的 MP3 開頭可能有編碼器補的靜音，找到真正的起點讓循環無縫 */
@@ -178,5 +184,5 @@ function ui() {
   labels();
 }
 document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ui) : ui();
-window.FWSND = { pulse, reset24, dbg: () => ({ state: ctx && ctx.state, loaded: Object.keys(bufs).length, music: cur && cur.name, want, beat:beat24, danger:danger24, accent:accent24 }), sfx, music, duck, setMusic, setSfx, setMusicVol, setSfxVol, get musicOn() { return musicOn; }, get sfxOn() { return sfxOn; }, get musicVol() { return musicVol; }, get sfxVol() { return sfxVol; } };
+window.FWSND = { stopEffects, pulse, reset24, dbg: () => ({ state: ctx && ctx.state, loaded: Object.keys(bufs).length, music: cur && cur.name, want, beat:beat24, danger:danger24, accent:accent24 }), sfx, music, duck, setMusic, setSfx, setMusicVol, setSfxVol, get musicOn() { return musicOn; }, get sfxOn() { return sfxOn; }, get musicVol() { return musicVol; }, get sfxVol() { return sfxVol; } };
 })();

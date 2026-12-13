@@ -2,7 +2,7 @@
 addEventListener('DOMContentLoaded',()=>{
  const $=s=>document.querySelector(s),lobby=$('#lobby'),home=$('#menuMain'),tools=$('#lobby > .ltools');
  const icon=(d)=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
- const paths={solo:'M12 2 20 5v6q0 6-8 11-8-5-8-11V5ZM12 6v11M9 12l3-4 3 4',online:'m3 3 4 1 13 16m-5-1 5-5M21 3l-4 1L4 20m0-6 5 5',deck:'M7 3h13v17H7zM4 6v16h12m-3-15 3 4-3 4-3-4z',etc:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',user:'M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21q0-7 8-7t8 7',gear:'M3 6h7m4 0h7M3 18h3m4 0h11M3 12h12m4 0h2M10 4h4v4h-4zM6 16h4v4H6zM15 10h4v4h-4z'};
+ const paths={etc:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',user:'M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21q0-7 8-7t8 7',gear:'M3 6h7m4 0h7M3 18h3m4 0h11M3 12h12m4 0h2M10 4h4v4h-4zM6 16h4v4H6zM15 10h4v4h-4z'};
  const art=document.createElement('div');art.id='mural24';art.setAttribute('aria-hidden','true');
  art.innerHTML='<div class="aureole"></div><img src="ch_middle.webp" class="prince" alt=""><img src="ch_queen.webp" class="queen" alt=""><img src="ch_king.webp" class="king" alt=""><div class="falloff"></div>';
  lobby.prepend(art);
@@ -37,7 +37,7 @@ addEventListener('DOMContentLoaded',()=>{
  for(const [key,title] of [['solo','單人決鬥'],['online','連線對戰'],['deck','牌組工坊']]){
    const btn=key==='deck'?deck:document.createElement('button');btn.className='action24';
    if(key!=='deck')btn.dataset.page=key;
-   btn.innerHTML=icon(paths[key])+'<span>'+title+'</span><i>›</i>';nav.append(btn);
+   btn.classList.add('btn',key==='solo'?'big':key==='online'?'blue':'teal');btn.textContent=title;nav.append(btn);
  }
  home.append(defaults);
  let current,back;

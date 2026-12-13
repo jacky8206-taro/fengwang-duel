@@ -1053,6 +1053,7 @@ function makeAI(D, opt) {
       }
       case 'droplet': {
         const ranked = foes.slice().sort((a, b) => monThreat(c.find(b.id) || { i: b.i, atk: b.atk, fu: true, pos: 'atk' }, c, true) - monThreat(c.find(a.id) || { i: a.i, atk: a.atk, fu: true, pos: 'atk' }, c, true));
+        if (!req.multi) return one(ranked[0] || o[0]);
         const wantN = Math.max(req.min, Math.min(req.max, ranked.filter(x => (x.atk || 0) >= 1600 || THREAT_FX.has(d(x.i).fx)).length || 1));
         return ranked.length ? ranked.slice(0, wantN).map(x => x.id) : o.slice(0, req.min).map(x => x.id);
       }
@@ -1095,6 +1096,7 @@ function makeAI(D, opt) {
           return v0;
         };
         const ranked = o.slice().sort((a, b) => keepVal(a) - keepVal(b));
+        if (!req.multi) return one(ranked[0] || o[0]);
         return ranked.slice(0, req.min).map(x => x.id);
       }
       case 'crossout': return one(byMax(o, x => VAL[x.i] || 0));

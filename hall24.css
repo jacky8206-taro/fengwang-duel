@@ -18,9 +18,7 @@
 .home24 .crest .tag{font:600 clamp(10px,1vw,14px) Georgia,serif;color:#eccf96;letter-spacing:.23em;margin:8px 0 0}
 #acts24{display:grid;gap:12px;width:86%;max-width:390px}
 .action24,.identity24,.util24,.exit24,.switch24 button,#etc24>*{appearance:none;cursor:pointer;color:#ffe6b2;font-family:var(--serif);border:0}
-#acts24 .action24{height:clamp(54px,8vh,75px);padding:0 8%;display:flex;align-items:center;gap:20px;justify-content:space-between;font-size:clamp(18px,1.75vw,25px);font-weight:800;letter-spacing:.18em;background:linear-gradient(105deg,#0e2b3ff5,#17394bf5,#0a2236);border:1px solid #ccae74;box-shadow:inset 0 0 0 4px #051425b3,inset 0 0 0 5px #ceac6b52;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);transition:filter .2s,transform .2s}
-#acts24 .action24:first-child{background:linear-gradient(110deg,#a96f2d,#ffe5a3 40%,#e4b260 77%,#bb8130);border-color:#fff09c;color:#231604;box-shadow:inset 0 0 0 4px #ffeaac6e,inset 0 0 0 5px #7f5118}
-#acts24 i{font:28px Georgia}
+#acts24 .action24{height:clamp(54px,8vh,75px);display:flex;align-items:center;font-weight:800;transition:filter .2s,transform .2s}
 #acts24 .action24:hover,#acts24 .action24:focus-visible,#lobby .util24:hover,#lobby .identity24:hover{filter:brightness(1.22);transform:translateY(-2px)}
 .home24 .deckrow{padding:0;gap:10px;display:flex;width:auto;min-height:unset;background:none;border:0;box-shadow:none;color:white}
 .home24 .dkinfo{display:flex;flex-flow:row nowrap;align-items:center;gap:10px}
@@ -107,3 +105,30 @@
 #review24 .scroll24>canvas:first-of-type{max-height:42dvh;object-fit:contain}
 #lab24 .row24:last-child select{flex:1 1 25%}
 @media(max-width:480px){#lab24 .row24:last-child button{width:100%}#review24 .row24{font-size:13px}}
+#mural24 .aureole{opacity:.32}
+#acts24 .action24,#acts24 .action24:first-child,#etc24>*,#etc24>*:hover,#lobby .util24,#lobby .identity24,.switch24 button,.switch24 button.sel{
+ background:none;border:solid transparent;border-width:0 24px;border-image:var(--bi,url(btn_dark.webp)) 0 62 fill / 0 24px stretch;
+ clip-path:none;box-shadow:none;justify-content:center;border-radius:0;color:#ffedbf;text-shadow:0 1px 3px #000;padding:0 5px}
+#acts24 .action24{font-size:clamp(18px,2vw,25px);letter-spacing:.23em;filter:drop-shadow(0 6px 8px #0008)}
+#acts24 .action24:first-child,.switch24 button.sel{--bi:url(btn_gold.webp);color:#321c08;text-shadow:0 1px #ffe4a0}
+#acts24 .action24.blue,#etc24>*{--bi:url(btn_blue.webp)}
+#acts24 .action24.teal{--bi:url(btn_teal.webp)}
+#lobby .util24,#lobby .identity24{border-image-width:0 15px;border-width:0 15px;gap:4px}
+.switch24{background:none}.switch24 button{min-height:44px}
+#etc24>*:hover{filter:brightness(1.22)}
+.sheet24,.studio24{background:#081b2c;border:0 solid transparent;border-image:url(ui_panel.webp) 90 fill / 32px stretch;border-radius:0;padding:26px}
+@media(max-width:480px){#lobby .util24 svg{display:none}#etc24>*{font-size:14px;border-width:0 14px;border-image-width:0 14px}.sheet24{padding:20px}}
+.fx25note{position:fixed;top:21%;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;color:#fff2bc;background:#051426ed;border-block:1px solid #cfab60;text-align:center;padding:9px 23px;font-weight:bold;box-shadow:0 5px 12px #0008;pointer-events:none}
+.fx25note small{display:block;max-width:min(72vw,560px);font-weight:normal;color:#fff;line-height:1.55}
+.fx25note .finish25{display:block;margin:10px auto 0;width:clamp(60px,11vh,106px);aspect-ratio:560/812;background-size:cover;box-shadow:0 0 14px #f0c77d66}
+.fx25note{max-height:62dvh;overflow:hidden}
+
+/* Keep the original card and standee transforms untouched. */
+.negate25{position:fixed;pointer-events:none;z-index:80;transform:translate(-50%,-50%);display:flex;align-items:center;gap:12px;color:#fff0d2;font-weight:bold}
+.negate25 b{display:block;white-space:nowrap;color:#ffe1dd;background:#450f1df5;border:2px solid #ff9389;padding:3px 9px;font-size:clamp(15px,2.1vh,23px);letter-spacing:.12em;box-shadow:0 0 14px #f3374977;transform:rotate(-9deg)}
+.negate25.detached{top:25%;left:50%;width:max-content;max-width:92vw;background:#081322f2;padding:8px 14px;border-block:1px solid #b69b62}
+.negate25 i{flex:none;width:42px;aspect-ratio:560/812;background-size:cover}
+
+.quick252{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:88vw;padding:5px 22px 5px 10px;background:linear-gradient(100deg,#0a1527fa,#172c43ed);color:#ffe8ad;font:bold clamp(14px,2vh,21px) serif;border-block:1px solid #ccad70;box-shadow:0 4px 18px #0006;pointer-events:none;z-index:75}
+.quick252.opp{color:#ffc6bb;border-color:#d99380}
+.quick252 i{width:clamp(30px,5vh,50px);aspect-ratio:560/812;background-size:cover;flex:none}

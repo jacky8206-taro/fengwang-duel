@@ -21,3 +21,10 @@
 .fieldLive .hand .card:hover::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(117deg,transparent calc(var(--shine,50%) - 27%),#ffe7af20,#e8ffff73 var(--shine,50%),#78eff82a,transparent calc(var(--shine,50%) + 26%));mix-blend-mode:screen;pointer-events:none}
 }
 #fieldCanvas[hidden]{display:none}
+.ambient25{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ambient25>div{height:50%;position:relative;overflow:hidden}
+.ambient25 i{position:absolute;width:3px;height:3px;top:105%;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor;opacity:0;animation:ember25 linear infinite}
+.ambient25 .xmas i,.ambient25 .glacier i,.ambient25 .forest i{animation-direction:reverse}
+.ambient25 .forest i{width:8px;height:4px;border-radius:90% 0}
+@keyframes ember25{0%{opacity:0}22%,71%{opacity:.48}100%{top:-5%;opacity:0;transform:translateX(14px) rotate(185deg)}}
+@media(prefers-reduced-motion:reduce){.ambient25{display:none}}

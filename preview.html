@@ -4,13 +4,13 @@ body{margin:0;background:#060c1a url(ui_board.webp) center/cover fixed;color:whi
 main{min-height:100vh;background:#04091cb3;display:grid;place-content:center;gap:14px}img{height:48vh;max-width:80vw;object-fit:contain;margin:auto;box-shadow:0 14px 54px #000}
 button,select,a{color:#ffe8ad;background:#101a30;border:1px solid #987b43;font-size:16px;padding:10px;border-radius:5px;cursor:pointer;text-decoration:none}nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}select{max-width:92vw;margin:auto}button:hover{background:#354160}h2{letter-spacing:.15em;margin:0}
 </style><main><h2>封王決鬥　演出圖鑑</h2><img id="art"><select aria-label="卡牌"></select><nav><button id="prev">上一張</button><button id="go">播放演出</button><button id="testHit">攻擊試播</button><button id="next">下一張</button><a href="index.html">進入遊戲</a></nav><div id="msg">播放中點擊即可略過</div></main>
-<script src="engine.js?v=1212fx3d"></script><link rel="stylesheet" href="cinematic.css?v=1212fx3d">
+<script src="engine.js?v=251"></script><link rel="stylesheet" href="cinematic.css?v=1212fx3d">
 <link rel="stylesheet" href="v23.css?v=23">
 <script>if(location.protocol==='file:')document.write('<script src="tools/local23.js"><'+'/script>')</script>
 <script src="three.min.js"></script>
 <script src="profiles.js?v=1212fx3d"></script>
 <script src="legend.js?v=23"></script>
-<script src="cinematic.js?v=23"></script>
+<script src="cinematic.js?v=251"></script>
 <script>
 const pick=document.querySelector('select');
 for(const c of Object.values(FW.D))pick.add(new Option(String(c.img).padStart(3,0)+'　'+c.name,c.img));

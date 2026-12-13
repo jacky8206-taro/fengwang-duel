@@ -4,13 +4,23 @@
 const T=window.THREE, TAU=Math.PI*2, {sin,cos,pow}=Math;
 const sat=x=>Math.min(1,Math.max(0,x)), ease=x=>1-pow(1-sat(x),3);
 let renderer, active, failed=false;
-const images=new Map();
+const images=new Map(),decodeLog=[];
+function recordDecode(id,start,status){
+  decodeLog.push({id,status,ms:Math.round(performance.now()-start)});
+  if(decodeLog.length>64)decodeLog.shift();
+}
 function prepare(id){
   const src=DuelProfiles[id]?.art;
   if(!src||!T||failed||images.has(src)) return;
   const img=new Image();
   img.src=window.LocalDuelArt?.[src]||src;
-  images.set(src,img);
+  const start=performance.now();
+  const ready=img.decode().then(()=>{recordDecode(id,start,'ready');return true},()=>{
+    recordDecode(id,start,'error');
+    if(images.get(src)?.img===img)images.delete(src);
+    return false;
+  });
+  images.set(src,{img,ready});
   if(images.size>10)images.delete(images.keys().next().value);
 }
 function stop(){active?.();}
@@ -226,7 +236,7 @@ function play(id,{opp=false,who='',desc='',k='act',big=false,special=false,ms=14
   const p=DuelProfiles[id],card=FW.D[id];
   if(!p||!T||failed)return Promise.resolve(false);
   prepare(id);
-  const img=images.get(p.art);
+  const {img,ready}=images.get(p.art);
   return new Promise(resolve=>{
     const root=document.createElement('div'),scene=new T.Scene();
     const camera=new T.PerspectiveCamera(42,innerWidth/innerHeight,.1,90);
@@ -273,7 +283,7 @@ function play(id,{opp=false,who='',desc='',k='act',big=false,special=false,ms=14
             if(t>=.34&&!hitOnce){
               hitOnce=true;
               sound(['ward','lock'].includes(p.motion)?'block':p.motion==='burst'?'destroy':'impact',{vol:big?.92:.66,rate:big?.76:.94});
-              shake(big?3:2);
+              // Camera kick belongs only to this full-screen scene.
             }
             const phase=t<.34?t:t<.399?.34:.34+(t-.399)*.66/.601;
             const q=ease((phase-.34)/.59),hit=t<.34?0:Math.exp(-16*(t-.34));
@@ -291,8 +301,10 @@ function play(id,{opp=false,who='',desc='',k='act',big=false,special=false,ms=14
         timer=setTimeout(finish,ms+1200);
       }catch(e){failed=true;abort(e)}
     }
-    timer=setTimeout(()=>finish(false),600);
-    if(img.complete&&img.naturalWidth)start();else img.decode().then(start,abort);
+    const waiting=performance.now();
+    timer=setTimeout(()=>{recordDecode(id,waiting,'timeout');finish(false)},600);
+    if(img.complete&&img.naturalWidth)start();
+    else ready.then(ok=>{if(!ended){if(ok)start();else finish(false)}});
   });
 }
 /* 攻擊與終結共用發動演出的 WebGL context，落點由戰鬥動畫通知。 */
@@ -340,5 +352,5 @@ function attack(id,from,to,{av=0,blocked=false,final=false,ms=420,auto=false,sou
     return {hit,done,stop:finish};
   }catch(err){console.warn('攻擊演出降級',err);finish();return null}
 }
-window.Cinematic={prepare,play,stop,attack};
+window.Cinematic={prepare,play,stop,attack,decodeStats:()=>decodeLog.map(x=>({...x}))};
 })();

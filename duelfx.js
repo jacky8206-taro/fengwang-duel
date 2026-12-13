@@ -32,24 +32,25 @@ const wait = ms => H.wait ? H.wait(ms) : sleep(ms);
 /* 延遲出現的小特效：若玩家已點擊略過就不再出現 */
 /* 音效：略過中就不播 */
 const snd = (n, o) => { if (H.sfx && !(H.skipping && H.skipping())) H.sfx(n, o); };
-const soon = (fn, ms) => setTimeout(() => { if (!(H.skipping && H.skipping())) fn(); }, ms);
+const timers25=new Set();
+function soon(fn,ms){
+  const timer=setTimeout(()=>{timers25.delete(timer);if(!H.skipping())fn()},ms);
+  timers25.add(timer);
+}
+FX.cancel25=()=>{for(const timer of timers25)clearTimeout(timer);timers25.clear();LAST_HIT=null};
 function later(n, ms) { setTimeout(() => n.remove(), ms); return n; }
 const rnd = (a, b) => a + Math.random() * (b - a);
 FX.rect = rect;
 FX.dbg = () => ({ big: H.big(), T: H.T(), lite: lite() });
 
 /* ---------- 共用小特效 ---------- */
-function shake(lv) {
-  if (RM.matches) return; const st = $('#stage'); if (!st) return;
-  st.classList.remove('shake', 'shake2', 'shake3'); void st.offsetWidth; st.classList.add(lv >= 3 ? 'shake3' : lv === 2 ? 'shake2' : 'shake');
-  if (lv >= 2) { const g = $('#game'); g.classList.remove('jolt'); void g.offsetWidth; g.classList.add('jolt'); }
+// Shake only the decorative impact layer. Grid, portraits and HUD stay fixed.
+function shake(lv){
+  if(!H.big()||H.skipping()||lv<2)return;
+  const wrap=layer(),d=lv===3?5:3;
+  anim(wrap,[{transform:'none'},{transform:'translate('+d+'px,-2px)'},{transform:'translate(-'+d+'px,1px)'},{transform:'none'}],{duration:135});
 }
-FX.shake = shake;
-function punchStage() {
-  if (RM.matches) return; const st = $('#stage'); if (!st) return;
-  st.classList.remove('punch'); void st.offsetWidth; st.classList.add('punch');
-  setTimeout(() => st.classList.remove('punch'), 110);
-}
+FX.shake=shake;
 function flash(kind, ms) { const f = later(mk('scrflash ' + (kind || '')), ms || 260); f.style.animationDuration = (ms || 260) + 'ms'; }
 FX.flash = flash;
 function sparks(x, y, n, cls, dist) {
@@ -160,6 +161,7 @@ async function impactFrame(x, y, opt) {
   } finally {
     if (post) post.remove();
   }
+  if(H.skipping())return;
   // 回彩瞬間：高速方向性拖尾粒子往外噴發
   const dist = Math.min(innerWidth, innerHeight) * (opt.lethal ? .48 : opt.direct ? .42 : opt.heavy ? .36 : .28);
   const mainCls = (opt.direct || opt.lethal) ? 'fire' : opt.mine ? 'gold' : 'pink';
@@ -384,7 +386,7 @@ FX.declare = async function (aEl, target, atkVal, mine) {
   const f = fig || at(size(mk('fly atkfly' + (mine ? '' : ' o')), ra.w, ra.h), ra.l, ra.t); if (!fig) { f.style.backgroundImage = aEl.style.backgroundImage; aEl.style.visibility = 'hidden'; }
   const deg = ang * 180 / Math.PI;
   const tilt = Math.max(-18, Math.min(18, (mine ? deg + 90 : deg - 90) * .25));
-  const upA = startAnim(f, [{ transform: 'none' }, { transform: 'translateY(-' + (ra.h * .22) + 'px) scale(1.22) rotate(' + tilt + 'deg)', offset: .35 }, { transform: 'translateY(-' + (ra.h * .22) + 'px) scale(1.22) rotate(' + tilt + 'deg)', offset: .8 }, { transform: 'none' }], { duration: 980 * T + 120, easing: 'cubic-bezier(.3,.9,.3,1)' });
+  const upA = startAnim(f, [{ transform: 'none' }, { transform: 'translateY(-' + (ra.h * .04) + 'px) scale(1.06) rotate(' + tilt + 'deg)', offset: .35 }, { transform: 'translateY(-' + (ra.h * .04) + 'px) scale(1.06) rotate(' + tilt + 'deg)', offset: .8 }, { transform: 'none' }], { duration: 980 * T + 120, easing: 'cubic-bezier(.3,.9,.3,1)' });
   // 瞄準線與鎖定準星
   const aim = at(mk('aim' + (mine ? '' : ' o')), ra.x, ra.y); aim.style.width = len + 'px'; aim.style.transform = 'translateY(-50%) rotate(' + ang + 'rad)'; aim.style.setProperty('--ad', (900 * T + 100) + 'ms');
   const lk = size(at(mk('lockon' + (mine ? '' : ' o'), null, '<i></i><i></i>'), rb.x, rb.y), Math.max(70, Math.min(170, rb.w * 1.4))); lk.style.setProperty('--ad', (900 * T + 100) + 'ms');
@@ -413,14 +415,18 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
     const identity=+aEl.dataset.i;
     shot=H.big()&&!H.skipping()&&window.Cinematic?.attack(identity,ra,rb,{av:info.av,blocked:info.def&&info.av<=info.dv,ms:330*T+80});
     if(shot)f.classList.add('combatPose23');
-    // 蓄力後衝刺，留下殘影
-    const back = 'translate(' + (-dx * .08) + 'px,' + (-dy * .08) + 'px) scale(1.15)';
-    const lunge = 'translate(' + dx * .86 + 'px,' + dy * .86 + 'px) scale(1.3)';
+    const close=['blade','slam','gear','train'].includes(window.Legend?.skills[identity]?.kind);
+    const stride=close?Math.min(.22,ra.w*.44/Math.max(1,Math.hypot(dx,dy))):0;
+    const back='scale(1.055)';
+    const lunge='translate('+dx*stride+'px,'+dy*stride+'px) scale(1.09)';
     soon(() => snd('dash'), 120 * T);
     a1 = startAnim(f, [{ transform: 'none' }, { transform: back }], { duration: 160 * T + 40, easing: 'ease-out', fill: 'forwards' });
     if (a1) await a1.finished.catch(() => { });
-    const comet = at(mk('comet' + (info.mine ? '' : ' o')), ra.x, ra.y); comet.style.width = Math.hypot(dx, dy) + 'px'; comet.style.transform = 'translateY(-50%) rotate(' + ang + 'rad)'; later(comet, 520);
-    if (!lite() && !fig) for (let k = 1; k <= 3; k++) soon(() => { const g = at(size(mk('fx-ghost'), ra.w, ra.h), ra.l + dx * k * .22, ra.t + dy * k * .22); g.style.backgroundImage = aEl.style.backgroundImage; later(g, 380); }, k * 34 * T);
+    if(H.skipping())return;
+    if(!shot){
+      const comet=at(mk('comet'+(info.mine?'':' o')),ra.x,ra.y);
+      comet.style.width=Math.hypot(dx,dy)+'px';comet.style.transform='translateY(-50%) rotate('+ang+'rad)';later(comet,400);
+    }
     a2 = startAnim(f, [{ transform: back }, { transform: lunge }], { duration: 170 * T + 40, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' });
     if (a1) { try { a1.cancel(); } catch (e) { } a1 = null; }
     if (a2) await a2.finished.catch(() => { });
@@ -428,14 +434,15 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
     f.classList.remove('combatPose23');
     if(H.skipping()){if(shot)shot.stop();return}
     if(shot)shot.hit();
-    if(H.big()&&!(info.def&&info.av<=info.dv))window.Field3D?.fracture(tgtEl,!info.mine,info.av>=3000?2:1);
-    LAST_HIT = { x: rb.x, y: rb.y, t: performance.now() };
+    const counter=info.av<info.dv;
+    const contact=counter?ra:rb;
+    LAST_HIT=info.hitId&&info.damage?.some(n=>n>0)?{x:contact.x,y:contact.y,id:info.hitId}:null;
     snd('impact'); if (H.haptic) H.haptic(20);
     if (info.def && info.av <= info.dv) snd('block', { delay: .02 }); else if (info.def) snd('chain_break', { vol: .7, rate: .8 });
     const S = Math.max(rb.w, ra.w);
     const blocked = info.def && info.av <= info.dv, broke = info.def && info.av > info.dv;
     const heavy = !blocked && (info.direct || (info.av != null && info.av >= 1800));
-    if (tgtEl && !blocked) { const sk = tfig || tgtEl; sk.classList.remove('struck'); void sk.offsetWidth; sk.classList.add('struck'); setTimeout(() => sk.classList.remove('struck'), 500); }
+    if (tgtEl && !blocked) { const sk = counter ? (fig||aEl) : (tfig || tgtEl); sk.classList.remove('struck'); void sk.offsetWidth; sk.classList.add('struck'); setTimeout(() => sk.classList.remove('struck'), 500); }
     if (blocked || broke) {
       H.vfx('shield', rb.x, rb.y, S * 2.2, S * 2.2, 'v-shield', 900 * T + 100);
       if (FXC()) FXC().shieldBlock(rb.x, rb.y, S * 1.45, broke);
@@ -443,37 +450,26 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
     if (broke) soon(() => shieldShatter(rb.x, rb.y, S * 1.1), 160 * T);
     if (!blocked) {
       // 命中瞬間同步程序化衝擊幀（重擊／直擊：雙段黑白反相閃幀＋命中頓幀；輕擊：命中點放射星爆）
-      H.vfx('slash', rb.x, rb.y, S * 3.4, S * 1.7, 'v-slash', 560 * T + 100, ang - Math.PI / 6);
-      await impactFrame(rb.x, rb.y, { heavy, direct: !!info.direct, mine: !!info.mine, ang, S, hitStop: 80 });
-      if (FXC()) FXC().slashHit(rb.x, rb.y, ang, { heavy, direct: !!info.direct, mine: !!info.mine, S });
-      // 回彩爆發：衝擊波、粒子、短震與鏡頭衝擊
-      H.vfx('burst', rb.x, rb.y, S * 2.6, S * 2.6, 'v-burst', 640 * T + 100);
-      ring(rb.x, rb.y, S * 3.2, 'white', 520); if (!lite()) ring(rb.x, rb.y, S * 4.6, 'gold thin', 760);
-      const waveR = Math.min(innerWidth, innerHeight) * (info.direct ? .65 : .55);
-      ring(rb.x, rb.y, waveR, 'hitwave' + (info.direct ? ' direct' : ''), 420);
-      const sp = later(mk('spdl-scr' + (info.direct ? ' direct' : '')), 300);
-      sp.style.setProperty('--ox', (rb.x / Math.max(1, innerWidth) * 100).toFixed(1) + '%');
-      sp.style.setProperty('--oy', (rb.y / Math.max(1, innerHeight) * 100).toFixed(1) + '%');
-      at(size(later(mk('spdl'), 460), S * 5.5), rb.x, rb.y);
-      sparks(rb.x, rb.y, 22, info.mine ? 'gold' : 'pink', S * 1.6);
-      flash(info.direct ? 'direct' : 'white', info.direct ? 200 : 120);
-      punchStage();
-      shake(info.direct ? 3 : 2);
+      if(!shot)H.vfx('slash',contact.x,contact.y,S*3.4,S*1.7,'v-slash',510*T+100,ang-Math.PI/6);
+      await impactFrame(contact.x,contact.y,{heavy,direct:!!info.direct,mine:info.mine!==counter,ang,S,hitStop:80});
+      if(H.skipping())return;
+      if(!shot&&FXC())FXC().slashHit(contact.x,contact.y,ang,{heavy,direct:info.direct,mine:info.mine!==counter,S});
+      ring(contact.x,contact.y,S*3.2,'white',450);
+      shake(info.direct?3:2);
     } else {
       H.vfx('burst', rb.x, rb.y, S * 2.2, S * 2.2, 'v-burst', 540 * T + 100);
       ring(rb.x, rb.y, S * 2.8, 'cyan', 480);
       sparks(rb.x, rb.y, 16, 'cyan', S * 1.4);
       flash('soft', 110);
-      punchStage();
       shake(1);
       await wait(90);
     }
     // 收回（先啟動收回動畫、立即取消 a2 的 forwards 殘留，避免收回結束瞬間閃回目標點）
-    a3 = startAnim(f, [{ transform: lunge }, { transform: blocked ? 'translate(' + (-dx * .12) + 'px,' + (-dy * .12) + 'px) rotate(' + (rnd(-1, 1) > 0 ? 12 : -12) + 'deg)' : 'translate(' + dx * .4 + 'px,' + dy * .4 + 'px) scale(1.1)', offset: .45 }, { transform: 'none' }], { duration: (blocked ? 520 : 380) * T + 60, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    a3=startAnim(f,[{transform:lunge},{transform:'none'}],{duration:240*T+50,easing:'ease-out'});
     if (a2) { try { a2.cancel(); } catch (e) { } a2 = null; }
     if (a3) await a3.finished.catch(() => { });
   } finally {
-    if (shot && H.skipping()) shot.stop();
+    if (shot) shot.stop();
     f.classList.remove("combatPose23");
     [a1, a2, a3].forEach(a => { if (a) try { a.cancel(); } catch (e) { } });
     if (fig) clearFigAnims(fig); else { f.remove(); aEl.style.visibility = ''; }
@@ -483,7 +479,7 @@ function shieldShatter(x, y, R) {
   for (let k = 0; k < (lite() ? 8 : 14); k++) { const s = at(mk('hexf'), x + rnd(-R * .4, R * .4), y + rnd(-R * .4, R * .4)); const z = rnd(10, 22); size(s, z, z * 1.1); const a = rnd(0, Math.PI * 2), d = rnd(R * .5, R * 1.4);
     anim(s, [{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * d + 'px),calc(-50% + ' + Math.sin(a) * d + 'px)) rotate(' + rnd(-300, 300) + 'deg) scale(.4)', opacity: 0 }], { duration: rnd(500, 850), easing: 'cubic-bezier(.2,.7,.3,1)' }).then(() => s.remove()); }
 }
-FX.lastHit = () => LAST_HIT && performance.now() - LAST_HIT.t < 2500 ? LAST_HIT : null;
+FX.lastHit = id => id && LAST_HIT?.id===id ? LAST_HIT : null;
 
 /* ---------- 破壞 ---------- */
 FX.destroy = function (r, gyEl) {
@@ -567,7 +563,7 @@ FX.clearCracks = function () {
   const cr = $('#cracks');
   if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); }
 };
-FX.finalBlow = async function (pt, side) {
+FX.finalBlow = async function (pt, side, event={}) {
   snd('final'); if (H.haptic) H.haptic([30, 40, 60]);
   if (H.duck) H.duck(.25, 4);
   const cr = $('#cracks'); if (cr && cr.children.length) cr.classList.add('final');
@@ -578,32 +574,41 @@ FX.finalBlow = async function (pt, side) {
     flash('gold', 420);
     await wait(420 * T);
   }
+  if(H.skipping())return;
   const p = clampPt(pt || { x: innerWidth / 2, y: innerHeight * .3 }, innerWidth * .2, innerHeight * .2);
   await impactFrame(p.x, p.y, { heavy: true, direct: true, lethal: true, mine: true, ang: -0.78, S: Math.min(innerWidth, innerHeight) * .26 });
-  if(big&&!H.skipping()){
-    window.Field3D?.fracture(null,side===0,3);
-    const center=H.center(side===0);
-    window.Cinematic?.attack(1,center,center,{av:4000,final:true});
+  if(H.skipping())return;
+  if(big){
+    const card=window.FW?.D[event.source];
+    const label=mk('fx25note');
+    label.textContent=(card?card.name:event.why||'決鬥')+' · 決勝一擊';
+    later(label,1100);
+    if(card){
+      const portrait=mk('finish25',label);
+      portrait.style.backgroundImage=H.BG(event.source);
+      label.style.borderColor=window.DuelProfiles?.[event.source]?.a||'#f2cd7a';
+    }
+    if(FXC())FXC().finalBlow(p.x,p.y);
+    shake(3);
   }
-  if (FXC()) FXC().finalBlow(p.x, p.y);
-  flash('white', 300); punchStage(); shake(3);
   ring(p.x, p.y, Math.min(innerWidth, innerHeight) * 1.1, 'white big', 900); ring(p.x, p.y, Math.min(innerWidth, innerHeight) * .7, 'gold', 700);
   at(size(later(mk('spdl big'), 800), Math.max(innerWidth, innerHeight) * 1.3), p.x, p.y);
   if (big) { const c = side == null ? p : H.center(side === 0); crackAt(c.x, c.y, Math.min(innerWidth, innerHeight) * .42); }
   sparks(p.x, p.y, 40, 'gold', 320);
 };
-FX.damage = async function (side, n, lpEl, plateEl, heal) {
+FX.damage = async function (side, n, lpEl, plateEl, heal, event={}) {
   const T = H.T(); const pr = rect(plateEl);
-  const hit = !heal && FX.lastHit();
+  const hit=!heal&&FX.lastHit(event.hitId);LAST_HIT=null;
   const cur = +lpEl.textContent || 0, to = Math.max(0, cur + (heal ? n : -n));
   const lethal = !heal && to <= 0 && cur > 0;
-  if (!heal && n > 0) addPersistentCrack(side, hit);
-  if (lethal) await FX.finalBlow(hit || pr, side);
+  if (!heal && n > 0 && event.why && H.big()) addPersistentCrack(side, hit);
+  if (lethal) await FX.finalBlow(hit || pr, side,event);
+  if(H.skipping())return;
   if (!lethal) snd(heal ? 'heal' : 'damage');
   const p = clampPt(hit || H.center(side === 0), Math.min(220, innerWidth * .26), Math.min(150, innerHeight * .2));
   const big = at(mk('dmgx' + (heal ? ' heal' : '') + (lethal ? ' lethal' : ''), null, '<i class="dx-ring"></i><b>' + (heal ? '+' : '') + n + '</b>'), p.x, p.y);
   big.style.setProperty('--dd', (1250 * T + 300) + 'ms'); later(big, 1250 * T + 320);
-  if (!heal) { H.vfx('burst', pr.x, pr.y, 240, 240, 'v-burst', 700 * T + 100); if (!hit && !lethal && FXC()) FXC().dmgBurst(p.x, p.y, 115); const vg = later(mk('vign ' + (side === 0 ? 'me' : 'opp')), 900); vg.addEventListener('animationend', () => vg.remove(), { once: true }); if (!hit) shake(1); }
+  if (!heal) { if(!lethal&&!hit) H.vfx('burst', pr.x, pr.y, 240, 240, 'v-burst', 700 * T + 100); if (!hit && !lethal && FXC()) FXC().dmgBurst(p.x, p.y, 115); const vg = later(mk('vign ' + (side === 0 ? 'me' : 'opp')), 900); vg.addEventListener('animationend', () => vg.remove(), { once: true }); if (!hit) shake(1); }
   else { H.vfx('heal', pr.x, pr.y - 20, 260, 260, 'v-heal', 1200 * T + 100); if (FXC()) FXC().healAura(pr.x, pr.y, 110); }
   plateEl.classList.remove('hit', 'healed'); void plateEl.offsetWidth; plateEl.classList.add(heal ? 'healed' : 'hit');
   // 生命值條：主條立刻縮，白色殘影延遲跟上
