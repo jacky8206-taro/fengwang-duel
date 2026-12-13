@@ -139,4 +139,17 @@ function fixture(answer){
       assert([].concat(ans).every(id=>opts.some(o=>o.id===id)));
     }
   });
+  await test('2.5.3 invalid AI output is repaired before engine retries',async()=>{
+    const {safeDecision}=require('../ai');
+    const opts=[{id:7},{id:8}],pick={kind:'pick',opts,min:1,max:1};
+    assert.equal(safeDecision(pick,[8]),8);
+    assert.equal(safeDecision({...pick,cancel:true},99),null);
+    assert.deepEqual(safeDecision({...pick,multi:true,min:2,max:2},[7,7]),[7,8]);
+    assert.deepEqual(safeDecision({...pick,multi:true},8),[8]);
+    assert.equal(safeDecision({kind:'response',opts:[{id:'pass'},...opts]},99),'pass');
+    assert.equal(safeDecision({kind:'idle',opts:[{id:6,k:'ep'},...opts]},99),6);
+    let attempts=0;
+    const {d}=fixture((p,q)=>{attempts++;return safeDecision(q,[8])});
+    assert.equal(await d.ask(1,pick),8);assert.equal(attempts,1);
+  });
 })().catch(e=>{console.error(e);process.exitCode=1});

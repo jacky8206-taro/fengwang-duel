@@ -132,3 +132,9 @@
 .quick252{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:88vw;padding:5px 22px 5px 10px;background:linear-gradient(100deg,#0a1527fa,#172c43ed);color:#ffe8ad;font:bold clamp(14px,2vh,21px) serif;border-block:1px solid #ccad70;box-shadow:0 4px 18px #0006;pointer-events:none;z-index:75}
 .quick252.opp{color:#ffc6bb;border-color:#d99380}
 .quick252 i{width:clamp(30px,5vh,50px);aspect-ratio:560/812;background-size:cover;flex:none}
+
+/* Practice status leaves the card zones interactive. */
+#duelWait:not([hidden]){display:flex;align-items:center;gap:10px;position:fixed;left:50%;top:calc(12% + env(safe-area-inset-top));transform:translateX(-50%);z-index:25;pointer-events:none;color:#f8dfaa;font-size:13px;letter-spacing:.06em;padding:6px 13px;background:#08182bee;border:1px solid #ad8d55;border-radius:18px;box-shadow:0 3px 12px #0006;max-width:90vw;width:max-content}
+#duelWait[hidden],#waitBack[hidden],#exportDiagnostic[hidden]{display:none}
+#waitBack{pointer-events:auto;border:0;border-radius:13px;padding:5px 12px;color:#21160c;background:#eed49b;font:inherit;white-space:nowrap}
+#exportDiagnostic{margin-top:10px;flex-shrink:0}

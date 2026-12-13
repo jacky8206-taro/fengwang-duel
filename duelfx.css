@@ -298,9 +298,6 @@
 @keyframes fbmRun{from{transform:translateY(0)}to{transform:translateY(-50%)}}
 @keyframes fbmIn{from{translate:calc(-120% * var(--dir,1)) 0}}
 @keyframes fbmOut{to{opacity:0}}
-.crack{position:absolute;pointer-events:none;z-index:6;max-width:none;transform:rotate(var(--rot,0deg)) scaleX(var(--fl,1));animation:crackIn .34s cubic-bezier(.1,.8,.3,1) both,crackFade 2.6s ease-in both;filter:drop-shadow(0 0 5px rgba(255,236,190,.55))}
-@keyframes crackIn{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}
-@keyframes crackFade{0%,70%{opacity:1}100%{opacity:0}}
 .debris{position:absolute;pointer-events:none;border-radius:2px;background:linear-gradient(135deg,#bba98a,#5d5240);box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 
 /* ===== 無效封印 ===== */
@@ -328,7 +325,7 @@ body.narrow .ch-big{-webkit-text-stroke-width:2px}
 body.narrow .chv .c-word b{font-size:64px}
 
 @media (prefers-reduced-motion:reduce){
-  .gate,.mats .m-vortex,.chv .c-lines,.spdl,.spdl-scr,.imp-post,.imp-spikes,.imp-x,.streak,.fbm,.crack,.debris,.smoke,.fx-ghost{display:none!important}
+  .gate,.mats .m-vortex,.chv .c-lines,.spdl,.spdl-scr,.imp-post,.imp-spikes,.imp-x,.streak,.fbm,.debris,.smoke,.fx-ghost{display:none!important}
   #stage.shake2,#stage.shake3,#stage.punch,#game.jolt{animation:none}
   .zone.picked .card{animation:none}
 }

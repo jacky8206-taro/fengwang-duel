@@ -1131,9 +1131,8 @@ body.land #pickBar #pkBtns{right:106px;bottom:calc(10px + env(safe-area-inset-bo
 @keyframes tglow{0%,100%{opacity:.28}50%{opacity:.46}}
 #cracks{position:absolute;inset:0;z-index:2;translate:0 0 1px;border-radius:inherit;overflow:hidden;pointer-events:none}
 #plane .zone .card,#plane .pile{translate:0 0 2px}
-#cracks .pcrack{position:absolute;pointer-events:none;max-width:none;opacity:.9;transform:rotate(var(--rot,0deg)) scaleX(var(--fl,1));animation:pcrackIn .36s cubic-bezier(.1,.8,.3,1) both;transition:filter .25s,opacity .25s}
-@keyframes pcrackIn{from{clip-path:circle(0% at 50% 50%);opacity:.2}to{clip-path:circle(75% at 50% 50%);opacity:.9}}
-#cracks.final .pcrack{mix-blend-mode:normal;opacity:1;filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 12px rgba(255,236,170,.95))}
+#cracks canvas{display:block;width:100%;height:100%;pointer-events:none}
+#cracks.final canvas{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 12px #ffecaa)}
 @media (prefers-reduced-motion:reduce){#plane .turnglow{animation:none}.zone .card.sel,.zone.can-atk .card,#plate1.direct-tgt,.zone.zpick{animation:none}}
 
 /* ===== 動作鈕質感升級：沿用遊戲內的金色花紋獎章外框＋各類型彩色玻璃＋高光（有 ui_btn_xxx.webp 專屬圖時再改用圖片） ===== */

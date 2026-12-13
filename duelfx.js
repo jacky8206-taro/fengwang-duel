@@ -526,42 +526,67 @@ FX.statDelta = function (zone, delta) {
 /* ---------- 傷害 ---------- */
 const CRK_N = 6, CRK_Q = (() => { const sc = document.querySelector('script[src*="duelfx.js"]'); const m = sc && sc.src.match(/\?v=[^&]*/); return m ? m[0] : ''; })();
 const crackUrl = k => 'ui_crack_0' + k + '.webp' + CRK_Q;
-const pickCrack = (() => { let last = 0; return () => { let k; do { k = 1 + Math.floor(Math.random() * CRK_N); } while (k === last); last = k; return k; }; })();
-try { for (let k = 1; k <= CRK_N; k++) { const im = new Image(); im.src = crackUrl(k); } } catch (e) { }
-function crackAt(x, y, R) {
-  const sz = R * 2.6;
-  const im = document.createElement('img'); im.className = 'crack'; im.alt = ''; im.draggable = false; im.src = crackUrl(pickCrack());
-  im.style.cssText = 'left:' + (x - sz / 2).toFixed(0) + 'px;top:' + (y - sz / 2).toFixed(0) + 'px;width:' + sz.toFixed(0) + 'px;height:' + sz.toFixed(0) + 'px;--rot:' + Math.floor(rnd(0, 360)) + 'deg;--fl:' + (Math.random() < .5 ? -1 : 1);
-  layer().appendChild(im); setTimeout(() => im.remove(), 2600);
+// The board owns the scar texture. Never put a second crack in the shaking FX layer.
+const scarArt=Array.from({length:CRK_N},(_,i)=>{
+  const image=new Image();
+  image.src=crackUrl(i+1);
+  return image;
+});
+function debrisAt(x, y, R) {
   for (let k = 0; k < (lite() ? 8 : 18); k++) { const s = at(mk('debris'), x, y); const z = rnd(5, 14); size(s, z, z * rnd(.6, 1.2)); const a = rnd(0, Math.PI * 2), dd = rnd(R * .4, R * 1.2);
     anim(s, [{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * dd + 'px),calc(-50% + ' + (Math.sin(a) * dd * .7 - 60) + 'px)) rotate(' + rnd(-400, 400) + 'deg)', opacity: 1, offset: .55 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * dd * 1.2 + 'px),calc(-50% + ' + (Math.sin(a) * dd * .7 + 80) + 'px)) rotate(' + rnd(-600, 600) + 'deg)', opacity: 0 }], { duration: rnd(800, 1300), easing: 'cubic-bezier(.2,.6,.5,1)' }).then(() => s.remove()); }
 }
-function addPersistentCrack(side, screenPt) {
-  const pl = $('#plane'), cr = $('#cracks');
-  if (!pl || !cr) return;
-  const pw = pl.offsetWidth, ph = pl.offsetHeight;
-  if (!pw || !ph) return;
-  const pr = pl.getBoundingClientRect();
-  let lx = pw * (.5 + rnd(-.22, .22));
-  let ly = ph * (side === 1 ? .25 : .75);
-  if (screenPt && pr.width > 10 && pr.height > 10) {
-    lx = (screenPt.x - pr.left) / pr.width * pw + rnd(-16, 16);
-    ly = (screenPt.y - pr.top) / pr.height * ph + rnd(-12, 12);
+// Store each mark once in board coordinates. No frame loop or per-image CSS transforms.
+const scars=[];
+let scarCanvas=null,lastArt=-1;
+function drawScars(){
+  const canvas=scarCanvas;
+  if(!canvas||!canvas.isConnected)return;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  const w=canvas.width,h=canvas.height;
+  ctx.clearRect(0,0,w,h);
+  ctx.globalAlpha=.9;
+  for(const mark of scars){
+    if(!mark.image.naturalWidth)continue;
+    const size=w*mark.scale;
+    ctx.save();
+    ctx.translate(mark.x*w,mark.y*h);
+    ctx.rotate(mark.angle);
+    ctx.scale(mark.flip,1);
+    ctx.drawImage(mark.image,-size/2,-size/2,size,size);
+    ctx.restore();
   }
-  lx = Math.max(pw * .12, Math.min(pw * .88, lx));
-  ly = side === 1
-    ? Math.max(ph * .08, Math.min(ph * .44, ly))
-    : Math.max(ph * .56, Math.min(ph * .92, ly));
-  const sz = Math.max(60, pw * rnd(.30, .42));
-  const im = document.createElement('img');
-  im.className = 'pcrack'; im.alt = ''; im.draggable = false; im.src = crackUrl(pickCrack());
-  im.style.cssText = 'left:' + (lx - sz / 2).toFixed(1) + 'px;top:' + (ly - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px;--rot:' + Math.floor(rnd(0, 360)) + 'deg;--fl:' + (Math.random() < .5 ? -1 : 1);
-  cr.appendChild(im);
-  while (cr.children.length > 12) cr.removeChild(cr.firstChild);
 }
-FX.clearCracks = function () {
-  const cr = $('#cracks');
-  if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); }
+function addPersistentCrack(side,screenPt){
+  const root=$('#cracks');
+  if(!root||!root.clientWidth||!root.clientHeight)return;
+  if(!scarCanvas){
+    scarCanvas=document.createElement('canvas');
+    scarCanvas.width=Math.min(1600,Math.max(800,Math.round(root.clientWidth*2)));
+    scarCanvas.height=Math.round(scarCanvas.width*root.clientHeight/root.clientWidth);
+    scarCanvas.setAttribute('aria-hidden','true');
+    root.appendChild(scarCanvas);
+  }
+  const r=root.getBoundingClientRect();
+  let x=rnd(.28,.72),y=side === 1 ? .25 : .75;
+  if(screenPt&&r.width>10&&r.height>10){
+    x=Math.max(.12,Math.min(.88,(screenPt.x-r.left)/r.width));
+    const t=(screenPt.y-r.top)/r.height;
+    y=side===1?Math.max(.08,Math.min(.44,t)):Math.max(.56,Math.min(.92,t));
+  }
+  const index=(lastArt+1+Math.floor(Math.random()*(lastArt<0?CRK_N:CRK_N-1)))%CRK_N;
+  lastArt=index;
+  const image=scarArt[index];
+  scars.push({image,x,y,scale:rnd(.30,.42),angle:rnd(0,2*Math.PI),flip:Math.random()<.5?-1:1});
+  if(scars.length>12)scars.shift();
+  if(!image.complete)image.addEventListener('load',drawScars,{once:true});
+  drawScars();
+}
+FX.clearCracks=function(){
+  scars.length=0;lastArt=-1;
+  if(scarCanvas){scarCanvas.remove();scarCanvas=null}
+  $('#cracks')?.classList.remove('final');
 };
 FX.finalBlow = async function (pt, side, event={}) {
   snd('final'); if (H.haptic) H.haptic([30, 40, 60]);
@@ -593,7 +618,7 @@ FX.finalBlow = async function (pt, side, event={}) {
   }
   ring(p.x, p.y, Math.min(innerWidth, innerHeight) * 1.1, 'white big', 900); ring(p.x, p.y, Math.min(innerWidth, innerHeight) * .7, 'gold', 700);
   at(size(later(mk('spdl big'), 800), Math.max(innerWidth, innerHeight) * 1.3), p.x, p.y);
-  if (big) { const c = side == null ? p : H.center(side === 0); crackAt(c.x, c.y, Math.min(innerWidth, innerHeight) * .42); }
+  if (big) { const c = side == null ? p : H.center(side === 0); debrisAt(c.x, c.y, Math.min(innerWidth, innerHeight) * .42); }
   sparks(p.x, p.y, 40, 'gold', 320);
 };
 FX.damage = async function (side, n, lpEl, plateEl, heal, event={}) {

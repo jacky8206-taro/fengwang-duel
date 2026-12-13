@@ -1257,9 +1257,10 @@ function uiAsk(req) { return new Promise(res => { Q.push({ t: 'ask', req, res, s
 /* 演出保險：單一段演出超過時間還沒結束，就直接略過並回報，避免畫面停住、看起來像電腦不動 */
 let STUCK = 0;
 function playSafe(e, nextView) {
+  const session=SESSION;
   const lim = (FAST ? 4000 : Math.max(8000, OPPSEC * 1000 + 6000)) * (SPD > 1 ? SPD : 1); let t = 0;
   const guard = new Promise(r => { t = setTimeout(() => r('stuck'), lim); });
-  return Promise.race([play(e, nextView).then(() => 'ok'), guard]).then(r => { clearTimeout(t); if (r === 'stuck') { STUCK++; const was = PLAYING; PLAYING = true; skipNow(); PLAYING = was; if (window.FWCloud && STUCK <= 3) FWCloud.reportError(new Error('演出卡住已自動略過：' + (e && e.t)), { where: 'stuck', ev: e && e.t, k: e && e.k, hidden: document.hidden }); } });
+  return Promise.race([play(e, nextView).then(() => 'ok'), guard]).then(r => { clearTimeout(t); if (session===SESSION && r === 'stuck') { STUCK++; if(MODE==='ai'&&!document.hidden)watch253.increment('animationTimeout'); const was = PLAYING; PLAYING = true; skipNow(); PLAYING = was; if (!document.hidden && window.FWCloud && STUCK <= 3) FWCloud.reportError(new Error('演出卡住已自動略過：' + (e && e.t)), { where: 'stuck', ev: e && e.t, k: e && e.k, hidden: document.hidden }); } });
 }
 async function pump() {
   if (busy) return; busy = true; const my = SESSION;
@@ -1270,15 +1271,16 @@ async function pump() {
         if(e.t==='show' && !e.brief && (fxMode==='brisk' ? e.k==='sum' && window.Legend?.aces.has(e.i) : e.k==='act'||e.sp||e.i===19)) window.Cinematic?.prepare(e.i);
       }
       if (!V) { V = it.m.view; if (!FAST && it.m.ev.some(e => e.t === 'start')) PRE = { on: true, dropped: [false, false], dealt: [0, 0] }; render(); }
-      for (const e of it.m.ev) { if (it.s !== SESSION) break; SKIP = false; PLAYING = true; clearTimeout(hintT); if (!FAST && e.t !== 'log') hintT = setTimeout(() => { if (!document.querySelector('#fx .showwrap.long')) skipHint(true); }, 650); try { await playSafe(e, it.m.view); } catch (err) { console.error(err); if (window.FWCloud) FWCloud.reportError(err, { where: 'play', ev: e && e.t }); } clearTimeout(hintT); skipHint(false); }
+      for (const e of it.m.ev) { if (it.s !== SESSION) break; SKIP = false; PLAYING = true; clearTimeout(hintT); if (!FAST && e.t !== 'log') hintT = setTimeout(() => { if (!document.querySelector('#fx .showwrap.long')) skipHint(true); }, 650); watch253.event(e,it.m.view); try { await playSafe(e, it.m.view); } catch (err) { console.error(err); if (window.FWCloud) FWCloud.reportError(err, { where: 'play', ev: e && e.t }); } finally { if(it.s===SESSION)watch253.end('animation'); } clearTimeout(hintT); skipHint(false); }
       PLAYING = false; SKIP = false;
       if (it.s !== SESSION) continue;
       V = it.m.view; render();
       if (TUTOR && window.FWTUTOR) FWTUTOR.view(V);
       if (V.over) showResult();
     } else {
+      watch253.begin('player',it.req.kind);
       const a = await prompt(it.req);
-      if (it.s === SESSION) it.res(a);
+      if (it.s === SESSION) {watch253.end('player');it.res(a);}
     }
   }
   if (my === SESSION) busy = false;
@@ -1667,7 +1669,7 @@ function updateRplBar(step, total) {
   $('#rplSpd').textContent = '速度 ' + RPL_SPDS[RPL.spdIdx][1];
 }
 let FUN24 = null;
-function resetGame() { if(PLAYING)skipNow(); FUN24 = null; if (window.FWSND && FWSND.reset24) FWSND.reset24(); if (window.Control23) Control23.reset(); if (window.Field3D) Field3D.reset(); playedActions.clear();legacyActs.length=0;pendingEntries.clear();STAND_SEEN.clear();FWFX.cancel25();window.FWSND?.stopEffects?.(); if (window.Cinematic) Cinematic.stop(); stopSpecClient(); emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; const sh = $('#specHostBadge'); if (sh) sh.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null;  curMyDeck = null; curMyDeckName = ''; curOppDeck = null; try { FWFX.clearChain(); if (FWFX.clearCracks) FWFX.clearCracks(); if (FWFX.clearCanvas) FWFX.clearCanvas(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'modalPill', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { const el = $('#' + i); if (el) el.hidden = true; }); modalMin = false; modalBgDown = false; const mp = $('#modalPill'); if (mp) mp.classList.remove('nudge'); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
+function resetGame() { watch253.reset(); STUCK=0; $('#exportDiagnostic').hidden=true;  if(PLAYING)skipNow(); FUN24 = null; if (window.FWSND && FWSND.reset24) FWSND.reset24(); if (window.Control23) Control23.reset(); if (window.Field3D) Field3D.reset(); playedActions.clear();legacyActs.length=0;pendingEntries.clear();STAND_SEEN.clear();FWFX.cancel25();window.FWSND?.stopEffects?.(); if (window.Cinematic) Cinematic.stop(); stopSpecClient(); emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; const sh = $('#specHostBadge'); if (sh) sh.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null;  curMyDeck = null; curMyDeckName = ''; curOppDeck = null; try { FWFX.clearChain(); if (FWFX.clearCracks) FWFX.clearCracks(); if (FWFX.clearCanvas) FWFX.clearCanvas(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'modalPill', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { const el = $('#' + i); if (el) el.hidden = true; }); modalMin = false; modalBgDown = false; const mp = $('#modalPill'); if (mp) mp.classList.remove('nudge'); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
 function showResult() {
   const fv = FINAL_V || V;
   if (!fv) return;
@@ -1736,14 +1738,99 @@ function saveResult(result, why, viewObj) {
     .then(r => setResNote(s, r.ok ? '戰績已計入排行榜' : '戰績沒有記錄成功'), () => setResNote(s, '戰績沒有記錄成功'));
 }
 const AI_NAME = '封王之主';
-/* 卡住偵測：電腦練習中超過 25 秒畫面與狀態都沒有前進、也不是在等玩家操作時，記一筆回報，方便找出原因 */
-let AI_WAIT = null, lastSig = '', lastSigT = 0, stallSent = 0;
-setInterval(() => {
-  if (MODE !== 'ai' || !V || V.over || document.hidden) { lastSigT = Date.now(); return; }
-  const sig = [V.turn, V.phase, V.tp, V.pl[0].lp, V.pl[1].lp, V.pl[0].hand.length, V.pl[1].hand.length, Q.length, busy, !!PROMPT].join('|');
-  if (sig !== lastSig || PROMPT) { lastSig = sig; lastSigT = Date.now(); return; }
-  if (Date.now() - lastSigT > 25000 && stallSent < 2 && window.FWCloud) { stallSent++; lastSigT = Date.now(); FWCloud.reportError(new Error('電腦對手停住'), { where: 'aistall', busy, q: Q.length, ai: AI_WAIT ? AI_WAIT.k + ':' + Math.round((Date.now() - AI_WAIT.t) / 1000) + 's' : null, playing: PLAYING }); }
-}, 5000);
+/* V2.5.3 — only public event types enter the diagnostic buffer.
+   Timings describe foreground waits. AI and playback can run concurrently. */
+const watch253 = (() => {
+  const badge=$('#duelWait'), back=$('#waitBack'), label=$('#waitLabel');
+  const kinds=new Set(['idle','zone','response','pick','choice','yesno']);
+  const visible=new Set(['turn','phase','show','link','res','chainEnd','attempt','cancelEntry','effectCue','negate','atk','clash','dmg','boom','leave','heal','set','placeUp','reshuffle']);
+  let last, reports, history, counts, samples, current;
+  function reset(){
+    badge.hidden=true;
+    last=performance.now(); reports=0; history=[];
+    counts={aiFallback:0,animationTimeout:0};
+    samples={ai:[],player:[],animation:[]}; current={};
+  }
+  function progress(){last=performance.now(); badge.hidden=true}
+  function begin(type,kind){
+    if(MODE!=='ai')return;
+    current[type]={kind:kinds.has(kind)?kind:'other',start:performance.now()};
+    if(type!=='ai'||!PLAYING)progress();
+  }
+  function end(type){
+    const task=current[type]; if(!task)return;
+    const list=samples[type];
+    if(!document.hidden && task.start!=null){
+      list.push(Math.round(performance.now()-task.start));
+      if(list.length>200)list.shift();
+    }
+    delete current[type];
+    if(type!=='ai'||!PLAYING)progress();
+  }
+  function event(e,v){
+    if(MODE!=='ai')return;
+    begin('animation');
+    if(!visible.has(e.t))return;
+    const entry={turn:v.turn,phase:v.phase,event:e.t};
+    if(e.t==='show'&&['act','sum','flip'].includes(e.k))entry.effect=e.k;
+    if(['link','res'].includes(e.t))entry.step=e.n;
+    if(['show','link','res','effectCue','negate'].includes(e.t)&&D[e.i])entry.card=e.i;
+    history.push(entry); if(history.length>20)history.shift();
+  }
+  function state(){
+    if(!V||V.over)return '結束';
+    if(PROMPT)return PROMPT.req.kind==='idle'?'我方行動':'等待我方回應';
+    if(PLAYING)return '演出播放中';
+    if(current.ai)return current.ai.kind==='pick'?'電腦選牌中':'電腦思考中';
+    return '對戰處理中';
+  }
+  function tick(){
+    if(MODE!=='ai'||!V||V.over||document.hidden||TUTOR){badge.hidden=true;return}
+    const elapsed=performance.now()-last;
+    if(elapsed<2000||PROMPT?.req.kind==='idle'){badge.hidden=true;return}
+    const collapsed=modalMin||$('#chainSheet').classList.contains('col');
+    const canReturn=!!PROMPT&&collapsed;
+    const text=state();
+    if(!PROMPT&&!PLAYING&&elapsed>25000&&reports<2&&window.FWCloud){
+      reports++;last=performance.now();
+      FWCloud.reportError(new Error('電腦對手停住'),{where:'aistall',busy,q:Q.length,ai:current.ai?.kind||null,playing:false});
+    }
+    // A visible picker already tells the player how to respond.
+    if(PROMPT&&!canReturn&&!PICK&&!ZPICK){badge.hidden=true;return}
+    const note=elapsed>10000&&!PROMPT&&!PLAYING?'等待較久 · 可從對戰紀錄匯出診斷':text;
+    if(label.textContent!==note)label.textContent=note;
+    back.hidden=!canReturn;badge.hidden=false;
+  }
+  back.onclick=()=>{
+    if(!PROMPT)return;
+    if(modalMin)setModalMin(false);
+    else if($('#chainSheet').classList.contains('col'))$('#chainSheet .cs-tog')?.click();
+    progress();
+  };
+  function snapshot(){
+    const timings={};
+    for(const [type,list] of Object.entries(samples)){
+      const sorted=list.slice().sort((a,b)=>a-b);
+      timings[type]={samples:list.length,p95ms:sorted[Math.ceil(sorted.length*.95)-1]??null,maxMs:sorted.at(-1)??null};
+    }
+    return {version:'2.5.3',turn:V?.turn,phase:V?.phase,mode:fxMode,waiting:state(),
+      elapsedMs:Math.round(performance.now()-last),queue:Q.length,counts:{...counts},timings,events:history.slice()};
+  }
+  $('#exportDiagnostic').onclick=()=>{
+    if(!V||MODE!=='ai')return;
+    const a=document.createElement('a');
+    a.download='Duel-253-turn-'+V.turn+'.json';
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}));
+    a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
+  document.addEventListener('visibilitychange',()=>{
+    progress();
+    for(const task of Object.values(current))task.start=null;
+  });
+  reset();setInterval(tick,250);
+  return {reset,begin,end,event,progress,increment:key=>counts[key]++};
+})();
+
 function duelErr(e) { console.error(e); toast('發生錯誤：' + e.message, 6000); if (window.FWCloud) FWCloud.reportError(e, { where: 'duel' }); }
 const AI_DECK_KEY = 'fwduel-ai-deck';
 const AI_DIFF_KEY = 'fwduel-ai-diff';
@@ -1902,7 +1989,7 @@ $('#rpsCancel').onclick = () => {
 
 window.start24 = fun => whenReady(()=>startLocal({fun,first:fun.first}));
 function startLocal(opt) {
-  resetGame(); MODE = 'ai'; TUTOR = !!(opt && opt.tutor); show('game');
+  resetGame(); MODE = 'ai'; TUTOR = !!(opt && opt.tutor); $('#exportDiagnostic').hidden=TUTOR; show('game');
   {
     const ts = (window.FWTHEME && FWTHEME.list) ? FWTHEME.list : [['classic']];
     const ss = (window.FWSLEEVE && FWSLEEVE.list) ? FWSLEEVE.list : [['default']];
@@ -1925,7 +2012,7 @@ function startLocal(opt) {
   const oppLabel = TUTOR ? '教練' : FUN24?.label || aiOppName();
   const firstP = TUTOR ? 0 : (opt && (opt.first === 0 || opt.first === 1) ? opt.first : (Math.random() < 0.5 ? 0 : 1));
   const seed = (Math.random() * 0xffffffff) >>> 0;
-  const ai = FWAI.makeAI(D, { level: TUTOR ? 'easy' : raid ? 'hard' : aiDiff, rng: window.FWREPLAY ? FWREPLAY.rng(seed ^ 0x9e3779b9) : Math.random });
+  const ai = FWAI.makeAI(D, { onFallback:()=>watch253.increment('aiFallback'), level: TUTOR ? 'easy' : raid ? 'hard' : aiDiff, rng: window.FWREPLAY ? FWREPLAY.rng(seed ^ 0x9e3779b9) : Math.random });
   if (!TUTOR && window.FWREPLAY) {
     FWREPLAY.startRec({ mode: 'ai', names: [nick(), oppLabel], decks: [myDeck, chosen.deck], first: firstP, lp, arcade, seed, looks: [myLook(), oppLook], manualZone:[true,false], viewMe: 0 });
   }
@@ -1934,14 +2021,14 @@ function startLocal(opt) {
     ask(p, req) {
       if (s !== SESSION) return new Promise(() => { });
       if (p === 0) return uiAsk(req).then(ans => { if (s === SESSION && !TUTOR && window.FWREPLAY) FWREPLAY.pushAns(0, ans); return ans; });
-      AI_WAIT = { k: req.kind, t: Date.now() };
+      watch253.begin('ai',req.kind);
       return sleep(FAST ? 120 : (fxMode!=='full' ? (req.kind==='idle'?520:240) : (req.kind === 'response' ? 900 : req.kind === 'idle' ? 1500 : 1200)) * SPD).then(() => {
         if (s !== SESSION) return new Promise(() => { });
         try {
           const ans = ai(req, av);
           if (!TUTOR && window.FWREPLAY) FWREPLAY.pushAns(1, ans);
           return ans;
-        } finally { AI_WAIT = null; }
+        } finally { watch253.end('ai'); }
       });
     }
   };

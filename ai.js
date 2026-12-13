@@ -49,6 +49,24 @@ const SS_TRIG_IDS = new Set([32, 33, 40, 47, 57, 66, 71, 75, 90, 108, 111, 117, 
 const JUDGMENT_HIGH_IDS = new Set([20, 22, 25, 26, 27, 35, 53, 54, 55, 57, 60, 61, 92, 94, 95, 100, 101, 104, 117, 120, 125, 126, 128, 135, 136]);
 const NEG_ON_FIELD_FX = new Set(['bls', 'chaos', 'tiv', 'exiled', 'breaker', 'mobius', 'zaborg', 'heir', 'adark', 'awyvern', 'atank', 'partyhost', 'steameng', 'alchapp', 'commander', 'jinzo', 'kycoo', 'adragon', 'airknight', 'lily', 'aengineer', 'astatue', 'acmd', 'abullet']);
 
+// Match Duel.ask without retrying invalid computer answers. Never used for human input.
+function safeDecision(req, answer, onFallback) {
+  const ids=req.opts.map(o=>o.id);
+  if(answer==null && req.cancel)return null;
+  if(req.multi){
+    if(Array.isArray(answer) && answer.length>=req.min && answer.length<=req.max &&
+       new Set(answer).size===answer.length && answer.every(id=>ids.includes(id)))return answer;
+  }else if(ids.includes(answer))return answer;
+  onFallback?.();
+  if(!req.multi && Array.isArray(answer) && answer.length===1 && ids.includes(answer[0]))return answer[0];
+  if(req.multi && req.min<=1 && req.max>=1 && ids.includes(answer))return [answer];
+  if(req.cancel)return null;
+  if(req.multi)return [...new Set(ids)].slice(0,req.min);
+  if(req.kind==='response' && ids.includes('pass'))return 'pass';
+  if(req.kind==='yesno' && ids.includes('n'))return 'n';
+  if(req.kind==='idle')return (req.opts.find(o=>o.k==='ep')||req.opts.at(-1)).id;
+  return ids[0];
+}
 function makeAI(D, opt) {
   opt = opt || {};
   const level = (opt.level === 'easy' || opt.level === 'hard') ? opt.level : 'normal';
@@ -1399,7 +1417,7 @@ function makeAI(D, opt) {
     return pass;
   }
 
-  return function (req, v) {
+  function decide(req, v) {
     if (v.turn !== S.turn || v.phase !== S.phase) {
       if (v.turn !== S.turn) { S.n = 0; }
       S.turn = v.turn; S.phase = v.phase; S.banned.clear();
@@ -1418,9 +1436,10 @@ function makeAI(D, opt) {
         }
       }
     } catch (e) { if (typeof console !== 'undefined') console.error('AI error', e); }
-    const o = req.opts; return req.multi ? o.slice(0, req.min).map(x => x.id) : o[o.length - 1].id;
-  };
+    return undefined;
+  }
+  return (req,v)=>safeDecision(req,decide(req,v),opt.onFallback);
 }
-const api = { makeAI, LEVELS, HARD_DECKS };
+const api = { safeDecision, makeAI, LEVELS, HARD_DECKS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FWAI = api;
 })(typeof window !== 'undefined' ? window : globalThis);
