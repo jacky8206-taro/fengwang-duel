@@ -196,10 +196,6 @@ function layout() {
   if (land) { hh = Math.round(Math.max(66, Math.min(130, H * .25))); aL = 150; aR = 104; aT = Math.round(hh * .36 + 4); aB = Math.round(hh * .62 + 6); tilt = 26; }
   else if (nar) { hh = Math.round(Math.max(92, Math.min(150, H * .16, W / 4.2))); aL = 4; aR = 4; aT = 98; aB = Math.round(hh * .66 + 66); tilt = 18; }
   else { hh = Math.round(Math.max(118, Math.min(215, H * .22))); aL = Math.round(Math.max(250, Math.min(320, W * .21))); aR = 150; aT = Math.round(hh * .44 + 8); aB = Math.round(hh * .66 + 30); tilt = 32; }
-  if (FWHolo.active()) {
-    tilt = FWHolo.angle(nar, land);
-    if (nar && !land) { aT += 8; aB += 16; }
-  }
   setVar('--ohh', Math.round(land ? hh * .62 : nar ? hh * .58 : hh * .56) + 'px');
   setVar('--aL', aL + 'px'); setVar('--aR', aR + 'px'); setVar('--aT', aT + 'px'); setVar('--aB', aB + 'px'); setVar('--hh', hh + 'px'); setVar('--tilt', tilt + 'deg');
   const ar = $('#arena'), pl = $('#plane'); if (!ar || !$('#game').classList.contains('on')) return;
@@ -210,7 +206,7 @@ function layout() {
       setVar('--cw', cw.toFixed(2) + 'px');
       const r = pl.getBoundingClientRect(), aw = ar.clientWidth, ah = ar.clientHeight;
       if (!r.width || !r.height) break;
-      cw = Math.max(26, Math.min(132, cw * Math.min(aw / r.width, ah / r.height) * (FWHolo.active() ? .927 : .985)));
+      cw = Math.max(26, Math.min(132, cw * Math.min(aw / r.width, ah / r.height) * .985));
     }
     setVar('--cw', cw.toFixed(2) + 'px');
   };
@@ -232,7 +228,6 @@ function layout() {
   const r = pl.getBoundingClientRect(), ra = ar.getBoundingClientRect();
   const ty = (nar && !land) ? (ra.top + Math.min(TOPGAP, Math.max(0, ra.height - r.height))) - r.top : (ra.top + ra.height / 2) - (r.top + r.height / 2);
   st.style.transform = 'translate(' + ((ra.left + ra.width / 2) - (r.left + r.width / 2)).toFixed(1) + 'px,' + ty.toFixed(1) + 'px)';
-  FWHolo.resize();
   fitHand(); placeBubble(); placeEmoPanel(); placeEmote(0); placeEmote(1);
 }
 /* 重新量畫面：平板／手機切到背景再回來時，瀏覽器可能用暫時的小尺寸排版、回來後卻不再通知，所以多種時機都重新量一次 */
@@ -349,7 +344,6 @@ function syncStands() {
       const rising = !STAND_SEEN.has(u);
       d = document.createElement('div'); d.className = 'sd' + (rising ? ' rise' : ''); d.dataset.u = u; d.dataset.i = i; d.style.setProperty('--ph', '-' + (Date.now() % 4200) + 'ms');
       d.innerHTML = '<i class="aura"></i><i class="rays"></i><div class="pose"><img src="' + STAND[i] + '.webp' + CV + '" alt=""></div><i class="flash"></i><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><b class="fst"></b>';
-      d.style.setProperty('--shadow-sprite', 'url(' + STAND[i] + '.webp' + CV + ')');
       box.appendChild(d);
       if (rising) { const elD = d; setTimeout(() => { if (elD.isConnected) elD.classList.remove('rise'); }, 1100); }
       const im = d.querySelector('img'); im.onerror = () => { STAND_BAD.add(i); d.remove(); };
@@ -358,8 +352,7 @@ function syncStands() {
     const def = el.classList.contains('def');
     // 若舞台正在震動／衝擊且立繪已有正確座標，不以震動中的座標覆寫，待震動結束後自動補對齊
     if (!so.busy || !d.dataset.pos) {
-      const anchor = FWHolo.active() && z && z.querySelector('.scene-anchor');
-      const zr = (anchor || z || el).getBoundingClientRect();
+      const zr = z ? z.getBoundingClientRect() : el.getBoundingClientRect();
       const cx = zr.left + zr.width / 2 - br.left - so.dx;
       const cy = zr.top + zr.height / 2 - br.top - so.dy;
       const baseW = z ? zr.width / 1.14 : zr.width;
@@ -450,7 +443,6 @@ function render(events = null) {
     });
   }
   if (events) fxDiff(me);
-  FWHolo.sync();
   prevField = field; requestAnimationFrame(syncStands); clearTimeout(syncStands.t); syncStands.t = setTimeout(syncStands, 700);
   // 回合按鈕
   const pb = $('#phaseBtn'); pb.classList.toggle('opp', V.tp !== me);
@@ -1560,7 +1552,6 @@ $('#phaseBtn').onclick = () => {
 };
 $('#gear').onclick = () => { $('#gearMenu').hidden = !$('#gearMenu').hidden; };
 $('#bSpeed').onclick = () => { const i = SPEEDS.findIndex(x => x[1] === SPD); const n = SPEEDS[(i + 1) % 3]; SPD = n[1]; try { localStorage.setItem('fwduel-speed', n[0]); } catch (e) { } speedLabel(); };
-FWHolo.init(relayoutSoon, syncStands, () => !PLAYING && !FAST && !PICK && !ZPICK);
 function fxqLabel() { const b = $('#bFxQ'); if (b) b.textContent = '特效品質：' + (FXQ === 'high' ? '高' : '標準'); }
 if ($('#bFxQ')) { $('#bFxQ').onclick = () => { FXQ = FXQ === 'high' ? 'std' : 'high'; try { localStorage.setItem('fwduel-fxq', FXQ); } catch (e) { } fxqLabel(); }; fxqLabel(); }
 function manualZoneLabel() { const b = $('#bManualZone'); if (b) b.textContent = '手動選位置：' + (MANUAL_ZONE ? '開' : '關'); }
