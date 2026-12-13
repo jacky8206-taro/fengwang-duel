@@ -32,7 +32,7 @@ function startRec(meta) {
   curRec = {
     v: 1,
     at: Date.now(),
-    mode: meta.mode || 'ai', arcade:meta.arcade,
+    mode: meta.mode || 'ai',
     names: (meta.names || ['玩家一', '玩家二']).slice(0, 2),
     decks: [meta.decks[0].slice(), meta.decks[1].slice()],
     first: meta.first ? 1 : 0,
@@ -360,7 +360,6 @@ function ensureModal() {
     const idx = +b.dataset.idx;
     const list = loadAll();
     const rec = list[idx]; if (!rec) return;
-    if (b.dataset.act === 'review') return window.Review24 && Review24.open(rec);
     if (b.dataset.act === 'play') {
       closeModal();
       FWUI.whenReady(() => FWUI.startReplay(rec));
@@ -391,11 +390,11 @@ function renderModal() {
     return '<div class="rplrow ' + cls + '">' +
       '<b class="rres">' + res + '</b>' +
       '<div class="rplinfo">' +
-        '<span>' + esc(r.names[me]) + ' vs ' + esc(r.names[1 - me]) + '<em>' + esc(r.arcade?.label || (r.mode === 'pvp' ? '連線' : '電腦')) + '</em></span>' +
+        '<span>' + esc(r.names[me]) + ' vs ' + esc(r.names[1 - me]) + '<em>' + (r.mode === 'pvp' ? '連線' : '電腦') + '</em></span>' +
         '<small>' + r.turns + ' 回合・' + esc(r.reason || '') + '・' + fmtTime(r.at) + '</small>' +
       '</div>' +
       '<div class="rplacts">' +
-        '<button type="button" class="btn xs" data-act="review" data-idx="' + i + '">分析</button><button type="button" class="btn xs" data-act="play" data-idx="' + i + '">播放</button>' +
+        '<button type="button" class="btn xs" data-act="play" data-idx="' + i + '">播放</button>' +
         '<button type="button" class="btn blue xs" data-act="copy" data-idx="' + i + '">分享</button>' +
         '<button type="button" class="btn dark xs" data-act="del" data-idx="' + i + '">刪</button>' +
       '</div>' +

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0e0620">
-<title>封王決鬥 V2.5.3 PHOENIXES DUEL</title>
+<title>封王決鬥 PHOENIXES DUEL</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,34 +24,50 @@ window.FWSW = new Promise(function (done) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=253c">
-<link rel="stylesheet" href="duelfx.css?v=253c">
-<link rel="stylesheet" href="cinematic.css?v=1212fx3d2">
+<link rel="stylesheet" href="style.css?v=1211sp1">
+<link rel="stylesheet" href="duelfx.css?v=1209fx2">
 <link rel="stylesheet" href="theme.css?v=1206th1">
-<link rel="stylesheet" href="field.css?v=25">
+<link rel="stylesheet" href="lobby.css">
+<link rel="stylesheet" href="holo.css?v=depth2">
 </head>
 <body>
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
 
 <!-- 大廳 -->
 <section id="lobby" class="screen on">
-  <div class="ltools"><button class="btn dark sm" id="bRank">排行榜</button><button class="btn dark sm" id="bLook">外觀</button><button class="btn dark sm" id="bLSet" aria-expanded="false" aria-controls="lobbySet">設定</button><button class="btn dark sm" id="bHelp">規則說明</button><div class="lset" id="lobbySet" hidden><a class="btn dark sm" href="preview.html" target="_blank" rel="noopener">演出圖鑑</a></div></div>
-  <div class="crest">
-    
-    <h1 class="logo"><img src="ui_logo.webp" alt="封王決鬥"></h1>
-    <div class="rule"></div>
-    <p class="tag">三分鐘一局，巨爽巨解壓。</p>
+  <div class="ltools">
+    <button class="btn dark" data-open="profile" id="player"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="7" r="5"/><path d="M2 22a10 9 0 0 1 20 0"/></svg><span>決鬥者</span> ›</button>
+    <button class="btn dark" data-open="moreMenu">更多</button>
+    <button class="btn dark" id="bLSet" aria-expanded="false" aria-controls="lobbySet">設定</button>
+    <div class="lset" id="lobbySet" hidden></div>
   </div>
-  <div class="panel" id="menuMain">
-    <div class="acct" id="acct"></div>
-    <label class="fld"><span>暱稱</span><input id="nick" maxlength="8" placeholder="決鬥者"></label>
-    <div class="deckrow"><i class="ico ic-deck"></i><div class="dkinfo"><small>使用牌組</small><b id="deckName">封王預設牌組</b><em id="deckN">40 張</em></div><button class="btn blue" id="bDeck">編輯牌組</button><button class="btn dark" id="bDeckCode">代碼</button></div>
-    <div class="lsec"><div class="lsec-h"><span>單人練習</span></div><div class="airow"><button class="btn big" id="bAI">電腦練習</button><button class="btn big teal" id="bTutor">新手教學</button></div>
+  <div id="royals" aria-hidden="true"><img src="ch_middle.webp" alt=""><img src="ch_queen.webp" alt=""><img src="ch_king.webp" alt=""></div>
+  <div id="menuMain">
+    <h1><img src="ui_logo.webp" alt="封王決鬥"><span>PHOENIXES DUEL</span></h1>
+    <button class="btn" data-open="solo">單人決鬥</button>
+    <button class="btn blue" data-open="online">連線對戰</button>
+    <button class="btn teal" id="bDeck">牌組工坊</button>
+    <button id="loadout"><i class="ico ic-deck"></i>出戰牌組<b id="deckName">封王預設牌組</b><span id="deckN">40 張</span></button>
+  </div>
+  <dialog class="choices" id="profile" aria-label="決鬥者資料">
+    <button class="ibtn ic-close" aria-label="關閉" data-close></button>
+    <h2>決鬥者資料</h2><div class="acct" id="acct"></div><label class="fld"><span>暱稱</span><input id="nick" maxlength="8" placeholder="決鬥者"></label><button class="btn" data-close>完成</button>
+  </dialog>
+  <dialog class="choices" id="moreMenu" aria-label="更多">
+    <button class="ibtn ic-close" aria-label="關閉" data-close></button>
+    <h2>更多</h2><div class="moreGrid"><button class="btn blue" id="bRank">排行榜</button><button class="btn blue" id="bReplay">回放</button><button class="btn blue" id="bLook">外觀</button><button class="btn blue" id="bGallery">圖鑑</button><button class="btn blue" id="bDeckCode">牌組代碼</button><button class="btn blue" id="bHelp">規則說明</button></div>
+  </dialog>
+  <dialog class="choices" id="solo" aria-label="單人決鬥">
+    <button class="ibtn ic-close" aria-label="關閉" data-close></button>
+    <h2>單人決鬥</h2><div class="lsec"><div class="lsec-h"><span>單人練習</span></div><div class="airow"><button class="btn big" id="bAI">電腦練習</button><button class="btn big teal" id="bTutor">新手教學</button></div>
     <div class="aidiffrow" id="aiDiffRow" role="group" aria-label="選擇電腦難度"><span>電腦難度</span><div class="aidiffbtns"><button type="button" data-diff="easy" title="出牌較寬鬆、較少連鎖打斷，適合新手練習">輕鬆</button><button type="button" data-diff="normal" class="on" title="均衡攻防與連鎖反應，適合日常練習">標準</button><button type="button" data-diff="hard" title="優先清後台、精準斬殺與嚴密手坑反制">困難</button></div></div>
     <label class="aideckrow"><span>電腦牌組</span><select id="aiDeckSel" aria-label="選擇電腦對手牌組"></select></label></div>
-    <div class="lsec"><div class="lsec-h"><span>連線對戰</span></div><div class="hostrow"><button class="btn big" id="bHost">建立房間</button><button class="btn big blue" id="bPublic">公開大廳</button></div>
+  </dialog>
+  <dialog class="choices" id="online" aria-label="連線對戰">
+    <button class="ibtn ic-close" aria-label="關閉" data-close></button>
+    <h2>連線對戰</h2><div class="lsec"><div class="lsec-h"><span>連線對戰</span></div><div class="hostrow"><button class="btn big" id="bHost">建立房間</button><button class="btn big blue" id="bPublic">公開大廳</button></div>
     <div class="joinrow"><input id="code" maxlength="4" placeholder="房號" autocomplete="off" autocapitalize="characters"><button class="btn" id="bJoin">加入房間</button></div></div>
-  </div>
+  </dialog>
   <div class="panel" id="menuRoom" hidden>
     <div class="roomlbl">房號</div>
     <div class="roomcode" id="roomCode">----</div>
@@ -84,7 +100,7 @@ window.FWSW = new Promise(function (done) {
     </aside>
     <section class="dkpanel dkmain">
       <div class="dkbar"><b>主牌組</b><span id="dkCount"></span><span id="dkMix" class="dkmix"></span><span class="sp"></span><button class="btn teal xs" id="dkTest">統計／試抽</button><button class="btn teal xs" id="dkCodeOut">複製代碼</button><button class="btn blue xs" id="dkCodeIn">輸入代碼</button><button class="btn blue xs" id="dkPreBtn">推薦牌組</button><button class="btn dark xs" id="dkReset">換回預設</button><button class="btn dark xs" id="dkClear">清空</button></div>
-      <small id="live24"></small><div id="dkWarn" class="dkwarn" hidden></div>
+      <div id="dkWarn" class="dkwarn" hidden></div>
       <div id="dkGrid" class="dkgrid"></div>
     </section>
     <section class="dkpanel dklib">
@@ -130,15 +146,12 @@ window.FWSW = new Promise(function (done) {
   <button id="gear" class="rbtn" aria-label="選單">☰</button>
   <div id="gearMenu" class="menu" hidden>
     <button class="btn ghost" id="bHelp2">規則說明</button>
-    <button class="btn ghost" id="bSpeed">動畫速度：一般</button>
+    <button class="btn ghost" id="bSpeed">動畫：一般</button>
     <button class="btn ghost" id="bFxQ">特效品質：高</button>
-    <button class="btn ghost" id="aceMode23">王牌演出</button>
-    <button class="btn ghost" id="chainMode23">連鎖回應</button>
-    <button class="btn ghost" id="dragMode23">拖曳操作</button>
-    <button class="btn ghost" id="bBigFx">演出模式：流暢</button>
+    <button class="btn ghost" id="bBigFx">大型演出：開</button>
     <button class="btn ghost" id="bManualZone">手動選位置：關</button>
     <div class="oprow"><span>對手展示</span><button class="opb" id="bOppM" aria-label="減少秒數">−</button><b id="oppSec">2.5 秒</b><button class="opb" id="bOppP" aria-label="增加秒數">＋</button></div>
-    <button class="btn ghost" id="fieldMode">戰場：經典</button>
+    <button class="btn ghost" id="bHolo">視角：立體</button>
     <button class="btn ghost" id="bTheme">場景：經典遺跡</button>
     <button class="btn ghost" id="bSleeve">卡套：原版</button>
     <button class="btn ghost" data-snd="music">音樂：開</button>
@@ -157,8 +170,7 @@ window.FWSW = new Promise(function (done) {
     <div class="intext" id="inText">點選或指向任何卡片，這裡會顯示卡片的完整效果。</div>
   </aside>
 
-  <div id="duelWait" hidden><span id="waitLabel" role="status"></span><button type="button" id="waitBack" hidden>返回選擇</button></div>
-  <aside id="logDrawer"><div class="logh">對戰紀錄<button class="x" id="logClose">✕</button></div><div id="log"></div><button type="button" class="btn ghost sm" id="exportDiagnostic" hidden>匯出本機診斷</button></aside>
+  <aside id="logDrawer"><div class="logh">對戰紀錄<button class="x" id="logClose">✕</button></div><div id="log"></div></aside>
   <div id="chainStack"></div>
   <div id="cardTip" hidden aria-live="polite"></div>
   <div id="pickBar" hidden><div id="pkTitle"></div><div id="pkBtns"></div></div>
@@ -199,30 +211,20 @@ window.FWSW = new Promise(function (done) {
 <script src="supabase.min.js"></script>
 <script src="cloud.js?v=1211sp1"></script>
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=251"></script>
+<script src="engine.js?v=2a55389fx1"></script>
 <script src="cards.js?v=1211dec1"></script>
-<script src="ai.js?v=253"></script>
-<script src="fxcanvas.js?v=1211dec1"></script>
-<script src="duelfx.js?v=253c"></script>
-<script src="audio.js?v=25"></script>
-<link rel="stylesheet" href="v23.css?v=23">
-<script>if(location.protocol==='file:')document.write('<script src="tools/local23.js"><'+'/script>')</script>
-<script src="three.min.js"></script>
-<script src="profiles.js?v=1212fx3d"></script>
-<script src="legend.js?v=23"></script>
-<script src="cinematic.js?v=251"></script>
-<script src="field.js?v=25"></script>
-<script src="controls23.js?v=23"></script>
-<script src="app.js?v=253"></script>
+<script src="ai.js?v=1211dec1"></script>
+<script src="fxcanvas.js?v=2a55389fx1"></script>
+<script src="duelfx.js?v=2a55389fx1"></script>
+<script src="audio.js?v=1207ux2"></script>
+<script src="holo.js?v=depth2"></script>
+<script src="app.js?v=depth2"></script>
 <script src="theme.js?v=1206sl1"></script>
-<script src="deck.js?v=24"></script>
+<script src="deck.js?v=1211dec1"></script>
 <script src="gallery.js?v=1211dec1"></script>
-<script src="replay.js?v=24"></script>
+<script src="replay.js?v=1211sp1"></script>
 <script src="tutor.js?v=1207ux2"></script>
-<link rel="stylesheet" href="hall24.css?v=253">
-<script src="studio24.js?v=24"></script>
-<script src="review24.js?v=25"></script>
-<script src="hall24.js?v=25"></script>
+<script src="lobby.js"></script>
 <script src="pwa.js?v=1207ux2"></script>
 </body>
 </html>

@@ -182,14 +182,13 @@ const nm = c => '「' + c.d.name + '」';
 class Duel {
   constructor(io, opt) {
     opt = opt || {};
-    this.fxSeq = 0; this.chainSeq = 0;
     this.io = io; this.rng = opt.rng || Math.random; this.nuid = 1; this.cards = {};
-    this.names = opt.names?.slice() || ['玩家一', '玩家二'];
+    this.names = opt.names || ['玩家一', '玩家二'];
     this.P = [0, 1].map((_, p) => ({ lp: opt.lp && opt.lp[p] > 0 ? opt.lp[p] : 8000, deck: [], hand: [], gy: [], rm: [], mz: [null, null, null, null, null], sz: [null, null, null, null, null] }));
     this.turn = 0; this.tp = opt.first != null ? opt.first : (this.rng() < 0.5 ? 0 : 1); this.phase = '';
-    this.evq = [[], []]; this.over = false; this.winner = null; this.reason = '';
+    this.syncSeq = 0; this.evq = [[], []]; this.over = false; this.winner = null; this.reason = '';
     this.nsUsed = false; this.noSum = [-1, -1]; this.sumFlag = [-1, -1];
-    this.confirming = new Set(); this.pendingSS = []; this.pendingFlips = []; this.inChain = false;
+    this.pendingSS = []; this.pendingFlips = []; this.inChain = false;
     /* 擴充卡用的狀態 */
     this.pendingTrig = []; this.negNames = []; this.noAdd = -1; this.addEv = null;
     this.maxx = [{ t: -1, n: 0 }, { t: -1, n: 0 }]; this.monAct = [-1, -1]; this.wab = [-1, -1];
@@ -202,22 +201,6 @@ class Duel {
       const dk = opt.decks && validDeck(opt.decks[p]) ? opt.decks[p] : DEFAULT_DECK;
       dk.forEach(i => this.P[p].deck.push(this.mk(i, p)));
       this.shuffle(this.P[p].deck);
-    }
-    const mode = opt.arcade || {};
-    this.overtime = mode.kind === 'overtime';
-    if (mode.kind === 'raid' && validDeck(mode.partner)) {
-      this.reserve = {hand:[], deck:mode.partner.map(i=>this.mk(i,0))};
-      this.shuffle(this.reserve.deck);
-      this.teamTurn = 0;
-      this.names[0] = '搭檔 A';
-    }
-    if (mode.kind === 'lab' && Array.isArray(mode.hand)) {
-      const pool = this.P[0].deck.slice(), top = [];
-      for(const i of mode.hand.slice(0,6)){
-        const k = pool.findIndex(c=>c.img===i);
-        if(k>=0) top.push(pool.splice(k,1)[0]);
-      }
-      this.P[0].deck = pool.concat(top.reverse());
     }
   }
   mk(img, p) {
@@ -282,7 +265,7 @@ class Duel {
   }
   fx(e) { this.evq[0].push(e); this.evq[1].push(e); }
   who(p) { return this.names[p]; }
-  sync() { for (let v = 0; v < 2; v++) { const ev = this.evq[v]; this.evq[v] = []; this.io.notify(v, { view: this.view(v), ev }); } }
+  sync() { const seq = ++this.syncSeq; for (let v = 0; v < 2; v++) { const ev = this.evq[v]; this.evq[v] = []; this.io.notify(v, { seq, view: this.view(v), ev }); } }
   async ask(p, req) {
     this.sync();
     for (let n = 0; n < 50; n++) {
@@ -300,7 +283,7 @@ class Duel {
   }
   cv(c, v) {
     const hidden = !c.fu && c.ctl !== v && (c.loc === 'mz' || c.loc === 'sz');
-    const o = { u: c.uid, entering:this.pendingSS.includes(c), i: hidden ? 0 : c.img, fu: c.fu, pos: c.pos, ctl: c.ctl, own: c.owner };
+    const o = { u: c.uid, i: hidden ? 0 : c.img, fu: c.fu, pos: c.pos, ctl: c.ctl, own: c.owner };
     if (c.loc === 'mz' && !hidden) { o.atk = this.atk(c); o.def = c.d.def; o.cnt = c.cnt; o.lvl = this.lvl(c); }
     if (c.eq) o.eq = c.eq; if (c.link) o.eq = c.link;
     if (c.d.fx === 'swords' && c.fu) o.sw = 3 - c.sw;
@@ -310,7 +293,7 @@ class Duel {
   }
   view(v) {
     return {
-      me: v, turn: this.turn, tp: this.tp, phase: this.phase, nsUsed: this.nsUsed, nsLeft:this.overtime ? Math.max(0,2-this.normalCount) : undefined, over: this.over, winner: this.winner, reason: this.reason, names: this.names.slice(),
+      me: v, turn: this.turn, tp: this.tp, phase: this.phase, nsUsed: this.nsUsed, over: this.over, winner: this.winner, reason: this.reason, names: this.names,
       pl: this.P.map((pl, p) => ({
         lp: pl.lp, deck: pl.deck.length,
         hand: pl.hand.map(c => p === v ? { u: c.uid, i: c.img } : { u: 0, i: 0 }),
@@ -344,7 +327,7 @@ class Duel {
     if (a == null) return null;
     return a;
   }
-  jinzo() { return this.allMon().some(c => c.d.fx === 'jinzo' && !this.confirming.has(c) && !this.pendingSS.includes(c) && this.on(c)); }
+  jinzo() { return this.allMon().some(c => c.d.fx === 'jinzo' && this.on(c)); }
   atk(c) {
     let a = c.d.atk + (c.tmp || 0) + (c.lily || 0) + (c.bst || 0);
     const live = !this.negd(c);
@@ -372,12 +355,7 @@ class Duel {
     else if (c.loc === 'sz') this.P[c.ctl].sz[c.seq] = null;
     else if (this.P[c.owner][c.loc]) { const a = this.P[c.owner][c.loc]; const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); }
   }
-  exitFx(c,to) {
-    if(!this.onField(c)||this.destroying||this.curLink?.card?.d.fx==='fiber')return;
-    if(['rm','hand','deck'].includes(to))this.fx({t:'leave',u:c.uid,p:c.owner,to:c.d.token?'gone':to});
-  }
   moveTo(c, loc) {
-    this.exitFx(c,loc);
     const from = c.loc, wasSet = from === 'sz' && !c.fu;
     if (from === 'mz' && loc === 'gy' && c.d.fx === 'sangan' && !this.quietMove) this.pendingTrig.push({ k: 'sangan', c });
     if (from === 'sz' && loc === 'gy' && c.d.fx === 'awrench' && c.fu && c.eq) this.pendingTrig.push({ k: 'awrench', c, p: c.ctl });
@@ -392,7 +370,6 @@ class Duel {
     this.P[c.owner][loc].push(c);
   }
   moveToBottom(c) {
-    this.exitFx(c,'deck');
     this.detach(c); this.reset(c); c.ctl = c.owner; c.seq = -1;
     if (c.d.token) { c.loc = 'gone'; return; }
     c.loc = 'deck'; c.proper = false;
@@ -406,7 +383,7 @@ class Duel {
       if (this.fortressProt(c, this.curLink.p)) { this.log(nm(c) + ' 受「老機台・要塞」保護，不會被效果破壞'); return false; }
     }
     const prem = c.d.fx === 'premature' && c.fu && c.eq ? this.cards[c.eq] : null;
-    this.fx({ t:'boom',u:c.uid,p:c.ctl,owner:c.owner,to:c.d.token?'gone':banish?'rm':'gy' });
+    this.fx({ t: 'boom', u: c.uid, pile: banish ? 'rm' : 'gy', owner: c.owner });
     this.log((c.fu || c.loc === 'mz' ? nm(c) : this.who(c.ctl) + ' 的蓋放卡' + nm(c)) + (banish ? ' 被破壞並辭退' : ' 被破壞'));
     this.destroying = true; this.moveTo(c, banish ? 'rm' : 'gy'); this.destroying = false;
     if (prem && prem.loc === 'mz') this.destroy(prem);
@@ -456,8 +433,7 @@ class Duel {
     const a = this.P[0].lp <= 0, b = this.P[1].lp <= 0;
     if (a || b) { this.P[0].lp = Math.max(0, this.P[0].lp); this.P[1].lp = Math.max(0, this.P[1].lp); this.finish(a && b ? -1 : a ? 1 : 0, a && b ? '雙方生命值同時歸零' : this.who(a ? 0 : 1) + ' 生命值歸零'); }
   }
-  dmg(p, n, why, source=this.curLink?.card, hitId) { if (n <= 0) return; this.P[p].lp -= n;
-    this.fx({ t:'dmg',p,n,why,source:source?.img,sourceUid:source?.uid,hitId }); this.log(this.who(p) + ' 受到 ' + n + ' 點' + (why || '') + '傷害'); }
+  dmg(p, n, why) { if (n <= 0) return; this.P[p].lp -= n; this.fx({ t: 'dmg', p, n, battle: why === '戰鬥' }); this.log(this.who(p) + ' 受到 ' + n + ' 點' + (why || '') + '傷害'); }
   /* ---------- 選擇輔助 ---------- */
   async pick(p, title, cards, min, max, cancel, extra) {
     if (max == null) max = min;
@@ -481,31 +457,8 @@ class Duel {
     how = how || 'ns'; if (by == null) by = cards[0] ? cards[0].ctl : this.tp;
     // 出勤無效的時機（只有反擊陷阱能發動）
     const neg = { type: 'summoning', cards, how, by, desc: desc + '時', pri: 1 - by };
-    const attempts = new Map();
-    if(how!=='flip'){
-      for(const c of cards){
-        const key=c.arrivalGroup==null?'card-'+c.uid:'effect-'+c.arrivalGroup;
-        if(!attempts.has(key)) attempts.set(key,[]);
-        attempts.get(key).push(c); delete c.arrivalGroup;
-      }
-      this.fx({t:'attempt',us:cards.map(c=>c.uid),sp:how==='ss',p:by});
-    }
-    // Only established copies can suppress a counter to this summon.
-    cards.forEach(c => this.confirming.add(c));
-    try { await this.chain(null, neg); }
-    finally { cards.forEach(c => this.confirming.delete(c)); }
-    if (neg.negated) {
-      this.fx({t:'cancelEntry',us:cards.map(c=>c.uid)});
-      await this.runTrigs(); return false;
-    }
-    for(const group of attempts.values()){
-      const live=group.filter(c=>c.loc==='mz'&&c.fu);
-      if(!live.length)continue;
-      const c=live[0];
-      this.fx({t:'show',k:'sum',actionId:++this.fxSeq,u:c.uid,i:c.img,p:c.sumBy??by,
-        sp:how==='ss'?1:0,big:how==='ss'||c.d.lvl>=5?1:0,
-        batch:live.map(m=>({u:m.uid,i:m.img,p:m.ctl,z:m.seq}))});
-    }
+    await this.chain(null, neg);
+    if (neg.negated) { await this.runTrigs(); return false; }
     cards.forEach(c => { this.sumFlag[c.ctl] = this.turn; });
     {
       const q = 1 - by;
@@ -570,11 +523,11 @@ class Duel {
       t.forEach(m => this.sendGY(m)); this.cleanup(); tributed = true;
     }
     const z = await this.pickZone(p, 'mz', c, !tributed); if (z == null || z < 0) return false;
-    if (!freeNS) { if (this.nsUsed) this.extraTS[p].used = true; this.nsUsed = !this.overtime || ++this.normalCount >= 2; }
+    if (!freeNS) { if (this.nsUsed) this.extraTS[p].used = true; this.nsUsed = true; }
     this.place(c, p, 'mz', z); c.fu = !set; c.pos = set ? 'def' : 'atk'; c.setTurn = c.sumTurn = this.turn; c.proper = true; c.ssFrom = 'hand';
     if (set) { this.log(this.who(p) + ' 蓋放了 1 位同仁'); this.fx({ t: 'set', u: c.uid }); await this.runTrigs(); return true; }
     if (c.d.fx === 'breaker') c.cnt = 1;
-     this.log(this.who(p) + ' 讓 ' + nm(c) + ' 出勤');
+    this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: c.d.lvl >= 5 ? 1 : 0 }); this.log(this.who(p) + ' 讓 ' + nm(c) + ' 出勤');
     await this.summoned([c], this.who(p) + ' 讓' + nm(c) + '出勤', this.sumTrig(c, p, tributed), 1 - p, 'ns', p);
     return true;
   }
@@ -599,7 +552,7 @@ class Duel {
     });
     if (f === 'partyhost') return L('的效果', {
       async prep() { if (G.freeM(p) < 0 || !G.canSS(p, { d: D[105] })) return false; return G.yesno(p, '發動' + nm(c) + '的效果，特殊出勤 1 隻「西趴衍生物」？', c.img, 'trig'); },
-      async resolve() { if (G.freeM(p) < 0 || !G.canSS(p, { d: D[105] })) return; const t = G.mk(105, p); t.loc = 'none'; const pos = await G.askPos(p, t, false); G.place(t, p, 'mz', G.freeM(p)); t.fu = true; t.pos = pos || 'atk'; t.sumTurn = G.turn; t.sumBy = p; t.arrivalGroup=G.curLink?.actionId; G.pendingSS.push(t);  G.log(G.who(p) + ' 以' + (t.pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤了「西趴衍生物」'); }
+      async resolve() { if (G.freeM(p) < 0 || !G.canSS(p, { d: D[105] })) return; const t = G.mk(105, p); t.loc = 'none'; const pos = await G.askPos(p, t, false); G.place(t, p, 'mz', G.freeM(p)); t.fu = true; t.pos = pos || 'atk'; t.sumTurn = G.turn; t.sumBy = p; G.pendingSS.push(t); G.fx({ t: 'show', u: t.uid, i: 105, p, k: 'sum', sp: 1 }); G.log(G.who(p) + ' 以' + (t.pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤了「西趴衍生物」'); }
     });
     const anc = this.ancTrig(c, p); if (anc) return anc;
     if (!tributed) return null;
@@ -716,7 +669,7 @@ class Duel {
     return null;
   }
   fiber() {
-    this.fx({t:'reshuffle',p:this.curLink?.p});
+    // 反轉已在翻牌時演出，不再以固定玩家重播。
     this.log('雙方手牌、場上、休假區的卡全部回到牌組，各抽 5 張');
     for (let p = 0; p < 2; p++) {
       const pl = this.P[p];
@@ -756,14 +709,14 @@ class Duel {
     const from = c.loc;
     this.place(c, p, 'mz', z); c.fu = true; c.pos = pos || 'atk'; c.sumTurn = this.turn; c.setTurn = -1; c.sumBy = p; c.ssFrom = from;
     if (c.owner !== p) c.forceCtl = p;
-    this.log(nm(c) + ' 從' + (from === 'deck' ? '牌組' : from === 'hand' ? '手牌' : from === 'rm' ? '辭退區' : '休假區') + '以' + (c.pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤到 ' + this.who(p) + ' 的工作區');
-    c.arrivalGroup=this.curLink?.actionId; this.pendingSS.push(c); return true;
+    this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 }); this.log(nm(c) + ' 從' + (from === 'deck' ? '牌組' : from === 'hand' ? '手牌' : from === 'rm' ? '辭退區' : '休假區') + '以' + (c.pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤到 ' + this.who(p) + ' 的工作區');
+    this.pendingSS.push(c); return true;
   }
   /* 場上送去休假區、戰鬥破壞等延後處理的誘發效果 */
   async runTrigs() {
     for (let guard = 0; this.pendingTrig.length && guard < 20; guard++) {
       const tr = this.pendingTrig.shift(); const c = tr.c; const p = c.owner; const G = this;
-      if (this.nameNeg(c.d.name)) { this.log(nm(c) + ' 的效果被無效'); continue; }
+      if (this.nameNeg(c.d.name)) { this.fx({ t: 'negate', u: c.uid }); this.log(nm(c) + ' 的效果被無效'); continue; }
       if (tr.k === 'sangan') {
         if (c.loc !== 'gy') continue;
         await this.chain({
@@ -835,7 +788,7 @@ class Duel {
             if (ok) { t[0].lvlOv = 10; G.log(nm(t[0]) + ' 的等級變成 10，此回合對方受到的戰鬥傷害變成 0'); }
             G.shuffle(G.P[sp].deck);
           }
-        }, { type:'effect', summonTrigger:true, desc:nm(c)+'發動' });
+        }, { type: 'effect', desc: nm(c) + '發動' });
       } else if (tr.k === 'acmd2') {
         const sp = tr.p;
         if (!this.on(c) || c.ctl !== sp || this.oncePT(sp, 'acmd2') || this.freeM(sp) < 0 || this.noSum[sp] === this.turn) continue;
@@ -852,7 +805,7 @@ class Duel {
             G.ignoreSS = true; const ok = await G.ssChoose(t[0], sp); G.ignoreSS = false;
             if (ok) t[0].proper = true;
           }
-        }, { type:'effect', summonTrigger:true, desc:nm(c)+'的效果' });
+        }, { type: 'effect', desc: nm(c) + '的效果' });
       } else if (tr.k === 'afortress3') {
         if (c.loc !== 'gy' || this.freeM(p) < 0) continue;
         const cs0 = this.P[p].hand.concat(this.P[p].gy).filter(x => isAncMon(x) && this.canSS(p, x));
@@ -916,7 +869,7 @@ class Duel {
     if (c.d.kind === 'm' && c.loc === 'mz') {
       const r = await FQ[c.d.fx].act(this, p, c, ctx, links || []);
       if (!r) return null;
-      this.log(this.who(p) + ' 發動 ' + nm(c) + ' 的效果');
+      this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'act', chained: true }); this.log(this.who(p) + ' 發動 ' + nm(c) + ' 的效果');
       if (r.cost) await r.cost();
       return { p, card: c, mon: true, targets: r.targets || [], resolve: r.resolve, label: nm(c) + '的效果', tags: r.tags };
     }
@@ -924,14 +877,14 @@ class Duel {
       const h = HAND[c.d.fx];
       const r = await h.act(this, p, c, ctx, links || []);
       if (!r) return null;
-      this.log(this.who(p) + ' 從手牌發動 ' + nm(c) + ' 的效果');
+      this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'act', chained: true }); this.log(this.who(p) + ' 從手牌發動 ' + nm(c) + ' 的效果');
       if (r.cost) await r.cost();
       return { p, card: c, mon: true, hand: true, targets: r.targets || [], resolve: r.resolve, label: nm(c) + '的效果', tags: r.tags };
     }
     if (c.loc === 'sz' && c.fu && STIGN[c.d.fx]) {
       const r = await STIGN[c.d.fx].act(this, p, c);
       if (!r) return null;
-      this.log(this.who(p) + ' 發動 ' + nm(c) + ' 的效果');
+      this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'act', chained: true }); this.log(this.who(p) + ' 發動 ' + nm(c) + ' 的效果');
       if (r.cost) await r.cost();
       return { p, card: c, targets: r.targets || [], resolve: r.resolve, label: nm(c) + '的效果', tags: r.tags };
     }
@@ -940,7 +893,7 @@ class Duel {
     if (!r) return null;
     if (c.loc === 'hand') { const z = await this.pickZone(p, 'sz', c, false); if (z == null || z < 0) return null; this.place(c, p, 'sz', z); c.setTurn = -1; }
     c.fu = true;
-    this.log(this.who(p) + ' 發動 ' + nm(c));
+    this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'act', chained: true }); this.log(this.who(p) + ' 發動 ' + nm(c));
     if (r.cost) await r.cost();
     return { p, card: c, targets: r.targets || [], resolve: r.resolve, label: nm(c), isCard: true, tags: r.tags || f.tags, noChain: r.noChain };
   }
@@ -960,34 +913,25 @@ class Duel {
   }
   noteLink(l) { if (l.mon && (this.phase === 'main1' || this.phase === 'main2')) this.monAct[l.p] = this.turn; }
   async chain(first, ctx) {
-    const links = [], chainId = ++this.chainSeq;
-    // Issue the presentation and link together, after costs and targeting.
-    const present = l => {
-      const {card:c,p} = l;
-      const brief = l === first && (ctx.type === 'summon' || ctx.flipSource === c.uid || ctx.summonTrigger===true);
-      l.actionId = ++this.fxSeq;
-      const meta = {u:c.uid,i:c.img,p,actionId:l.actionId,chainId,n:links.length};
-      this.fx({t:'show',k:'act',brief,...meta});
-      this.fx({t:'link',...meta});
-    };
-    if (first) { if (first.prep) { const ok = await first.prep(); if (!ok) first = null; } if (first) { if (!first.targets) first.targets = []; links.push(first); this.noteLink(first); present(first); if (first.mon && !first.silent) this.log(first.label + ' 發動'); } }
+    const links = [];
+    if (first) { if (first.prep) { const ok = await first.prep(); if (!ok) first = null; } if (first) { if (!first.targets) first.targets = []; links.push(first); this.noteLink(first); this.fx({ t: 'link', n: links.length, i: first.card.img, p: first.p }); if (first.mon && !first.silent) this.log(first.label + ' 發動'); } }
     if (!ctx.noResponse) {
       let pri = first ? 1 - first.p : (ctx.only != null ? ctx.only : (ctx.pri != null ? ctx.pri : 1 - this.tp));
       let passes = 0;
       while (passes < 2) {
         const l = await this.askResponse(pri, ctx, links);
-        if (l) { links.push(l); this.noteLink(l); present(l); passes = 0; pri = 1 - l.p; }
+        if (l) { links.push(l); this.noteLink(l); this.fx({ t: 'link', n: links.length, i: l.card.img, p: l.p }); passes = 0; pri = 1 - l.p; }
         else { passes++; if (!links.length && ctx.only != null) break; pri = 1 - pri; }
       }
     }
     if (!links.length) return;
     const all = links.slice();
     while (links.length) {
-      this.fx({ t: 'res', chainId, actionId:links[links.length-1].actionId, n: links.length, i: links[links.length - 1].card.img, p: links[links.length - 1].p });
+      this.fx({ t: 'res', n: links.length, i: links[links.length - 1].card.img, p: links[links.length - 1].p });
       const l = links.pop();
       await this.resolveLink(l, ctx);
     }
-    this.fx({ t: 'chainEnd', chainId });
+    this.fx({ t: 'chainEnd' });
     for (const l of all) for (const t of l.targets || []) if (t && t.d && t.d.fx === 'reaper' && this.on(t) && l.card !== t) { this.log(nm(t) + ' 成為效果對象，被破壞'); this.destroy(t); }
     this.cleanup();
     await this.afterChain();
@@ -997,7 +941,7 @@ class Duel {
       const c = this.pendingFlips.shift();
       if (c.loc !== 'mz' || !c.fu) continue;
       const fl = this.flipLink(c, c.ctl);
-      if (fl) await this.chain(fl, { type:'effect',flipSource:c.uid,desc:nm(c)+'反轉' });
+      if (fl) await this.chain(fl, { type: 'effect', desc: nm(c) + '反轉' });
     }
     if (this.pendingSS.length) {
       const cs = this.pendingSS.filter(c => c.loc === 'mz'); this.pendingSS = [];
@@ -1029,15 +973,20 @@ class Duel {
       this.cleanup(); this.sync(); return;
     }
     this.curLink = l;
+    // 宣告只亮牌。通過無效及留場檢查後，才播放該連鎖環節的專屬演出。
+    const resolve = () => {
+      this.fx({ t: 'effect', u: c.uid, i: c.img, p: l.p });
+      return l.resolve();
+    };
     try {
       if (l.isCard) {
         const d = c.d; const stay = d.sub === 'equip' || d.sub === 'cont';
         let keep = false;
-        if (d.kind === 't' && this.jinzo()) { this.fx({t:'negate',u:c.uid,i:c.img}); this.log(nm(c) + ' 的效果被無效'); }
+        if (d.kind === 't' && this.jinzo()) { this.fx({ t: 'negate', u: c.uid }); this.log(nm(c) + ' 的效果被無效'); }
         else if (stay && !(this.onField(c) && c.fu)) this.log(nm(c) + ' 已不在場上，效果不處理');
-        else keep = await l.resolve();
+        else keep = await resolve();
         if (c.loc === 'sz' && !(stay && keep)) this.sendGY(c);
-      } else await l.resolve();
+      } else await resolve();
     } finally { this.curLink = null; }
     this.cleanup(); this.sync();
   }
@@ -1052,32 +1001,20 @@ class Duel {
     this.sync();
   }
   async doTurn() {
-    const p = this.tp; this.turn++; this.nsUsed = false; this.normalCount = 0;
-    if (this.reserve && p === 0) {
-      if (this.teamTurn++) {
-        for(const zone of ['hand','deck']) {
-          const old = this.P[0][zone];
-          this.P[0][zone] = this.reserve[zone];
-          this.reserve[zone] = old;
-        }
-        if(this.teamTurn === 2) this.draw(0,5,true);
-      }
-      this.names[0] = this.teamTurn%2 ? '搭檔 A' : '搭檔 B';
-      this.log('交棒給'+this.names[0]+'，共用場地與生命值');
-    }
+    const p = this.tp; this.turn++; this.nsUsed = false;
     this.phase = 'draw'; this.fx({ t: 'turn', p, n: this.turn }); this.log('── 第 ' + this.turn + ' 回合：' + this.who(p) + ' ──');
-    this.draw(p, this.overtime ? 2 : 1); this.cleanup();
+    this.draw(p, 1); this.cleanup();
     this.phase = 'standby'; this.fx({ t: 'phase', p, ph: 'standby' });
     for (const s of this.st(1 - p)) if (s.fu && s.d.fx === 'snatch' && s.eq) { this.P[p].lp += 1000; this.fx({ t: 'heal', p, n: 1000 }); this.log(nm(s) + '：' + this.who(p) + ' 回復 1000 生命值'); }
     for (const c of this.P[p].gy.filter(x => x.d.fx === 'serpent')) {
-      if (await this.yesno(p, '要把休假區的' + nm(c) + '加入手牌嗎？', c.img, 'serpent')) { this.effectCue(c); this.moveTo(c, 'hand'); this.log(this.who(p) + ' 把 ' + nm(c) + ' 從休假區加入手牌'); }
+      if (await this.yesno(p, '要把休假區的' + nm(c) + '加入手牌嗎？', c.img, 'serpent')) { this.moveTo(c, 'hand'); this.log(this.who(p) + ' 把 ' + nm(c) + ' 從休假區加入手牌'); }
     }
     for (const c of this.P[p].gy.filter(x => x.d.fx === 'frog')) {
       if (this.nameNeg(c.d.name) || this.st(p).length || this.freeM(p) < 0 || !this.canSS(p, c) || c.loc !== 'gy') continue;
-      if (await this.yesno(p, '要讓休假區的' + nm(c) + '守備表示特殊出勤嗎？', c.img, 'frog')) { this.effectCue(c); this.log(nm(c) + ' 的效果發動'); this.ssFromGY(c, p, 'def'); await this.afterChain(); }
+      if (await this.yesno(p, '要讓休假區的' + nm(c) + '守備表示特殊出勤嗎？', c.img, 'frog')) { this.log(nm(c) + ' 的效果發動'); this.ssFromGY(c, p, 'def'); await this.afterChain(); }
     }
     await this.chain(null, { type: 'open', only: 1 - p, desc: '對方的準備階段' });
-    this.phase = 'main1';
+    this.phase = 'main1'; this.fx({ t: 'phase', p, ph: 'main1' });
     let nx = await this.mainPhase(p, true);
     if (nx === 'bp') {
       this.phase = 'battle'; this.fx({ t: 'phase', p, ph: 'battle' }); this.log('進入戰鬥階段');
@@ -1129,7 +1066,6 @@ class Duel {
       const t = await this.pick(p, '手牌超過 6 張，選擇 1 張捨棄', this.P[p].hand, 1, 1, false, { tag: 'discard' });
       this.log(this.who(p) + ' 捨棄了 ' + nm(t[0])); this.sendGY(t[0]);
     }
-    if(this.overtime){ this.dmg(p,500,'加班'); this.cleanup(); }
   }
   idleOpts(p, battle) {
     const o = []; let id = 0; const pl = this.P[p]; const add = (k, c, label) => o.push({ id: id++, k, u: c ? c.uid : 0, i: c ? c.img : 0, label });
@@ -1221,7 +1157,7 @@ class Duel {
         this.banish(l[0]); this.banish(dk[0]);
         const z = await this.pickZone(p, 'mz', c, false); if (z == null || z < 0) break;
         this.place(c, p, 'mz', z); c.fu = true; c.pos = pos; c.sumTurn = this.turn; c.proper = true; c.ssFrom = 'hand';
-         this.log(this.who(p) + ' 辭退 ' + nm(l[0]) + ' 與 ' + nm(dk[0]) + '，讓 ' + nm(c) + ' 以' + (pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤');
+        this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 }); this.log(this.who(p) + ' 辭退 ' + nm(l[0]) + ' 與 ' + nm(dk[0]) + '，讓 ' + nm(c) + ' 以' + (pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤');
         await this.summoned([c], this.who(p) + ' 讓' + nm(c) + '特殊出勤', null, 1 - p, 'ss', p);
         break;
       }
@@ -1232,7 +1168,7 @@ class Duel {
         if (c.d.fx === 'agear') this.markPT(p, 'agear');
         if (c.d.fx === 'astatue') this.markPT(p, 'astatue1');
         this.place(c, p, 'mz', z); c.fu = true; c.pos = pos; c.sumTurn = this.turn; c.proper = true; c.sumBy = p; c.ssFrom = 'hand';
-         this.log(this.who(p) + ' 讓 ' + nm(c) + ' 從手牌以' + (pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤');
+        this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 }); this.log(this.who(p) + ' 讓 ' + nm(c) + ' 從手牌以' + (pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤');
         await this.summoned([c], this.who(p) + ' 讓' + nm(c) + '特殊出勤', null, 1 - p, 'ss', p);
         break;
       }
@@ -1243,13 +1179,13 @@ class Duel {
         this.sendGY(t[0]); this.cleanup();
         const z = this.freeM(q); if (z < 0) break;
         this.place(c, q, 'mz', z); c.fu = true; c.pos = 'atk'; c.sumTurn = this.turn; c.proper = true; c.forceCtl = q; c.sumBy = p; c.ssFrom = 'hand';
-         this.log(this.who(p) + ' 讓 ' + nm(c) + ' 在對方場上攻擊表示特殊出勤');
+        this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 }); this.log(this.who(p) + ' 讓 ' + nm(c) + ' 在對方場上攻擊表示特殊出勤');
         await this.summoned([c], this.who(p) + ' 讓' + nm(c) + '在對方場上特殊出勤', null, q, 'ss', p);
         break;
       }
       case 'hign': {
         const r = await HIGN[c.d.fx].act(this, p, c); if (!r) break;
-        this.log(this.who(p) + ' 發動手牌 ' + nm(c) + ' 的效果');
+        this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'act', chained: true }); this.log(this.who(p) + ' 發動手牌 ' + nm(c) + ' 的效果');
         if (r.cost) await r.cost();
         await this.chain({ p, card: c, mon: true, hand: true, label: nm(c) + '的效果', targets: r.targets || [], tags: r.tags, resolve: r.resolve }, open);
         break;
@@ -1258,14 +1194,14 @@ class Duel {
       case 'act': { const l = await this.activateCard(p, c, open, []); if (l) await this.chain(l, open); break; }
       case 'flip': {
         c.fu = true; c.pos = 'atk'; c.posCh = true;
-        this.fx({t:'show',u:c.uid,i:c.img,p,k:'flip',manual:true}); this.log(this.who(p) + ' 讓 ' + nm(c) + ' 反轉出勤');
+        this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum' }); this.log(this.who(p) + ' 讓 ' + nm(c) + ' 反轉出勤');
         await this.summoned([c], this.who(p) + ' 讓' + nm(c) + '反轉出勤', this.flipLink(c, p), 1 - p, 'flip', p);
         break;
       }
       case 'pos': c.pos = c.pos === 'atk' ? 'def' : 'atk'; c.posCh = true; this.log(nm(c) + ' 變為' + (c.pos === 'atk' ? '攻擊' : '守備') + '表示'); break;
-      case 'ign': { const r = await IGN[c.d.fx].act(this, p, c); if (r) { if (r.cost) await r.cost(); await this.chain({ p, card: c, mon: true, label: nm(c) + '的效果', targets: r.targets || [], tags: r.tags, resolve: r.resolve }, open); } break; }
-      case 'stign': { const r = await STIGN[c.d.fx].act(this, p, c); if (r) { if (r.cost) await r.cost(); this.log(this.who(p) + ' 發動 ' + nm(c) + ' 的效果'); await this.chain({ p, card: c, label: nm(c) + '的效果', targets: r.targets || [], tags: r.tags, resolve: r.resolve }, open); } break; }
-      case 'gyign': { const r = await GYIGN[c.d.fx].act(this, p, c); if (r) { if (r.cost) await r.cost(); this.log(this.who(p) + ' 發動休假區 ' + nm(c) + ' 的效果'); await this.chain({ p, card: c, mon: c.d.kind === 'm', label: nm(c) + '的效果', targets: r.targets || [], tags: r.tags, resolve: r.resolve }, open); } break; }
+      case 'ign': { const r = await IGN[c.d.fx].act(this, p, c); if (r) { if (r.cost) await r.cost(); this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'act', chained: true }); await this.chain({ p, card: c, mon: true, label: nm(c) + '的效果', targets: r.targets || [], tags: r.tags, resolve: r.resolve }, open); } break; }
+      case 'stign': { const r = await STIGN[c.d.fx].act(this, p, c); if (r) { if (r.cost) await r.cost(); this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'act', chained: true }); this.log(this.who(p) + ' 發動 ' + nm(c) + ' 的效果'); await this.chain({ p, card: c, label: nm(c) + '的效果', targets: r.targets || [], tags: r.tags, resolve: r.resolve }, open); } break; }
+      case 'gyign': { const r = await GYIGN[c.d.fx].act(this, p, c); if (r) { if (r.cost) await r.cost(); this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'act', chained: true }); this.log(this.who(p) + ' 發動休假區 ' + nm(c) + ' 的效果'); await this.chain({ p, card: c, mon: c.d.kind === 'm', label: nm(c) + '的效果', targets: r.targets || [], tags: r.tags, resolve: r.resolve }, open); } break; }
     }
   }
   async battlePhase(p) {
@@ -1326,7 +1262,7 @@ class Duel {
       if (this.atkLock && rep === 0) this.log(nm(a) + ' 的效果：直到傷害步驟結束，' + this.atkLock.list.map(x => this.who(x.who) + '不能發動' + (x.kind === 'st' ? '魔法・陷阱卡' : '同仁的效果')).join('，'));
       const actx = { type: 'attack', attacker: a, target, pri: 1 - p, desc: '對方的' + nm(a) + '宣告攻擊', img: a.img };
       await this.chain(first, actx);
-      if (actx.negAtk) { if (a.loc === 'mz') { a.atkCnt = (a.atkCnt || 0) + 1; a.attacked = a.atkCnt >= (a.maxAtk || 1); } this.log(nm(a) + ' 的攻擊被無效'); return; }
+      if (actx.negAtk) { this.fx({ t: 'negate', u: a.uid }); if (a.loc === 'mz') { a.atkCnt = (a.atkCnt || 0) + 1; a.attacked = a.atkCnt >= (a.maxAtk || 1); } this.log(nm(a) + ' 的攻擊被無效'); return; }
       if (a.loc !== 'mz' || !a.fu || a.pos !== 'atk' || a.ctl !== p || this.swordsOn(p)) return;
       const gone = target ? !(target.loc === 'mz' && target.ctl === 1 - p) : false;
       if (gone || this.mon(1 - p).length !== n0) {
@@ -1346,7 +1282,7 @@ class Duel {
       if (c && (t || c === a) && c.d.fx === 'lily' && this.on(c) && this.P[c.ctl].lp > 2000) {
         const o = c === a ? t : a;
         const info = { my: this.atk(c), other: !o ? 0 : (c === a && o.pos === 'def' ? o.d.def : this.atk(o)), direct: !o };
-        if (await this.yesno(c.ctl, '支付 2000 生命值，讓' + nm(c) + '攻擊力上升 3000？', c.img, 'lily', info)) { this.P[c.ctl].lp -= 2000; c.lily = 3000; this.fx({ t: 'show', actionId:++this.fxSeq, u:c.uid, i:c.img, p:c.ctl, k:'act' }); this.log(this.who(c.ctl) + ' 支付 2000 生命值，' + nm(c) + ' 攻擊力上升 3000'); }
+        if (await this.yesno(c.ctl, '支付 2000 生命值，讓' + nm(c) + '攻擊力上升 3000？', c.img, 'lily', info)) { this.P[c.ctl].lp -= 2000; this.fx({ t: 'cost', p: c.ctl, n: 2000 }); c.lily = 3000; this.fx({ t: 'show', u: c.uid, i: c.img, p: c.ctl, k: 'act' }); this.log(this.who(c.ctl) + ' 支付 2000 生命值，' + nm(c) + ' 攻擊力上升 3000'); }
       }
     }
     const av = this.atk(a); const dead = []; let dmgTo = [0, 0];
@@ -1358,12 +1294,11 @@ class Duel {
       const dv = t.d.def;
       if (av > dv) { dead.push(t); if (a.pierce || ((a.d.fx === 'airknight' || a.d.fx === 'agiant') && this.on(a))) dmgTo[q] = av - dv; } else if (av < dv) dmgTo[p] = dv - av;
     }
-    const hitId=++this.fxSeq, dv=t?(t.pos==='atk'?this.atk(t):t.d.def):0;
+    this.fx({ t: 'clash', a: a.uid, b: t ? t.uid : 0, av, dv: t ? (t.pos === 'atk' ? this.atk(t) : t.d.def) : 0 });
     a.lily = 0; if (t) t.lily = 0;
     for (let x = 0; x < 2; x++) if (this.wab[x] === this.turn && dmgTo[x] > 0) { this.log('「集體請假」：' + this.who(x) + ' 受到的戰鬥傷害變成 0'); dmgTo[x] = 0; }
     for (let x = 0; x < 2; x++) if (this.noBattleDmgTo[x] === this.turn && dmgTo[x] > 0) { this.log('「轉車調度場」：' + this.who(x) + ' 受到的戰鬥傷害變成 0'); dmgTo[x] = 0; }
-    this.fx({t:'clash',hitId,a:a.uid,b:t?t.uid:0,av,dv,def:t?.pos==='def',damage:dmgTo.slice()});
-    for (let x = 0; x < 2; x++) this.dmg(x,dmgTo[x],'戰鬥',x===p?t:a,hitId);
+    for (let x = 0; x < 2; x++) this.dmg(x, dmgTo[x], '戰鬥');
     const killed = dead.filter(c => !(c.d.fx === 'reaper' && this.on(c)) && this.wab[c.ctl] !== this.turn);
     if (this.P[0].lp <= 0 || this.P[1].lp <= 0) this.cleanup();
     // 傷害計算後
@@ -1371,26 +1306,26 @@ class Duel {
       for (const c of [a, t]) {
         const o = c === a ? t : a;
         if (c.d.fx === 'ddwl' && this.on(c) && o.loc === 'mz') {
-          if (await this.yesno(c.ctl, '發動' + nm(c) + '的效果，將雙方戰鬥的同仁辭退？', c.img, 'ddwl', { my: this.atk(c), other: this.atk(o) })) { this.effectCue(c); this.log(nm(c) + ' 的效果：' + nm(c) + ' 與 ' + nm(o) + ' 辭退'); this.banish(c); this.banish(o); }
+          if (await this.yesno(c.ctl, '發動' + nm(c) + '的效果，將雙方戰鬥的同仁辭退？', c.img, 'ddwl', { my: this.atk(c), other: this.atk(o) })) { this.log(nm(c) + ' 的效果：' + nm(c) + ' 與 ' + nm(o) + ' 辭退'); this.banish(c); this.banish(o); }
         }
       }
       if (flipped && t.d.flip) {
         const kaiNeg = (a.d.fx === 'kai' && this.on(a) && killed.includes(t) && this.mon(p).length === 1) || (a.d.fx === 'abeast' && this.on(a) && killed.includes(t));
-        if (kaiNeg) this.log(nm(a) + ' 的效果：' + nm(t) + ' 的反轉效果無效');
-        else { const fl = this.flipLink(t, t.ctl); if (fl) await this.chain(fl, { type:'effect',flipSource:t.uid,noResponse:true }); }
+        if (kaiNeg) { this.fx({ t: 'negate', u: t.uid }); this.log(nm(a) + ' 的效果：' + nm(t) + ' 的反轉效果無效'); }
+        else { const fl = this.flipLink(t, t.ctl); if (fl) await this.chain(fl, { type: 'effect', noResponse: true }); }
       }
     }
     const destroyed = [];
     for (const c of killed) if (c.loc === 'mz') {
       const tom = c.d.fx === 'tomato' && c.fu;
-      this.fx({ t:'boom',u:c.uid,p:c.ctl,owner:c.owner,to:c.d.token?'gone':'gy' }); this.log(nm(c) + ' 被戰鬥破壞'); this.moveTo(c, 'gy'); destroyed.push(c);
+      this.fx({ t: 'boom', u: c.uid, owner: c.owner }); this.log(nm(c) + ' 被戰鬥破壞'); this.moveTo(c, 'gy'); destroyed.push(c);
       if (tom && c.loc === 'gy') this.pendingTrig.push({ k: 'tomato', c });
     }
     for (const x of [a, t]) if (x && x.d.fx === 'debugger' && this.on(x) && destroyed.some(y => y !== x && y.owner !== x.ctl)) this.pendingTrig.push({ k: 'debugger', c: x });
     // 鋼鐵猛獸：戰鬥破壞的對方同仁效果無效
     for (const x of [a, t]) if (x && x.d.fx === 'abeast' && this.on(x)) {
       const vic = destroyed.filter(y => y !== x && y.owner !== x.ctl);
-      if (vic.length) { this.pendingTrig = this.pendingTrig.filter(tr => !vic.includes(tr.c)); vic.forEach(y => this.log(nm(x) + ' 的效果：' + nm(y) + ' 的效果無效')); }
+      if (vic.length) { this.fx({ t: 'negate' }); this.pendingTrig = this.pendingTrig.filter(tr => !vic.includes(tr.c)); vic.forEach(y => this.log(nm(x) + ' 的效果：' + nm(y) + ' 的效果無效')); }
     }
     this.cleanup();
     // 給予戰鬥傷害時
@@ -1411,29 +1346,26 @@ class Duel {
       }
     }
   }
-  // A presentation cue only. No extra response window or chain link.
-  effectCue(c) { this.fx({t:'effectCue',u:c.uid,i:c.img,p:c.ctl}); }
   async battleTrig(c, to, direct) {
     const p = c.ctl; if (to !== 1 - p || this.negd(c)) return; const opp = this.P[to];
     switch (c.d.fx) {
-      case 'airknight': this.effectCue(c); this.log(nm(c) + ' 的效果：抽 1 張卡'); this.draw(p, 1); break;
+      case 'airknight': this.log(nm(c) + ' 的效果：抽 1 張卡'); this.draw(p, 1); break;
       case 'kycoo': {
         const ms = opp.gy.filter(x => x.d.kind === 'm'); if (!ms.length || this.kycooBlocks(p)) break;
         const t = await this.pick(p, nm(c) + '：選擇對方休假區最多 2 位同仁辭退', ms, 0, Math.min(2, ms.length), false, { tag: 'kycoo' });
-        if (t && t.length) { this.effectCue(c); t.forEach(x => { if (x.loc === 'gy') this.banish(x); }); this.log(nm(c) + ' 的效果：辭退了 ' + t.map(nm).join('、')); }
+        if (t && t.length) { t.forEach(x => { if (x.loc === 'gy') this.banish(x); }); this.log(nm(c) + ' 的效果：辭退了 ' + t.map(nm).join('、')); }
         break;
       }
       case 'don': {
         const opts = []; if (opp.hand.length) opts.push({ id: 'h', label: '隨機捨棄對方 1 張手牌' }); if (opp.deck.length) opts.push({ id: 'd', label: '對方牌組上方 2 張送去休假區' }); opts.push({ id: 'n', label: '不發動' });
         if (opts.length < 2) break;
         const a = await this.ask(p, { kind: 'choice', title: nm(c) + '給予了戰鬥傷害，選擇效果', card: c.img, tag: 'don', opts });
-        if (a === 'h' || a === 'd') this.effectCue(c);
         if (a === 'h') { const x = opp.hand[Math.floor(this.rng() * opp.hand.length)]; this.log(nm(c) + ' 的效果：' + this.who(to) + ' 的 ' + nm(x) + ' 被捨棄'); this.sendGY(x); }
         else if (a === 'd') { for (let i = 0; i < 2 && opp.deck.length; i++) { const x = opp.deck[opp.deck.length - 1]; this.log(nm(c) + ' 的效果：' + nm(x) + ' 從牌組送去休假區'); this.sendGY(x); } }
         break;
       }
-      case 'daytrade': this.effectCue(c); this.log(nm(c) + ' 的效果：再給予 500 點傷害'); this.dmg(to, 500, '效果',c); this.cleanup(); break;
-      case 'reaper': if (direct && opp.hand.length) { this.effectCue(c); const x = opp.hand[Math.floor(this.rng() * opp.hand.length)]; this.log(nm(c) + ' 的效果：' + this.who(to) + ' 的 ' + nm(x) + ' 被捨棄'); this.sendGY(x); } break;
+      case 'daytrade': this.log(nm(c) + ' 的效果：再給予 500 點傷害'); this.dmg(to, 500, '效果'); this.cleanup(); break;
+      case 'reaper': if (direct && opp.hand.length) { const x = opp.hand[Math.floor(this.rng() * opp.hand.length)]; this.log(nm(c) + ' 的效果：' + this.who(to) + ' 的 ' + nm(x) + ' 被捨棄'); this.sendGY(x); } break;
     }
   }
 }
@@ -1471,7 +1403,7 @@ const FX = {
   confiscation: {
     cond: (G, p) => G.P[p].lp > 1000 && G.P[1 - p].hand.length > 0,
     act: async (G, p) => ({
-      async cost() { G.P[p].lp -= 1000; G.log(G.who(p) + ' 支付 1000 生命值'); },
+      async cost() { G.P[p].lp -= 1000; G.fx({ t: 'cost', p, n: 1000 }); G.log(G.who(p) + ' 支付 1000 生命值'); },
       async resolve() {
         const h = G.P[1 - p].hand; if (!h.length) return;
         const t = await G.pick(p, '對方的手牌：選擇 1 張捨棄', h, 1, 1, false, { tag: 'oppHand', reveal: true });
@@ -1550,7 +1482,7 @@ const FX = {
       async cost() { G.noSum[p] = G.turn; },
       async resolve() {
         if (G.freeMCount(p) < 4) return;
-        for (let i = 0; i < 4; i++) { const c = G.mk(41 + i, p); c.loc = 'none'; G.place(c, p, 'mz', G.freeM(p)); c.fu = true; c.pos = 'def'; c.sumTurn = G.turn; c.arrivalGroup=G.curLink?.actionId; G.pendingSS.push(c); }
+        for (let i = 0; i < 4; i++) { const c = G.mk(41 + i, p); c.loc = 'none'; G.place(c, p, 'mz', G.freeM(p)); c.fu = true; c.pos = 'def'; c.sumTurn = G.turn; G.pendingSS.push(c); }
         G.log(G.who(p) + ' 特殊召喚了 4 體「牙寶衍生物」');
       }
     })
@@ -1560,7 +1492,7 @@ const FX = {
     cond: (G, p) => G.P[p].lp > 800 && G.revivable(p).some(m => G.canSS(p, m)) && G.freeM(p) >= 0 && G.noSum[p] !== G.turn,
     act: async (G, p, c) => {
       const t = await G.pick(p, '選擇休假區 1 位同仁特殊出勤', G.revivable(p).filter(m => G.canSS(p, m)), 1, 1, true, { tag: 'revive' }); if (!t) return null;
-      return { targets: t, async cost() { G.P[p].lp -= 800; G.log(G.who(p) + ' 支付 800 生命值'); }, async resolve() { const m = t[0]; if (m.loc === 'gy' && G.ssFromGY(m, p)) { c.eq = m.uid; return true; } return false; } };
+      return { targets: t, async cost() { G.P[p].lp -= 800; G.fx({ t: 'cost', p, n: 800 }); G.log(G.who(p) + ' 支付 800 生命值'); }, async resolve() { const m = t[0]; if (m.loc === 'gy' && G.ssFromGY(m, p)) { c.eq = m.uid; return true; } return false; } };
     }
   },
   bth: {
@@ -1612,7 +1544,7 @@ const IGN = {
     cond: (G, p, c) => !c.blsUsed && !c.attacked && G.allMon().some(m => m !== c && G.canTargetMon(p, m)),
     act: async (G, p, c) => {
       const t = await G.pick(p, '選擇場上 1 位同仁辭退（此回合' + nm(c) + '不能攻擊）', G.allMon().filter(m => m !== c && G.canTargetMon(p, m)), 1, 1, true, { tag: 'removeMon' }); if (!t) return null;
-      return { targets: t, async cost() { c.blsUsed = true; c.blsNoAtk = true; }, async resolve() { if (t[0].loc === 'mz') { if (G.banish(t[0])) { G.log((t[0].fu ? '' : '蓋放的') + nm(t[0]) + ' 被辭退');  } } } };
+      return { targets: t, async cost() { c.blsUsed = true; c.blsNoAtk = true; }, async resolve() { if (t[0].loc === 'mz') { if (G.banish(t[0])) { G.log((t[0].fu ? '' : '蓋放的') + nm(t[0]) + ' 被辭退'); G.fx({ t: 'boom', pile: 'rm', owner: t[0].owner, u: t[0].uid }); } } } };
     }
   },
   tiv: {
@@ -1648,7 +1580,7 @@ const IGN = {
 /* ---------- 擴充卡：魔法・陷阱 ---------- */
 const effMons = (G, q) => G.mon(q).filter(m => m.fu && G.isEff(m) && !G.negd(m));
 const lastL = links => links && links.length ? links[links.length - 1] : null;
-const pay = (G, p, n) => { G.P[p].lp -= n; G.log(G.who(p) + ' 支付 ' + n + ' 生命值'); G.fx({ t: 'dmg', p, n }); };
+const pay = (G, p, n) => { G.P[p].lp -= n; G.log(G.who(p) + ' 支付 ' + n + ' 生命值'); G.fx({ t: 'cost', p, n }); };
 const discardPick = async (G, p, c, title) => { const t = await G.pick(p, title || '選擇 1 張手牌捨棄作為代價', G.P[p].hand.filter(x => x !== c), 1, 1, true, { tag: 'cost' }); return t; };
 const searchFX = (filter, title) => ({
   tags: ['search'],
@@ -1737,7 +1669,7 @@ Object.assign(FX, {
       return {
         async cost() { pay(G, p, Math.floor(G.P[p].lp / 2)); },
         async resolve() {
-          if (!l) { ctx.negated = true; G.log(ctx.cards.map(nm).join('、') + ' 的出勤被無效'); G.quietMove = true; ctx.cards.forEach(m => G.destroy(m)); G.quietMove = false; G.pendingSS = G.pendingSS.filter(m => !ctx.cards.includes(m)); return; }
+          if (!l) { ctx.negated = true; G.fx({ t: 'negate' }); G.log(ctx.cards.map(nm).join('、') + ' 的出勤被無效'); G.quietMove = true; ctx.cards.forEach(m => G.destroy(m)); G.quietMove = false; G.pendingSS = G.pendingSS.filter(m => !ctx.cards.includes(m)); return; }
           l.negated = true; G.log(l.label + ' 的發動被無效'); if (l.card.loc === 'sz') G.destroy(l.card);
         }
       };
@@ -1871,7 +1803,7 @@ Object.assign(FX, {
     cond: (G, p, c) => G.P[p].lp > 1000 && otherST(G, c).length > 0,
     act: async (G, p, c) => {
       const t = await G.pick(p, '選擇場上 1 張魔法・陷阱卡辭退', otherST(G, c), 1, 1, true, { tag: 'removeST' }); if (!t) return null;
-      return { targets: t, async cost() { pay(G, p, 1000); }, async resolve() { const x = t[0]; if (x.loc === 'sz') {  G.log((x.fu ? nm(x) : G.who(x.ctl) + ' 的蓋放卡' + nm(x)) + ' 被辭退'); G.banish(x); } } };
+      return { targets: t, async cost() { pay(G, p, 1000); }, async resolve() { const x = t[0]; if (x.loc === 'sz') { G.fx({ t: 'boom', pile: 'rm', owner: x.owner, u: x.uid }); G.log((x.fu ? nm(x) : G.who(x.ctl) + ' 的蓋放卡' + nm(x)) + ' 被辭退'); G.banish(x); } } };
     }
   },
   twin: {
@@ -1912,7 +1844,7 @@ Object.assign(FX, {
       return {
         async cost() { pay(G, p, 1500); },
         async resolve() {
-          if (!l) { ctx.negated = true; G.log(ctx.cards.map(nm).join('、') + ' 的特殊出勤被無效'); G.quietMove = true; ctx.cards.forEach(m => G.destroy(m)); G.quietMove = false; G.pendingSS = G.pendingSS.filter(m => !ctx.cards.includes(m)); return; }
+          if (!l) { ctx.negated = true; G.fx({ t: 'negate' }); G.log(ctx.cards.map(nm).join('、') + ' 的特殊出勤被無效'); G.quietMove = true; ctx.cards.forEach(m => G.destroy(m)); G.quietMove = false; G.pendingSS = G.pendingSS.filter(m => !ctx.cards.includes(m)); return; }
           l.negated = true; G.log(l.label + ' 的發動被無效'); if (l.card.loc === 'mz') G.destroy(l.card);
         }
       };
@@ -1925,7 +1857,7 @@ Object.assign(FX, {
         const q = 1 - p; const mine = G.ctlCount(p); const n = G.ctlCount(q) - mine; if (n <= 0) return;
         const pool = G.mon(q).concat(G.st(q));
         const t = await G.pick(q, '選擇自己場上 ' + n + ' 張卡裏側辭退（剩下與對方相同張數）', pool, n, n, false, { tag: 'evenly' });
-        t.forEach(x => {  G.banish(x); x.fd = true; }); G.log(G.who(q) + ' 把 ' + n + ' 張卡裏側辭退');
+        t.forEach(x => { G.fx({ t: 'boom', pile: 'rm', owner: x.owner, u: x.uid }); G.banish(x); x.fd = true; }); G.log(G.who(q) + ' 把 ' + n + ' 張卡裏側辭退');
       }
     })
   },
@@ -2068,7 +2000,7 @@ IGN.chaos = {
   cond: (G, p, c) => !c.attacked && G.allMon().some(m => m !== c && m.fu && G.canTargetMon(p, m)),
   act: async (G, p, c) => {
     const t = await G.pick(p, '選擇場上 1 位表側表示同仁辭退（此回合' + nm(c) + '不能攻擊）', G.allMon().filter(m => m !== c && m.fu && G.canTargetMon(p, m)), 1, 1, true, { tag: 'removeMon' }); if (!t) return null;
-    return { targets: t, async cost() { c.blsNoAtk = true; }, async resolve() { if (t[0].loc === 'mz' && t[0].fu) { if (G.banish(t[0])) { G.log(nm(t[0]) + ' 被辭退');  } } } };
+    return { targets: t, async cost() { c.blsNoAtk = true; }, async resolve() { if (t[0].loc === 'mz' && t[0].fu) { if (G.banish(t[0])) { G.log(nm(t[0]) + ' 被辭退'); G.fx({ t: 'boom', pile: 'rm', owner: t[0].owner, u: t[0].uid }); } } } };
   }
 };
 IGN.astatue = {
@@ -2283,7 +2215,7 @@ const GYIGN = {
         const t = pool.length === 1 ? pool : await G.pick(p, '選擇手牌 1 張「老機台」永續陷阱卡表側放置', pool, 1, 1, false, { tag: 'placeST' });
         const z = await G.pickZone(p, 'sz', t[0], false); if (z == null || z < 0) return;
         G.place(t[0], p, 'sz', z); t[0].fu = true; t[0].setTurn = -1;
-        G.fx({t:'placeUp', u:t[0].uid, i:t[0].img, p, z:t[0].seq});
+        G.fx({ t: 'show', u: t[0].uid, i: t[0].img, p, k: 'place' });
         G.log(G.who(p) + ' 將 ' + nm(t[0]) + ' 表側表示放在魔陷區');
       }
     })
@@ -2379,7 +2311,8 @@ Object.assign(FX, {
         const pos = await G.askPos(p, tok, false);
         const z = G.freeM(q); if (z < 0) return;
         G.place(tok, q, 'mz', z); tok.fu = true; tok.pos = pos || 'def'; tok.sumTurn = G.turn; tok.sumBy = p; tok.ssFrom = 'token';
-        tok.arrivalGroup=G.curLink?.actionId; G.pendingSS.push(tok);
+        G.pendingSS.push(tok);
+        G.fx({ t: 'show', u: tok.uid, i: 137, p: q, k: 'sum', big: 1, sp: 1 });
         G.log(G.who(p) + ' 在對方場上以' + (tok.pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤了「班次表衍生物」');
       }
     })

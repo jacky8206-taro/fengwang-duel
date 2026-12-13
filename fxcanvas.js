@@ -169,6 +169,7 @@ const CARD_VFX = {
 
 /* ---------- Canvas 管理與零待機迴圈 ---------- */
 let cv = null, ctx = null, W = 0, H = 0, DPR = 1;
+let canvasEpoch = 0;
 let raf = 0, lastTs = 0, sweepT = 0;
 let liteFn = () => false;
 let actors = [];
@@ -1146,6 +1147,7 @@ const FXC = {
     }
   },
   clear() {
+    canvasEpoch++;
     actors.length = 0;
     clearTimeout(sweepT); sweepT = 0;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -1296,11 +1298,12 @@ const FXC = {
       [0.20, 0.24], [0.80, 0.22], [0.16, 0.56], [0.84, 0.54],
       [0.32, 0.16], [0.68, 0.18], [0.24, 0.72], [0.76, 0.70]
     ];
+    const epoch = canvasEpoch;
     const count = isLite() ? 4 : pts.length;
     for (let i = 0; i < count; i++) {
       setTimeout(() => {
         const res = document.getElementById('result');
-        if (!res || res.hidden) return;
+        if (epoch !== canvasEpoch || !res || res.hidden) return;
         const [rx, ry] = pts[i];
         spawnPreset('party_fireworks', rx * W, ry * H, {
           scale: rnd(0.82, 1.12),

@@ -2,7 +2,7 @@
 :root{--fxg1:#fff6d2;--fxg2:#f0cc6e;--fxg3:#a8781f;--fxc:#7ff3ff;--fxp:#ff7fb6}
 
 /* ===== 共用 ===== */
-.scrflash{position:fixed;inset:-12vmax;pointer-events:none;z-index:40;animation:scrf .26s ease-out both}
+.scrflash{position:fixed;inset:0;pointer-events:none;z-index:40;animation:scrf .26s ease-out both}
 .scrflash.white{background:#fff}
 .scrflash.direct{background:radial-gradient(circle,rgba(255,255,255,.98),rgba(255,115,65,.78) 55%,rgba(180,20,10,.45))}
 .scrflash.gold{background:radial-gradient(circle,rgba(255,240,190,.95),rgba(240,200,110,.6) 60%,rgba(120,60,0,.3))}
@@ -174,17 +174,11 @@
 @keyframes spdlScr{0%{opacity:.9;transform:scale(.96)}100%{opacity:0;transform:scale(1.08)}}
 
 /* ===== 程序化動畫衝擊幀（雙段黑白反相閃幀＋極座標放射尖刺＋階梯量化動態＋方向性拖尾粒子） ===== */
-.imp-post{position:fixed;inset:-12vmax;z-index:34;pointer-events:none;animation:impPost var(--ipd,132ms) steps(1,end) both}
+.imp-post{position:fixed;inset:0;z-index:34;pointer-events:none;animation:impPost var(--ipd,92ms) steps(1,end) both}
 .imp-post.lethal{animation-name:impPostLethal}
-.imp-post.light{animation-name:impPostLight}
 @keyframes impPost{
-  0%{backdrop-filter:grayscale(1) contrast(4.4) invert(1) brightness(1.18);-webkit-backdrop-filter:grayscale(1) contrast(4.4) invert(1) brightness(1.18);background:rgba(255,255,255,.14)}
-  50%{backdrop-filter:grayscale(1) contrast(5.2) brightness(.72);-webkit-backdrop-filter:grayscale(1) contrast(5.2) brightness(.72);background:rgba(4,4,10,.28)}
-  100%{backdrop-filter:none;-webkit-backdrop-filter:none;background:transparent}
-}
-@keyframes impPostLight{
-  0%{backdrop-filter:grayscale(.85) contrast(2.8) brightness(1.22);-webkit-backdrop-filter:grayscale(.85) contrast(2.8) brightness(1.22);background:rgba(255,250,235,.12)}
-  55%{backdrop-filter:contrast(1.6) brightness(.9);-webkit-backdrop-filter:contrast(1.6) brightness(.9);background:rgba(8,10,20,.14)}
+  0%{backdrop-filter:grayscale(1) contrast(4.4) invert(1) brightness(1.18);-webkit-backdrop-filter:grayscale(1) contrast(4.4) invert(1) brightness(1.18);background:rgba(255,255,255,.12)}
+  50%{backdrop-filter:grayscale(1) contrast(5.2) brightness(.72);-webkit-backdrop-filter:grayscale(1) contrast(5.2) brightness(.72);background:rgba(4,4,10,.26)}
   100%{backdrop-filter:none;-webkit-backdrop-filter:none;background:transparent}
 }
 @keyframes impPostLethal{
@@ -234,8 +228,6 @@
 .imp-x::before{width:100%;height:7px}
 .imp-x::after{width:58%;height:4px;transform:rotate(90deg)}
 .imp-x.hot::before,.imp-x.hot::after{box-shadow:0 0 20px #ffffff,0 0 42px rgba(255,95,35,.95)}
-.imp-x.light::before{height:5px}
-.imp-x.light::after{height:3px}
 @keyframes impX{
   0%{scale:.4 1.8;opacity:1;filter:brightness(2)}
   45%{scale:1.15 .95;opacity:1;filter:brightness(1.3)}
@@ -298,6 +290,9 @@
 @keyframes fbmRun{from{transform:translateY(0)}to{transform:translateY(-50%)}}
 @keyframes fbmIn{from{translate:calc(-120% * var(--dir,1)) 0}}
 @keyframes fbmOut{to{opacity:0}}
+.crack{position:absolute;pointer-events:none;z-index:6;max-width:none;transform:rotate(var(--rot,0deg)) scaleX(var(--fl,1));animation:crackIn .34s cubic-bezier(.1,.8,.3,1) both,crackFade 2.6s ease-in both;filter:drop-shadow(0 0 5px rgba(255,236,190,.55))}
+@keyframes crackIn{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}
+@keyframes crackFade{0%,70%{opacity:1}100%{opacity:0}}
 .debris{position:absolute;pointer-events:none;border-radius:2px;background:linear-gradient(135deg,#bba98a,#5d5240);box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 
 /* ===== 無效封印 ===== */
@@ -325,7 +320,7 @@ body.narrow .ch-big{-webkit-text-stroke-width:2px}
 body.narrow .chv .c-word b{font-size:64px}
 
 @media (prefers-reduced-motion:reduce){
-  .gate,.mats .m-vortex,.chv .c-lines,.spdl,.spdl-scr,.imp-post,.imp-spikes,.imp-x,.streak,.fbm,.debris,.smoke,.fx-ghost{display:none!important}
+  .gate,.mats .m-vortex,.chv .c-lines,.spdl,.spdl-scr,.imp-post,.imp-spikes,.imp-x,.streak,.fbm,.crack,.debris,.smoke,.fx-ghost{display:none!important}
   #stage.shake2,#stage.shake3,#stage.punch,#game.jolt{animation:none}
   .zone.picked .card{animation:none}
 }

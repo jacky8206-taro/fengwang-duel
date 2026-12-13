@@ -32,25 +32,24 @@ const wait = ms => H.wait ? H.wait(ms) : sleep(ms);
 /* 延遲出現的小特效：若玩家已點擊略過就不再出現 */
 /* 音效：略過中就不播 */
 const snd = (n, o) => { if (H.sfx && !(H.skipping && H.skipping())) H.sfx(n, o); };
-const timers25=new Set();
-function soon(fn,ms){
-  const timer=setTimeout(()=>{timers25.delete(timer);if(!H.skipping())fn()},ms);
-  timers25.add(timer);
-}
-FX.cancel25=()=>{for(const timer of timers25)clearTimeout(timer);timers25.clear();LAST_HIT=null};
+const soon = (fn, ms) => H.schedule(fn, ms);
 function later(n, ms) { setTimeout(() => n.remove(), ms); return n; }
 const rnd = (a, b) => a + Math.random() * (b - a);
 FX.rect = rect;
 FX.dbg = () => ({ big: H.big(), T: H.T(), lite: lite() });
 
 /* ---------- 共用小特效 ---------- */
-// Shake only the decorative impact layer. Grid, portraits and HUD stay fixed.
-function shake(lv){
-  if(!H.big()||H.skipping()||lv<2)return;
-  const wrap=layer(),d=lv===3?5:3;
-  anim(wrap,[{transform:'none'},{transform:'translate('+d+'px,-2px)'},{transform:'translate(-'+d+'px,1px)'},{transform:'none'}],{duration:135});
+function shake(lv) {
+  if (RM.matches) return; const st = $('#stage'); if (!st) return;
+  st.classList.remove('shake', 'shake2', 'shake3'); void st.offsetWidth; st.classList.add(lv >= 3 ? 'shake3' : lv === 2 ? 'shake2' : 'shake');
+  if (lv >= 2) { const g = $('#game'); g.classList.remove('jolt'); void g.offsetWidth; g.classList.add('jolt'); }
 }
-FX.shake=shake;
+FX.shake = shake;
+function punchStage() {
+  if (RM.matches) return; const st = $('#stage'); if (!st) return;
+  st.classList.remove('punch'); void st.offsetWidth; st.classList.add('punch');
+  setTimeout(() => st.classList.remove('punch'), 110);
+}
 function flash(kind, ms) { const f = later(mk('scrflash ' + (kind || '')), ms || 260); f.style.animationDuration = (ms || 260) + 'ms'; }
 FX.flash = flash;
 function sparks(x, y, n, cls, dist) {
@@ -133,40 +132,36 @@ function proceduralSpikes(x, y, opt) {
   pCore.setAttribute('d', coreD); pCore.setAttribute('class', 'imp-core');
   svg.appendChild(pOut); svg.appendChild(pCore);
   layer().appendChild(svg);
-  const dur = full ? (opt.lethal ? 300 : 260) : 220;
+  const dur = full ? (opt.lethal ? 260 : 220) : 190;
   svg.style.setProperty('--id', dur + 'ms');
   setTimeout(() => svg.remove(), dur + 40);
   return svg;
 }
 async function impactFrame(x, y, opt) {
   opt = opt || {};
-  const big = H.big() && !RM.matches;
-  const fullFlash = !!(opt.heavy || opt.direct || opt.lethal) && big;
-  const lightFlash = !fullFlash && big;
-  const holdMs = fullFlash ? (opt.lethal ? 170 : 132) : (lightFlash ? (opt.hitStop || 96) : (opt.hitStop || 72));
-  const fxPt = opt.direct ? clampPt({ x, y }, Math.min(130, innerWidth * .14), Math.min(110, innerHeight * .14)) : { x, y };
-  if (!RM.matches) proceduralSpikes(fxPt.x, fxPt.y, Object.assign({}, opt, { fullFlash }));
+  const fullFlash = !!(opt.heavy || opt.direct || opt.lethal) && H.big() && !lite() && !RM.matches;
+  const holdMs = fullFlash ? (opt.lethal ? 124 : 92) : (opt.hitStop || 72);
+  if (!RM.matches) proceduralSpikes(x, y, Object.assign({}, opt, { fullFlash }));
   let post = null;
-  if (fullFlash || lightFlash) {
-    post = mk('imp-post' + (opt.lethal ? ' lethal' : fullFlash ? '' : ' light'));
+  if (fullFlash) {
+    post = mk('imp-post' + (opt.lethal ? ' lethal' : ''));
     post.style.setProperty('--ipd', holdMs + 'ms');
-    const sl = at(mk('imp-x' + (opt.direct || opt.lethal ? ' hot' : fullFlash ? '' : ' light')), fxPt.x, fxPt.y);
-    const sz = Math.min(innerWidth, innerHeight) * (opt.lethal ? .88 : fullFlash ? .68 : .44);
+    const sl = at(mk('imp-x' + (opt.direct || opt.lethal ? ' hot' : '')), x, y);
+    const sz = Math.min(innerWidth, innerHeight) * (opt.lethal ? .86 : .64);
     size(sl, sz, sz);
     sl.style.setProperty('--ia', ((opt.ang || -0.6) * 180 / Math.PI).toFixed(1) + 'deg');
-    later(sl, fullFlash ? 260 : 200);
+    later(sl, 240);
   }
   try {
     await wait(holdMs);
   } finally {
     if (post) post.remove();
   }
-  if(H.skipping())return;
   // 回彩瞬間：高速方向性拖尾粒子往外噴發
-  const dist = Math.min(innerWidth, innerHeight) * (opt.lethal ? .48 : opt.direct ? .42 : opt.heavy ? .36 : .28);
+  const dist = Math.min(innerWidth, innerHeight) * (opt.lethal ? .48 : opt.direct ? .4 : opt.heavy ? .34 : .25);
   const mainCls = (opt.direct || opt.lethal) ? 'fire' : opt.mine ? 'gold' : 'pink';
-  streaks(fxPt.x, fxPt.y, opt.lethal ? 34 : opt.direct ? 26 : opt.heavy ? 22 : 16, mainCls, dist);
-  if (fullFlash) streaks(fxPt.x, fxPt.y, opt.lethal ? 12 : 8, 'cyan', dist * 1.12);
+  streaks(x, y, opt.lethal ? 34 : opt.direct ? 26 : opt.heavy ? 22 : 14, mainCls, dist);
+  if (fullFlash) streaks(x, y, opt.lethal ? 12 : 8, 'cyan', dist * 1.12);
 }
 FX.impactFrame = impactFrame;
 function ring(x, y, w, cls, ms) { const r = later(size(at(mk('shock ' + (cls || '')), x, y), w), ms || 600); r.style.animationDuration = (ms || 600) + 'ms'; return r; }
@@ -202,8 +197,8 @@ FX.enhanceShow = function (w, e, src) {
     const q = rect(w);
     sparks(q.x, q.y, 18, e.p === H.me() ? 'gold' : 'pink', q.w * .9);
     ring(q.x, q.y, q.w * 1.9, e.p === H.me() ? 'gold' : 'pink', 600);
-    if (FXC() && e.i) {
-      const mode = e.k === 'act' ? (isMon ? 'act' : 'charge') : e.k;
+    if (FXC() && e.i && (e.k === 'sum' || (e.k === 'act' && !e.chained && isMon))) {
+      const mode = e.k;
       FXC().card(e.i, q.x, q.y, { scale: e.big ? 1.24 : (e.k === 'act' && isMon ? 1.14 : 0.96), mode, opp: e.p !== H.me(), T });
     }
   }, 190 * T);
@@ -226,6 +221,7 @@ FX.gate = async function (opp, cardId) {
 
 /* ---------- 素材展示與漩渦 ---------- */
 FX.materials = async function (e, els) {
+  const check = H.checkpoint();
   const T = H.T(); if (!H.big()) { els.forEach(x => x && sparks(rect(x).x, rect(x).y, 10, 'pink', 60)); await wait(150 * T); return; }
   const n = e.us.length, c = { x: innerWidth / 2, y: innerHeight * .46 };
   const W = Math.min(innerWidth * (n > 1 ? .3 : .38), lite() ? 150 : 200), gap = W * .18;
@@ -248,6 +244,7 @@ FX.materials = async function (e, els) {
     { transform: 'translate(calc(-50% + ' + (c.x - tx) * .5 + 'px),-50%) rotate(' + (k % 2 ? 200 : -200) + 'deg) scale(.6)', opacity: 1, filter: 'brightness(1.8)', offset: .55 },
     { transform: 'translate(calc(-50% + ' + (c.x - tx) + 'px),-50%) rotate(' + (k % 2 ? 540 : -540) + 'deg) scale(.05)', opacity: 0, filter: 'brightness(3)' }
   ], { duration: 650 * T + 100, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' })));
+  check();
   flash('white', 240); sparks(c.x, c.y, 26, 'gold', 220); ring(c.x, c.y, 360, 'gold', 700);
   await wait(180 * T); later(box, 420);
   els.forEach(x => { if (x) x.style.visibility = ''; });
@@ -386,7 +383,7 @@ FX.declare = async function (aEl, target, atkVal, mine) {
   const f = fig || at(size(mk('fly atkfly' + (mine ? '' : ' o')), ra.w, ra.h), ra.l, ra.t); if (!fig) { f.style.backgroundImage = aEl.style.backgroundImage; aEl.style.visibility = 'hidden'; }
   const deg = ang * 180 / Math.PI;
   const tilt = Math.max(-18, Math.min(18, (mine ? deg + 90 : deg - 90) * .25));
-  const upA = startAnim(f, [{ transform: 'none' }, { transform: 'translateY(-' + (ra.h * .04) + 'px) scale(1.06) rotate(' + tilt + 'deg)', offset: .35 }, { transform: 'translateY(-' + (ra.h * .04) + 'px) scale(1.06) rotate(' + tilt + 'deg)', offset: .8 }, { transform: 'none' }], { duration: 980 * T + 120, easing: 'cubic-bezier(.3,.9,.3,1)' });
+  const upA = startAnim(f, [{ transform: 'none' }, { transform: 'translateY(-' + (ra.h * .22) + 'px) scale(1.22) rotate(' + tilt + 'deg)', offset: .35 }, { transform: 'translateY(-' + (ra.h * .22) + 'px) scale(1.22) rotate(' + tilt + 'deg)', offset: .8 }, { transform: 'none' }], { duration: 980 * T + 120, easing: 'cubic-bezier(.3,.9,.3,1)' });
   // 瞄準線與鎖定準星
   const aim = at(mk('aim' + (mine ? '' : ' o')), ra.x, ra.y); aim.style.width = len + 'px'; aim.style.transform = 'translateY(-50%) rotate(' + ang + 'rad)'; aim.style.setProperty('--ad', (900 * T + 100) + 'ms');
   const lk = size(at(mk('lockon' + (mine ? '' : ' o'), null, '<i></i><i></i>'), rb.x, rb.y), Math.max(70, Math.min(170, rb.w * 1.4))); lk.style.setProperty('--ad', (900 * T + 100) + 'ms');
@@ -405,44 +402,35 @@ FX.declare = async function (aEl, target, atkVal, mine) {
 /* ---------- 戰鬥衝擊 ---------- */
 let LAST_HIT = null;
 FX.strike = async function (aEl, tgtEl, tgtRect, info) {
+  const check = H.checkpoint();
   const T = H.T(); const ra = rect(aEl), rb = tgtEl ? rect(tgtEl) : tgtRect;
   const dx = rb.x - ra.x, dy = rb.y - ra.y, ang = Math.atan2(dy, dx);
   const fig = figOf(aEl), tfig = figOf(tgtEl);
   if (fig) clearFigAnims(fig);
   const f = fig || at(size(mk('fly atkfly hitting' + (info.mine ? '' : ' o')), ra.w, ra.h), ra.l, ra.t); if (!fig) { f.style.backgroundImage = aEl.style.backgroundImage; aEl.style.visibility = 'hidden'; }
-  let a1 = null, a2 = null, a3 = null, shot = null;
+  let a1 = null, a2 = null, a3 = null;
   try {
-    const identity=+aEl.dataset.i;
-    shot=H.big()&&!H.skipping()&&window.Cinematic?.attack(identity,ra,rb,{av:info.av,blocked:info.def&&info.av<=info.dv,ms:330*T+80});
-    if(shot)f.classList.add('combatPose23');
-    const close=['blade','slam','gear','train'].includes(window.Legend?.skills[identity]?.kind);
-    const stride=close?Math.min(.22,ra.w*.44/Math.max(1,Math.hypot(dx,dy))):0;
-    const back='scale(1.055)';
-    const lunge='translate('+dx*stride+'px,'+dy*stride+'px) scale(1.09)';
+    // 蓄力後衝刺，留下殘影
+    const back = 'translate(' + (-dx * .08) + 'px,' + (-dy * .08) + 'px) scale(1.15)';
+    const lunge = 'translate(' + dx * .86 + 'px,' + dy * .86 + 'px) scale(1.3)';
     soon(() => snd('dash'), 120 * T);
     a1 = startAnim(f, [{ transform: 'none' }, { transform: back }], { duration: 160 * T + 40, easing: 'ease-out', fill: 'forwards' });
     if (a1) await a1.finished.catch(() => { });
-    if(H.skipping())return;
-    if(!shot){
-      const comet=at(mk('comet'+(info.mine?'':' o')),ra.x,ra.y);
-      comet.style.width=Math.hypot(dx,dy)+'px';comet.style.transform='translateY(-50%) rotate('+ang+'rad)';later(comet,400);
-    }
+    check();
+    const comet = at(mk('comet' + (info.mine ? '' : ' o')), ra.x, ra.y); comet.style.width = Math.hypot(dx, dy) + 'px'; comet.style.transform = 'translateY(-50%) rotate(' + ang + 'rad)'; later(comet, 520);
+    if (!lite() && !fig) for (let k = 1; k <= 3; k++) soon(() => { const g = at(size(mk('fx-ghost'), ra.w, ra.h), ra.l + dx * k * .22, ra.t + dy * k * .22); g.style.backgroundImage = aEl.style.backgroundImage; later(g, 380); }, k * 34 * T);
     a2 = startAnim(f, [{ transform: back }, { transform: lunge }], { duration: 170 * T + 40, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' });
     if (a1) { try { a1.cancel(); } catch (e) { } a1 = null; }
     if (a2) await a2.finished.catch(() => { });
+    check();
     // 命中
-    f.classList.remove('combatPose23');
-    if(H.skipping()){if(shot)shot.stop();return}
-    if(shot)shot.hit();
-    const counter=info.av<info.dv;
-    const contact=counter?ra:rb;
-    LAST_HIT=info.hitId&&info.damage?.some(n=>n>0)?{x:contact.x,y:contact.y,id:info.hitId}:null;
+    LAST_HIT = { x: rb.x, y: rb.y, t: performance.now() };
     snd('impact'); if (H.haptic) H.haptic(20);
     if (info.def && info.av <= info.dv) snd('block', { delay: .02 }); else if (info.def) snd('chain_break', { vol: .7, rate: .8 });
     const S = Math.max(rb.w, ra.w);
     const blocked = info.def && info.av <= info.dv, broke = info.def && info.av > info.dv;
-    const heavy = !blocked && (info.direct || (info.av != null && info.av >= 1800));
-    if (tgtEl && !blocked) { const sk = counter ? (fig||aEl) : (tfig || tgtEl); sk.classList.remove('struck'); void sk.offsetWidth; sk.classList.add('struck'); setTimeout(() => sk.classList.remove('struck'), 500); }
+    const heavy = !blocked && (info.direct || (info.av != null && info.av >= 2200));
+    if (tgtEl && !blocked) { const sk = tfig || tgtEl; sk.classList.remove('struck'); void sk.offsetWidth; sk.classList.add('struck'); setTimeout(() => sk.classList.remove('struck'), 500); }
     if (blocked || broke) {
       H.vfx('shield', rb.x, rb.y, S * 2.2, S * 2.2, 'v-shield', 900 * T + 100);
       if (FXC()) FXC().shieldBlock(rb.x, rb.y, S * 1.45, broke);
@@ -450,27 +438,37 @@ FX.strike = async function (aEl, tgtEl, tgtRect, info) {
     if (broke) soon(() => shieldShatter(rb.x, rb.y, S * 1.1), 160 * T);
     if (!blocked) {
       // 命中瞬間同步程序化衝擊幀（重擊／直擊：雙段黑白反相閃幀＋命中頓幀；輕擊：命中點放射星爆）
-      if(!shot)H.vfx('slash',contact.x,contact.y,S*3.4,S*1.7,'v-slash',510*T+100,ang-Math.PI/6);
-      await impactFrame(contact.x,contact.y,{heavy,direct:!!info.direct,mine:info.mine!==counter,ang,S,hitStop:80});
-      if(H.skipping())return;
-      if(!shot&&FXC())FXC().slashHit(contact.x,contact.y,ang,{heavy,direct:info.direct,mine:info.mine!==counter,S});
-      ring(contact.x,contact.y,S*3.2,'white',450);
-      shake(info.direct?3:2);
+      H.vfx('slash', rb.x, rb.y, S * 3.4, S * 1.7, 'v-slash', 560 * T + 100, ang - Math.PI / 6);
+      await impactFrame(rb.x, rb.y, { heavy, direct: !!info.direct, mine: !!info.mine, ang, S, hitStop: 80 });
+      if (FXC()) FXC().slashHit(rb.x, rb.y, ang, { heavy, direct: !!info.direct, mine: !!info.mine, S });
+      // 回彩爆發：衝擊波、粒子、短震與鏡頭衝擊
+      H.vfx('burst', rb.x, rb.y, S * 2.6, S * 2.6, 'v-burst', 640 * T + 100);
+      ring(rb.x, rb.y, S * 3.2, 'white', 520); if (!lite()) ring(rb.x, rb.y, S * 4.6, 'gold thin', 760);
+      const waveR = Math.min(innerWidth, innerHeight) * (info.direct ? .65 : .55);
+      ring(rb.x, rb.y, waveR, 'hitwave' + (info.direct ? ' direct' : ''), 420);
+      const sp = later(mk('spdl-scr' + (info.direct ? ' direct' : '')), 300);
+      sp.style.setProperty('--ox', (rb.x / Math.max(1, innerWidth) * 100).toFixed(1) + '%');
+      sp.style.setProperty('--oy', (rb.y / Math.max(1, innerHeight) * 100).toFixed(1) + '%');
+      at(size(later(mk('spdl'), 460), S * 5.5), rb.x, rb.y);
+      sparks(rb.x, rb.y, 22, info.mine ? 'gold' : 'pink', S * 1.6);
+      flash(info.direct ? 'direct' : 'white', info.direct ? 200 : 120);
+      punchStage();
+      shake(info.direct ? 3 : 2);
     } else {
       H.vfx('burst', rb.x, rb.y, S * 2.2, S * 2.2, 'v-burst', 540 * T + 100);
       ring(rb.x, rb.y, S * 2.8, 'cyan', 480);
       sparks(rb.x, rb.y, 16, 'cyan', S * 1.4);
       flash('soft', 110);
+      punchStage();
       shake(1);
       await wait(90);
     }
     // 收回（先啟動收回動畫、立即取消 a2 的 forwards 殘留，避免收回結束瞬間閃回目標點）
-    a3=startAnim(f,[{transform:lunge},{transform:'none'}],{duration:240*T+50,easing:'ease-out'});
+    a3 = startAnim(f, [{ transform: lunge }, { transform: blocked ? 'translate(' + (-dx * .12) + 'px,' + (-dy * .12) + 'px) rotate(' + (rnd(-1, 1) > 0 ? 12 : -12) + 'deg)' : 'translate(' + dx * .4 + 'px,' + dy * .4 + 'px) scale(1.1)', offset: .45 }, { transform: 'none' }], { duration: (blocked ? 520 : 380) * T + 60, easing: 'cubic-bezier(.2,.8,.3,1)' });
     if (a2) { try { a2.cancel(); } catch (e) { } a2 = null; }
     if (a3) await a3.finished.catch(() => { });
+    check();
   } finally {
-    if (shot) shot.stop();
-    f.classList.remove("combatPose23");
     [a1, a2, a3].forEach(a => { if (a) try { a.cancel(); } catch (e) { } });
     if (fig) clearFigAnims(fig); else { f.remove(); aEl.style.visibility = ''; }
   }
@@ -479,7 +477,8 @@ function shieldShatter(x, y, R) {
   for (let k = 0; k < (lite() ? 8 : 14); k++) { const s = at(mk('hexf'), x + rnd(-R * .4, R * .4), y + rnd(-R * .4, R * .4)); const z = rnd(10, 22); size(s, z, z * 1.1); const a = rnd(0, Math.PI * 2), d = rnd(R * .5, R * 1.4);
     anim(s, [{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * d + 'px),calc(-50% + ' + Math.sin(a) * d + 'px)) rotate(' + rnd(-300, 300) + 'deg) scale(.4)', opacity: 0 }], { duration: rnd(500, 850), easing: 'cubic-bezier(.2,.7,.3,1)' }).then(() => s.remove()); }
 }
-FX.lastHit = id => id && LAST_HIT?.id===id ? LAST_HIT : null;
+FX.clearHit = () => { LAST_HIT = null; };
+FX.lastHit = () => LAST_HIT && performance.now() - LAST_HIT.t < 2500 ? LAST_HIT : null;
 
 /* ---------- 破壞 ---------- */
 FX.destroy = function (r, gyEl) {
@@ -526,69 +525,44 @@ FX.statDelta = function (zone, delta) {
 /* ---------- 傷害 ---------- */
 const CRK_N = 6, CRK_Q = (() => { const sc = document.querySelector('script[src*="duelfx.js"]'); const m = sc && sc.src.match(/\?v=[^&]*/); return m ? m[0] : ''; })();
 const crackUrl = k => 'ui_crack_0' + k + '.webp' + CRK_Q;
-// The board owns the scar texture. Never put a second crack in the shaking FX layer.
-const scarArt=Array.from({length:CRK_N},(_,i)=>{
-  const image=new Image();
-  image.src=crackUrl(i+1);
-  return image;
-});
-function debrisAt(x, y, R) {
+const pickCrack = (() => { let last = 0; return () => { let k; do { k = 1 + Math.floor(Math.random() * CRK_N); } while (k === last); last = k; return k; }; })();
+try { for (let k = 1; k <= CRK_N; k++) { const im = new Image(); im.src = crackUrl(k); } } catch (e) { }
+function crackAt(x, y, R) {
+  const sz = R * 2.6;
+  const im = document.createElement('img'); im.className = 'crack'; im.alt = ''; im.draggable = false; im.src = crackUrl(pickCrack());
+  im.style.cssText = 'left:' + (x - sz / 2).toFixed(0) + 'px;top:' + (y - sz / 2).toFixed(0) + 'px;width:' + sz.toFixed(0) + 'px;height:' + sz.toFixed(0) + 'px;--rot:' + Math.floor(rnd(0, 360)) + 'deg;--fl:' + (Math.random() < .5 ? -1 : 1);
+  layer().appendChild(im); setTimeout(() => im.remove(), 2600);
   for (let k = 0; k < (lite() ? 8 : 18); k++) { const s = at(mk('debris'), x, y); const z = rnd(5, 14); size(s, z, z * rnd(.6, 1.2)); const a = rnd(0, Math.PI * 2), dd = rnd(R * .4, R * 1.2);
     anim(s, [{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * dd + 'px),calc(-50% + ' + (Math.sin(a) * dd * .7 - 60) + 'px)) rotate(' + rnd(-400, 400) + 'deg)', opacity: 1, offset: .55 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * dd * 1.2 + 'px),calc(-50% + ' + (Math.sin(a) * dd * .7 + 80) + 'px)) rotate(' + rnd(-600, 600) + 'deg)', opacity: 0 }], { duration: rnd(800, 1300), easing: 'cubic-bezier(.2,.6,.5,1)' }).then(() => s.remove()); }
 }
-// Store each mark once in board coordinates. No frame loop or per-image CSS transforms.
-const scars=[];
-let scarCanvas=null,lastArt=-1;
-function drawScars(){
-  const canvas=scarCanvas;
-  if(!canvas||!canvas.isConnected)return;
-  const ctx=canvas.getContext('2d');
-  if(!ctx)return;
-  const w=canvas.width,h=canvas.height;
-  ctx.clearRect(0,0,w,h);
-  ctx.globalAlpha=.9;
-  for(const mark of scars){
-    if(!mark.image.naturalWidth)continue;
-    const size=w*mark.scale;
-    ctx.save();
-    ctx.translate(mark.x*w,mark.y*h);
-    ctx.rotate(mark.angle);
-    ctx.scale(mark.flip,1);
-    ctx.drawImage(mark.image,-size/2,-size/2,size,size);
-    ctx.restore();
+function addPersistentCrack(side, screenPt) {
+  const pl = $('#plane'), cr = $('#cracks');
+  if (!pl || !cr) return;
+  const pw = pl.offsetWidth, ph = pl.offsetHeight;
+  if (!pw || !ph) return;
+  const pr = pl.getBoundingClientRect();
+  let lx = pw * (.5 + rnd(-.22, .22));
+  let ly = ph * (side === 1 ? .25 : .75);
+  if (screenPt && pr.width > 10 && pr.height > 10) {
+    lx = (screenPt.x - pr.left) / pr.width * pw + rnd(-16, 16);
+    ly = (screenPt.y - pr.top) / pr.height * ph + rnd(-12, 12);
   }
+  lx = Math.max(pw * .12, Math.min(pw * .88, lx));
+  ly = side === 1
+    ? Math.max(ph * .08, Math.min(ph * .44, ly))
+    : Math.max(ph * .56, Math.min(ph * .92, ly));
+  const sz = Math.max(60, pw * rnd(.30, .42));
+  const im = document.createElement('img');
+  im.className = 'pcrack'; im.alt = ''; im.draggable = false; im.src = crackUrl(pickCrack());
+  im.style.cssText = 'left:' + (lx - sz / 2).toFixed(1) + 'px;top:' + (ly - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px;--rot:' + Math.floor(rnd(0, 360)) + 'deg;--fl:' + (Math.random() < .5 ? -1 : 1);
+  cr.appendChild(im);
+  while (cr.children.length > 12) cr.removeChild(cr.firstChild);
 }
-function addPersistentCrack(side,screenPt){
-  const root=$('#cracks');
-  if(!root||!root.clientWidth||!root.clientHeight)return;
-  if(!scarCanvas){
-    scarCanvas=document.createElement('canvas');
-    scarCanvas.width=Math.min(1600,Math.max(800,Math.round(root.clientWidth*2)));
-    scarCanvas.height=Math.round(scarCanvas.width*root.clientHeight/root.clientWidth);
-    scarCanvas.setAttribute('aria-hidden','true');
-    root.appendChild(scarCanvas);
-  }
-  const r=root.getBoundingClientRect();
-  let x=rnd(.28,.72),y=side === 1 ? .25 : .75;
-  if(screenPt&&r.width>10&&r.height>10){
-    x=Math.max(.12,Math.min(.88,(screenPt.x-r.left)/r.width));
-    const t=(screenPt.y-r.top)/r.height;
-    y=side===1?Math.max(.08,Math.min(.44,t)):Math.max(.56,Math.min(.92,t));
-  }
-  const index=(lastArt+1+Math.floor(Math.random()*(lastArt<0?CRK_N:CRK_N-1)))%CRK_N;
-  lastArt=index;
-  const image=scarArt[index];
-  scars.push({image,x,y,scale:rnd(.30,.42),angle:rnd(0,2*Math.PI),flip:Math.random()<.5?-1:1});
-  if(scars.length>12)scars.shift();
-  if(!image.complete)image.addEventListener('load',drawScars,{once:true});
-  drawScars();
-}
-FX.clearCracks=function(){
-  scars.length=0;lastArt=-1;
-  if(scarCanvas){scarCanvas.remove();scarCanvas=null}
-  $('#cracks')?.classList.remove('final');
+FX.clearCracks = function () {
+  const cr = $('#cracks');
+  if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); }
 };
-FX.finalBlow = async function (pt, side, event={}) {
+FX.finalBlow = async function (pt, side) {
   snd('final'); if (H.haptic) H.haptic([30, 40, 60]);
   if (H.duck) H.duck(.25, 4);
   const cr = $('#cracks'); if (cr && cr.children.length) cr.classList.add('final');
@@ -599,51 +573,39 @@ FX.finalBlow = async function (pt, side, event={}) {
     flash('gold', 420);
     await wait(420 * T);
   }
-  if(H.skipping())return;
   const p = clampPt(pt || { x: innerWidth / 2, y: innerHeight * .3 }, innerWidth * .2, innerHeight * .2);
   await impactFrame(p.x, p.y, { heavy: true, direct: true, lethal: true, mine: true, ang: -0.78, S: Math.min(innerWidth, innerHeight) * .26 });
-  if(H.skipping())return;
-  if(big){
-    const card=window.FW?.D[event.source];
-    const label=mk('fx25note');
-    label.textContent=(card?card.name:event.why||'決鬥')+' · 決勝一擊';
-    later(label,1100);
-    if(card){
-      const portrait=mk('finish25',label);
-      portrait.style.backgroundImage=H.BG(event.source);
-      label.style.borderColor=window.DuelProfiles?.[event.source]?.a||'#f2cd7a';
-    }
-    if(FXC())FXC().finalBlow(p.x,p.y);
-    shake(3);
-  }
+  if (FXC()) FXC().finalBlow(p.x, p.y);
+  flash('white', 300); punchStage(); shake(3);
   ring(p.x, p.y, Math.min(innerWidth, innerHeight) * 1.1, 'white big', 900); ring(p.x, p.y, Math.min(innerWidth, innerHeight) * .7, 'gold', 700);
   at(size(later(mk('spdl big'), 800), Math.max(innerWidth, innerHeight) * 1.3), p.x, p.y);
-  if (big) { const c = side == null ? p : H.center(side === 0); debrisAt(c.x, c.y, Math.min(innerWidth, innerHeight) * .42); }
+  if (big) { const c = side == null ? p : H.center(side === 0); crackAt(c.x, c.y, Math.min(innerWidth, innerHeight) * .42); }
   sparks(p.x, p.y, 40, 'gold', 320);
 };
-FX.damage = async function (side, n, lpEl, plateEl, heal, event={}) {
+FX.damage = async function (side, n, lpEl, plateEl, heal, battle) {
   const T = H.T(); const pr = rect(plateEl);
-  const hit=!heal&&FX.lastHit(event.hitId);LAST_HIT=null;
+  const hit = battle && FX.lastHit();
+  LAST_HIT = null;
   const cur = +lpEl.textContent || 0, to = Math.max(0, cur + (heal ? n : -n));
   const lethal = !heal && to <= 0 && cur > 0;
-  if (!heal && n > 0 && event.why && H.big()) addPersistentCrack(side, hit);
-  if (lethal) await FX.finalBlow(hit || pr, side,event);
-  if(H.skipping())return;
+  if (!heal && n > 0) addPersistentCrack(side, hit);
+  if (lethal) await FX.finalBlow(hit || pr, side);
   if (!lethal) snd(heal ? 'heal' : 'damage');
   const p = clampPt(hit || H.center(side === 0), Math.min(220, innerWidth * .26), Math.min(150, innerHeight * .2));
   const big = at(mk('dmgx' + (heal ? ' heal' : '') + (lethal ? ' lethal' : ''), null, '<i class="dx-ring"></i><b>' + (heal ? '+' : '') + n + '</b>'), p.x, p.y);
   big.style.setProperty('--dd', (1250 * T + 300) + 'ms'); later(big, 1250 * T + 320);
-  if (!heal) { if(!lethal&&!hit) H.vfx('burst', pr.x, pr.y, 240, 240, 'v-burst', 700 * T + 100); if (!hit && !lethal && FXC()) FXC().dmgBurst(p.x, p.y, 115); const vg = later(mk('vign ' + (side === 0 ? 'me' : 'opp')), 900); vg.addEventListener('animationend', () => vg.remove(), { once: true }); if (!hit) shake(1); }
+  if (!heal) { H.vfx('burst', pr.x, pr.y, 240, 240, 'v-burst', 700 * T + 100); if (!hit && !lethal && FXC()) FXC().dmgBurst(p.x, p.y, 115); const vg = later(mk('vign ' + (side === 0 ? 'me' : 'opp')), 900); vg.addEventListener('animationend', () => vg.remove(), { once: true }); if (!hit) shake(1); }
   else { H.vfx('heal', pr.x, pr.y - 20, 260, 260, 'v-heal', 1200 * T + 100); if (FXC()) FXC().healAura(pr.x, pr.y, 110); }
   plateEl.classList.remove('hit', 'healed'); void plateEl.offsetWidth; plateEl.classList.add(heal ? 'healed' : 'hit');
   // 生命值條：主條立刻縮，白色殘影延遲跟上
   const bar = plateEl.querySelector('.lpbar span'), lb = plateEl.querySelector('.lpbar');
   if (bar && lb) { let gh = lb.querySelector('.lpghost'); if (!gh) { gh = document.createElement('i'); gh.className = 'lpghost'; lb.insertBefore(gh, bar); }
-    gh.style.transition = 'none'; gh.style.width = Math.max(0, Math.min(100, cur / 80)) + '%'; void gh.offsetWidth; gh.style.transition = ''; bar.style.width = Math.max(0, Math.min(100, to / 80)) + '%'; setTimeout(() => { gh.style.width = Math.max(0, Math.min(100, to / 80)) + '%'; }, 40); }
+    gh.style.transition = 'none'; gh.style.width = Math.max(0, Math.min(100, cur / 80)) + '%'; void gh.offsetWidth; gh.style.transition = ''; bar.style.width = Math.max(0, Math.min(100, to / 80)) + '%'; soon(() => { gh.style.width = Math.max(0, Math.min(100, to / 80)) + '%'; }, 40); }
   lpEl.classList.remove('drain', 'gain', 'flash-red'); void lpEl.offsetWidth;
   lpEl.classList.add(heal ? 'gain' : 'drain');
   if (!heal) { lpEl.classList.add('flash-red'); setTimeout(() => lpEl.classList.remove('flash-red'), 220); }
-  await H.countLP(lpEl, cur, to, (lethal ? 1300 : 700) * T);
+  try { await H.countLP(lpEl, cur, to, (lethal ? 1300 : 700) * T); }
+  catch (err) { lpEl.classList.remove('drain', 'gain', 'flash-red'); throw err; }
   setTimeout(() => lpEl.classList.remove('drain', 'gain'), 500);
   if (lethal) { plateEl.classList.add('ko'); }
   await wait(220 * T);

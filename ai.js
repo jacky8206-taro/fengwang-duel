@@ -49,24 +49,6 @@ const SS_TRIG_IDS = new Set([32, 33, 40, 47, 57, 66, 71, 75, 90, 108, 111, 117, 
 const JUDGMENT_HIGH_IDS = new Set([20, 22, 25, 26, 27, 35, 53, 54, 55, 57, 60, 61, 92, 94, 95, 100, 101, 104, 117, 120, 125, 126, 128, 135, 136]);
 const NEG_ON_FIELD_FX = new Set(['bls', 'chaos', 'tiv', 'exiled', 'breaker', 'mobius', 'zaborg', 'heir', 'adark', 'awyvern', 'atank', 'partyhost', 'steameng', 'alchapp', 'commander', 'jinzo', 'kycoo', 'adragon', 'airknight', 'lily', 'aengineer', 'astatue', 'acmd', 'abullet']);
 
-// Match Duel.ask without retrying invalid computer answers. Never used for human input.
-function safeDecision(req, answer, onFallback) {
-  const ids=req.opts.map(o=>o.id);
-  if(answer==null && req.cancel)return null;
-  if(req.multi){
-    if(Array.isArray(answer) && answer.length>=req.min && answer.length<=req.max &&
-       new Set(answer).size===answer.length && answer.every(id=>ids.includes(id)))return answer;
-  }else if(ids.includes(answer))return answer;
-  onFallback?.();
-  if(!req.multi && Array.isArray(answer) && answer.length===1 && ids.includes(answer[0]))return answer[0];
-  if(req.multi && req.min<=1 && req.max>=1 && ids.includes(answer))return [answer];
-  if(req.cancel)return null;
-  if(req.multi)return [...new Set(ids)].slice(0,req.min);
-  if(req.kind==='response' && ids.includes('pass'))return 'pass';
-  if(req.kind==='yesno' && ids.includes('n'))return 'n';
-  if(req.kind==='idle')return (req.opts.find(o=>o.k==='ep')||req.opts.at(-1)).id;
-  return ids[0];
-}
 function makeAI(D, opt) {
   opt = opt || {};
   const level = (opt.level === 'easy' || opt.level === 'hard') ? opt.level : 'normal';
@@ -1071,7 +1053,6 @@ function makeAI(D, opt) {
       }
       case 'droplet': {
         const ranked = foes.slice().sort((a, b) => monThreat(c.find(b.id) || { i: b.i, atk: b.atk, fu: true, pos: 'atk' }, c, true) - monThreat(c.find(a.id) || { i: a.i, atk: a.atk, fu: true, pos: 'atk' }, c, true));
-        if (!req.multi) return one(ranked[0] || o[0]);
         const wantN = Math.max(req.min, Math.min(req.max, ranked.filter(x => (x.atk || 0) >= 1600 || THREAT_FX.has(d(x.i).fx)).length || 1));
         return ranked.length ? ranked.slice(0, wantN).map(x => x.id) : o.slice(0, req.min).map(x => x.id);
       }
@@ -1114,7 +1095,6 @@ function makeAI(D, opt) {
           return v0;
         };
         const ranked = o.slice().sort((a, b) => keepVal(a) - keepVal(b));
-        if (!req.multi) return one(ranked[0] || o[0]);
         return ranked.slice(0, req.min).map(x => x.id);
       }
       case 'crossout': return one(byMax(o, x => VAL[x.i] || 0));
@@ -1417,7 +1397,7 @@ function makeAI(D, opt) {
     return pass;
   }
 
-  function decide(req, v) {
+  return function (req, v) {
     if (v.turn !== S.turn || v.phase !== S.phase) {
       if (v.turn !== S.turn) { S.n = 0; }
       S.turn = v.turn; S.phase = v.phase; S.banned.clear();
@@ -1436,10 +1416,9 @@ function makeAI(D, opt) {
         }
       }
     } catch (e) { if (typeof console !== 'undefined') console.error('AI error', e); }
-    return undefined;
-  }
-  return (req,v)=>safeDecision(req,decide(req,v),opt.onFallback);
+    const o = req.opts; return req.multi ? o.slice(0, req.min).map(x => x.id) : o[o.length - 1].id;
+  };
 }
-const api = { safeDecision, makeAI, LEVELS, HARD_DECKS };
+const api = { makeAI, LEVELS, HARD_DECKS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FWAI = api;
 })(typeof window !== 'undefined' ? window : globalThis);
