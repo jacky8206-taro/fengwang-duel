@@ -1,9 +1,9 @@
-/* 封王決鬥 — 動效升級 V2.6 共用零件樣式（配合 motion.js，掛載於 window.FWFX.M） */
+/* 封王決鬥 V2.7 — 精簡 DOM 演出工具樣式（僅服務 motion.js 之 bigWord 與 rollNum） */
 
 /* ===== 大字標題（bigWord：粗黑斜體無襯線＋銀白金屬漸層＋上下亮線＋RGB 錯位） ===== */
 .mw-wrap{
   position:fixed;left:0;right:0;top:var(--mw-y,44%);translate:0 -50%;
-  z-index:46;pointer-events:none;
+  z-index:26;pointer-events:none;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   overflow:visible;padding:10px 2vw;
 }
@@ -31,7 +31,7 @@
   transform:skewX(-12deg);
 }
 .mw-ch{
-  position:relative;display:inline-block;will-change:transform,opacity,filter;
+  position:relative;display:inline-block;will-change:transform,opacity;
 }
 .mw-fg{
   position:relative;z-index:2;display:inline-block;font-weight:900;
@@ -42,7 +42,7 @@
 }
 .mw-sp{display:inline-block;width:.26em}
 
-/* RGB 錯位（獨立底層圖層，完全避免 Chromium background-clip:text 與 filter 合成衝突） */
+/* RGB 錯位（獨立底層圖層，不使用 filter） */
 .mw-rgb{
   display:none;position:absolute;left:0;top:0;z-index:1;pointer-events:none;
   font-style:italic;font-weight:900;
@@ -95,25 +95,8 @@
 }
 .mw-wrap.simple .mw-fg{
   background:none;-webkit-background-clip:border-box;background-clip:border-box;
-  color:#ffffff;-webkit-text-fill-color:#ffffff;filter:none;
+  color:#ffffff;-webkit-text-fill-color:#ffffff;
   text-shadow:0 2px 8px rgba(0,0,0,.9);
-}
-
-/* ===== 高度系統柔邊影子（lift） ===== */
-.m-shadow{
-  position:absolute;pointer-events:none;border-radius:50%;
-  background:radial-gradient(ellipse at 50% 50%,rgba(0,4,16,.88) 0%,rgba(0,6,22,.56) 52%,transparent 76%);
-  filter:blur(4px);transform-origin:50% 50%;will-change:transform,opacity;
-}
-/* 注意：#stands .sd 本身是 width:0;height:0，必須以 --sw / --sh 定尺才不會變成 0x0 */
-#stands .sd .m-shadow{
-  left:0;bottom:calc(var(--sh,100px) * -0.05);
-  width:calc(var(--sw,80px) * 0.96);
-  height:calc(var(--sh,100px) * 0.24);
-  translate:-50% 0;z-index:0;
-}
-#fx > .m-shadow{
-  translate:-50% -50%;z-index:2;
 }
 
 /* ===== 數字滾動顏色狀態（rollNum） ===== */
@@ -126,45 +109,9 @@
   text-shadow:0 0 10px rgba(255,64,96,.95)!important;
 }
 
-/* ===== 蓄光脈動（glowPulse）與白球爆開（orbPop） ===== */
-.m-glow{
-  position:absolute;translate:-50% -50%;pointer-events:none;z-index:12;
-  border-radius:10px;
-  box-shadow:0 0 0 2px var(--mg-col,#5ef0ff),0 0 24px 8px var(--mg-col,#5ef0ff),inset 0 0 18px var(--mg-col,#5ef0ff);
-  background:radial-gradient(circle,rgba(255,255,255,.32),transparent 72%);
-  will-change:transform,opacity;
-}
-.m-orb{
-  position:absolute;translate:-50% -50%;pointer-events:none;z-index:44;
-  border-radius:50%;
-  background:radial-gradient(circle,#ffffff 0%,#ffffff 34%,var(--mo-col,#9ef4ff) 62%,transparent 76%);
-  box-shadow:0 0 26px 8px var(--mo-col,rgba(158,244,255,.9));
-  will-change:transform,opacity;
-}
-
-/* ===== 鏡頭傾斜（camTilt） ===== */
-.m-cam-fx{
-  position:fixed;inset:0;pointer-events:none;z-index:33;
-  will-change:opacity;
-}
-.m-cam-red{
-  position:absolute;inset:0;
-  background:radial-gradient(ellipse at 50% 50%,rgba(255,30,45,.08) 28%,rgba(210,12,32,.34) 76%,rgba(120,0,16,.56) 100%);
-  mix-blend-mode:screen;
-}
-.m-cam-lines{
-  position:absolute;inset:-14vmax;
-  background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,210,190,.36) 0 1.1deg,transparent 1.1deg 6.8deg);
-  -webkit-mask:radial-gradient(circle at 50% 50%,transparent 0 28vmin,#000 52vmin);
-  mask:radial-gradient(circle at 50% 50%,transparent 0 28vmin,#000 52vmin);
-  animation:mCamSpin 1.2s linear infinite;
-}
-@keyframes mCamSpin{to{transform:rotate(12deg)}}
-
-/* ===== 減少動態：僅保留文字與數字 ===== */
 @media (prefers-reduced-motion:reduce){
-  .m-shadow,.m-glow,.m-orb,.m-cam-fx,.m-cam-lines,.mw-bar,.mw-rgb{display:none!important}
+  .mw-bar,.mw-rgb{display:none!important}
   .mw-wrap .mw-stage{background:none!important}
-  .mw-wrap .mw-line{transform:none!important;filter:none!important}
-  .mw-wrap .mw-ch,.mw-wrap .mw-fg{filter:none!important;background:none!important;-webkit-text-fill-color:#ffffff!important;color:#ffffff!important;text-shadow:0 2px 8px rgba(0,0,0,.9)!important}
+  .mw-wrap .mw-line{transform:none!important}
+  .mw-wrap .mw-ch,.mw-wrap .mw-fg{background:none!important;-webkit-text-fill-color:#ffffff!important;color:#ffffff!important;text-shadow:0 2px 8px rgba(0,0,0,.9)!important}
 }

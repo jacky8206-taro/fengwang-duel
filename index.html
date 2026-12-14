@@ -24,9 +24,9 @@ window.FWSW = new Promise(function (done) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=v26p5">
-<link rel="stylesheet" href="duelfx.css?v=v26p4">
-<link rel="stylesheet" href="motion.css?v=v26p4">
+<link rel="stylesheet" href="style.css?v=v27">
+<link rel="stylesheet" href="duelfx.css?v=v27">
+<link rel="stylesheet" href="motion.css?v=v27">
 <link rel="stylesheet" href="theme.css?v=1206th1">
 <link rel="stylesheet" href="lobby.css">
 </head>
@@ -126,7 +126,6 @@ window.FWSW = new Promise(function (done) {
     <div class="half me"><div class="spacer"></div><div class="rows"><div class="zrow" id="m0"></div><div class="zrow" id="s0"></div></div><div class="piles" id="p0"></div></div>
   </div></div></div>
 
-  <div id="stands" aria-hidden="true"></div>
   <div id="h1" class="ohand"></div>
   <div id="h0" class="hand"></div>
 
@@ -181,8 +180,8 @@ window.FWSW = new Promise(function (done) {
   <div id="bubble" hidden></div>
 </section>
 
+<canvas id="fxstage" aria-hidden="true"></canvas>
 <div id="fx"></div>
-<canvas id="fxc" aria-hidden="true"></canvas>
 <div id="banner"></div>
 <div id="msheet" class="ov sheet" hidden><div class="sheetin"><div class="shtop"><div id="msImg" class="msimg"></div><div class="msinfo"><div id="msName"></div><div id="msType"></div><div id="msStats"></div></div><button class="x" id="msClose">✕</button></div><div id="msText"></div><div id="msBtns"></div></div></div>
 <div id="zoom" class="ov" hidden><div id="zImg" class="bigcard"></div></div>
@@ -213,11 +212,12 @@ window.FWSW = new Promise(function (done) {
 <script src="engine.js?v=2a55389fx1"></script>
 <script src="cards.js?v=1211dec1"></script>
 <script src="ai.js?v=1211dec1"></script>
-<script src="fxcanvas.js?v=v26p4"></script>
-<script src="duelfx.js?v=v26p4"></script>
-<script src="motion.js?v=v26p4"></script>
+<script src="pixi.min.js?v=v27"></script>
+<script src="fxstage.js?v=v27"></script>
+<script src="motion.js?v=v27"></script>
+<script src="director.js?v=v27"></script>
 <script src="audio.js?v=1207ux2"></script>
-<script src="app.js?v=v26p5"></script>
+<script src="app.js?v=v27"></script>
 <script src="theme.js?v=1206sl1"></script>
 <script src="deck.js?v=1211dec1"></script>
 <script src="gallery.js?v=1211dec1"></script>

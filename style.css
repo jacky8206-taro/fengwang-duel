@@ -276,19 +276,7 @@ input:focus{border-color:var(--gold2);box-shadow:0 0 12px rgba(233,200,119,.4)}
 .showwrap.opp .sl{background:linear-gradient(180deg,#ffd6e6,#e26aa0 50%,#9a2c66);color:#ffffff}
 @keyframes showc{0%{opacity:0;transform:scale(.4) rotateY(70deg)}25%{opacity:1;transform:scale(1.06)}35%{transform:scale(1)}82%{opacity:1}100%{opacity:0;transform:scale(1.1)}}
 @keyframes fadeio{0%,100%{opacity:0}20%,80%{opacity:1}}
-.beam{position:absolute;height:8px;transform-origin:0 50%;border-radius:4px;background:linear-gradient(90deg,transparent,#fff7d6 30%,#e9c877 60%,#ffffff);box-shadow:0 0 18px 5px rgba(233,200,119,.9),0 0 40px 12px rgba(34,99,218,.7);animation:beam .42s ease-out both}
-@keyframes beam{0%{clip-path:inset(0 100% 0 0);opacity:1}60%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 85%);opacity:0}}
-.burst{position:absolute;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);background:#ffffff;animation:burst .5s ease-out both}
-@keyframes burst{0%{scale:.3;opacity:1;box-shadow:0 0 30px 22px rgba(255,240,190,.95),0 0 70px 50px rgba(47,174,234,.8)}100%{scale:2.6;opacity:0;box-shadow:0 0 50px 60px rgba(255,220,130,0),0 0 100px 90px rgba(34,99,218,0)}}
-.ring2{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #fff3c4;box-shadow:0 0 20px #e9c877,0 0 20px #e9c877 inset;animation:ring2 .55s ease-out both}
-@keyframes ring2{from{width:10px;height:10px;opacity:1}to{width:180px;height:180px;opacity:0}}
-.dmgn{position:absolute;transform:translate(-50%,-50%);font-family:var(--serif);font-weight:900;font-size:clamp(44px,8vw,84px);letter-spacing:.02em;color:#ff3352;-webkit-text-stroke:3px #ffffff;paint-order:stroke fill;text-shadow:0 0 18px rgba(255,40,80,.9),0 6px 0 #4a0010;animation:dmgn 1.1s ease-out both}
-.dmgn.heal{color:#35e88c;text-shadow:0 0 18px rgba(40,255,140,.8),0 6px 0 #004a20}
-@keyframes dmgn{0%{opacity:0;scale:2.2}12%{opacity:1;scale:.9}22%{scale:1.05}30%{scale:1}80%{opacity:1}100%{opacity:0;translate:0 -30px}}
 .fly{position:absolute;border-radius:6px;background:center/cover no-repeat;box-shadow:0 0 0 2px var(--gold2),0 0 24px rgba(233,200,119,.8)}
-.shard{position:absolute;background-repeat:no-repeat}
-.cnum{position:absolute;transform:translate(-50%,-50%);font-family:var(--serif);font-weight:900;font-size:clamp(90px,16vw,170px);line-height:1;color:#f1fbff;-webkit-text-stroke:3px #0fffd5;paint-order:stroke fill;text-shadow:0 0 30px rgba(22,255,234,.9);animation:cnum .8s ease-out both}
-@keyframes cnum{0%{opacity:0;scale:2.4}20%{opacity:1;scale:1}75%{opacity:1}100%{opacity:0;scale:.9}}
 #banner{position:fixed;left:0;right:0;top:40%;z-index:21;text-align:center;pointer-events:none;opacity:0}
 #banner.on{animation:ban 1.05s ease both}
 #banner span{display:block;padding:14px 0 12px;background:linear-gradient(90deg,transparent,rgba(8,21,60,.95) 22%,rgba(8,21,60,.95) 78%,transparent);border-top:2px solid var(--gold);border-bottom:2px solid var(--gold);position:relative;overflow:hidden}
@@ -427,23 +415,6 @@ body.port #oppSay::before{right:30px}
 body.land #oppSay{top:74px;right:110px;max-width:46vw}
 body.land #oppSay::before{display:none}
 
-/* ---------- 戰鬥特效素材 ---------- */
-.vfx{position:absolute;translate:-50% -50%;background:center/100% 100% no-repeat;pointer-events:none;will-change:transform,opacity}
-.v-spin{animation:vspin var(--d,1.2s) ease-out both}
-@keyframes vspin{0%{transform:scale(.45) rotate(-60deg);opacity:0}18%{transform:scale(1) rotate(0deg);opacity:1}75%{opacity:1}100%{transform:scale(1.12) rotate(90deg);opacity:0}}
-.v-spin{filter:brightness(1.35) drop-shadow(0 0 18px rgba(120,255,200,.6))}
-.v-pillar{transform-origin:50% 100%;translate:-50% -100%;animation:vpil 1s ease-out both}
-@keyframes vpil{0%{transform:scaleY(.1) scaleX(.5);opacity:0}25%{transform:scaleY(1) scaleX(1);opacity:1}70%{opacity:.9}100%{transform:scaleY(1.1) scaleX(.6);opacity:0}}
-.v-slash{animation:vsl .5s ease-out both}
-@keyframes vsl{0%{clip-path:inset(0 100% 0 0);opacity:1;transform:scale(.8)}45%{clip-path:inset(0 0 0 0);opacity:1;transform:scale(1.1)}100%{clip-path:inset(0 0 0 70%);opacity:0;transform:scale(1.2)}}
-.v-burst{animation:vbu .6s ease-out both}
-@keyframes vbu{0%{transform:scale(.2);opacity:1}35%{opacity:1}100%{transform:scale(1.35);opacity:0}}
-.v-shield{animation:vsh .85s ease-out both}
-@keyframes vsh{0%{transform:scale(.7);opacity:0}25%{transform:scale(1.02);opacity:1}60%{opacity:.9}100%{transform:scale(1.08);opacity:0}}
-.v-heal{animation:vhe 1.2s ease-out both}
-@keyframes vhe{0%{transform:scale(.6) translateY(20px);opacity:0}30%{opacity:1}100%{transform:scale(1.1) translateY(-30px);opacity:0}}
-.v-chain{animation:vch .8s ease-out both}
-@keyframes vch{0%{transform:scaleX(0);opacity:0}30%{transform:scaleX(1);opacity:1}75%{opacity:1}100%{transform:scaleX(1.05);opacity:0}}
 /* 名牌文字收進框內 */
 .pbody{padding:15px 50px 15px 32px;min-width:250px}
 .plate.opp .pbody{padding:15px 32px 15px 50px}
@@ -653,113 +624,16 @@ select option{background:#071a2c;color:#fbecc0}
 .zone .card.def.enter{animation:enterd .62s cubic-bezier(.3,.6,.4,1) both}
 .card.enter::after{content:"";position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;animation:rim .9s ease-out both}
 @keyframes rim{0%,35%{box-shadow:0 0 0 2px #fff,0 0 22px 6px rgba(150,235,255,.95),inset 0 0 18px rgba(255,255,255,.8);opacity:1}100%{box-shadow:0 0 0 2px #fff,0 0 22px 6px rgba(150,235,255,0);opacity:0}}
-/* 落地衝擊：在格子平面上擴散的光環、閃光與塵土 */
-.landfx{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;transform-style:preserve-3d;z-index:0}
-.landfx .lr{position:absolute;left:0;top:0;width:calc(var(--cw)*1.3);height:calc(var(--cw)*1.3);margin:calc(var(--cw)*-.65) 0 0 calc(var(--cw)*-.65);border-radius:50%;border:3px solid rgba(190,245,255,.95);box-shadow:0 0 14px rgba(120,220,255,.9),inset 0 0 14px rgba(120,220,255,.7);animation:lring .7s .3s cubic-bezier(.1,.7,.3,1) both}
-.landfx .lr2{border-width:2px;border-color:rgba(255,236,170,.9);animation-delay:.38s;animation-duration:.85s}
-.landfx .lf{position:absolute;left:0;top:0;width:calc(var(--cw)*2.2);height:calc(var(--cw)*2.2);margin:calc(var(--cw)*-1.1) 0 0 calc(var(--cw)*-1.1);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(140,225,255,.6) 30%,transparent 65%);animation:lflash .55s .3s ease-out both;mix-blend-mode:screen}
-.landfx .ld{position:absolute;left:0;top:0;width:calc(var(--cw)*.09);height:calc(var(--cw)*.09);margin:calc(var(--cw)*-.045) 0 0 calc(var(--cw)*-.045);border-radius:50%;background:radial-gradient(circle,#fff6d8,rgba(233,200,119,.6) 60%,transparent);animation:ldust .7s .32s ease-out both}
-@keyframes lring{0%{transform:scale(.3);opacity:1}100%{transform:scale(2.3);opacity:0}}
-@keyframes lflash{0%{transform:scale(.4);opacity:0}25%{opacity:1}100%{transform:scale(1.3);opacity:0}}
-@keyframes ldust{0%{transform:rotate(var(--a)) translateX(calc(var(--cw)*.4)) scale(1);opacity:1}100%{transform:rotate(var(--a)) translateX(calc(var(--cw)*1.25*var(--r))) translateZ(calc(var(--cw)*.35)) scale(.3);opacity:0}}
-.landfx.act .lr{border-color:rgba(120,255,230,.95);animation-delay:0s}.landfx.act .lr2{animation-delay:.1s}.landfx.act .lf{animation-delay:0s;background:radial-gradient(circle,rgba(220,255,250,.9),rgba(60,220,200,.55) 32%,transparent 65%)}.landfx.act .ld{animation-delay:.02s}
-.landfx.deck .lr,.landfx.deck .lf,.landfx.deck .ld{animation-delay:0s}
-.landfx.deck .lr{width:calc(var(--cw)*1.8);height:calc(var(--cw)*1.8);margin:calc(var(--cw)*-.9) 0 0 calc(var(--cw)*-.9)}
-/* 魔法・陷阱發動：卡片浮起成發光的厚片，停一下再落回 */
-.zone .card.lift{animation:lift var(--lt,1.1s) cubic-bezier(.2,.8,.3,1) both;z-index:4}
-@keyframes lift{0%{transform:none;filter:none}18%,76%{transform:translateZ(calc(var(--cw)*.42)) scale(1.06);filter:brightness(1.35) saturate(1.2)}100%{transform:none;filter:none}}
-.zone .card.lift::before{content:"";position:absolute;inset:-4px;border-radius:inherit;pointer-events:none;animation:slab var(--lt,1.1s) ease both}
-@keyframes slab{0%,100%{box-shadow:none;background:transparent}18%,76%{box-shadow:0 0 0 2px rgba(220,255,255,.95),0 0 26px 8px rgba(80,220,255,.75),0 3px 0 2px rgba(120,230,255,.7),0 6px 0 2px rgba(80,190,240,.55),0 9px 0 2px rgba(50,150,220,.4),0 calc(var(--cw)*.42) 26px rgba(0,0,0,.5);background:linear-gradient(160deg,rgba(255,255,255,.35),rgba(120,230,255,.18) 40%,transparent 70%)}}
 /* 牌組從空中落下 */
 .pile.dk-hide{visibility:hidden}
-.deckfly{position:absolute;z-index:30;pointer-events:none;transform-origin:50% 50%}
+.deckfly{position:absolute;z-index:25;pointer-events:none;transform-origin:50% 50%}
 .deckfly div{position:absolute;inset:0;border-radius:4px;background:var(--back) center/cover;box-shadow:0 0 0 1px rgba(233,200,119,.7),0 6px 14px rgba(0,0,0,.6)}
 .deckfly div:nth-child(1){transform:translate(0,10px)}.deckfly div:nth-child(2){transform:translate(0,8px)}.deckfly div:nth-child(3){transform:translate(0,6px)}.deckfly div:nth-child(4){transform:translate(0,4px)}.deckfly div:nth-child(5){transform:translate(0,2px)}
 .deckfly div:last-child{box-shadow:0 0 0 2px #fff3c4,0 0 26px rgba(150,235,255,.9),0 14px 24px rgba(0,0,0,.6)}
-.deckring{position:absolute;z-index:29;pointer-events:none;width:var(--w);height:calc(var(--w)*.42);translate:-50% -50%;border-radius:50%;border:3px solid rgba(200,245,255,.95);box-shadow:0 0 22px rgba(120,220,255,.9),inset 0 0 18px rgba(120,220,255,.6);animation:dring .8s cubic-bezier(.1,.7,.3,1) both}
-@keyframes dring{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.4);opacity:0}}
-#stage.shake{animation:shake .32s linear}
-@keyframes shake{20%{translate:0 4px}40%{translate:0 -3px}60%{translate:0 2px}80%{translate:0 -1px}}
-@media (prefers-reduced-motion:reduce){.landfx,.deckring{display:none}#stage.shake{animation:none}}
 /* 卡片角落的標籤（連、剩、◆）：從底邊立起並浮在卡片上方，不會一半陷進卡面 */
 .zone .chip{transform-origin:50% 100%;transform:translateZ(4px) rotateX(calc(-1*var(--tilt)));top:-6px}
 .zone .chip.l{left:-6px}
 .zone.mz .chip{top:calc(var(--ch)*.2)}
-/* ================= 卡片立繪：浮在場上卡片上方 ================= */
-.zone .stand{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;pointer-events:none;z-index:6}
-.zone .stand::before{content:"";position:absolute;left:0;top:0;width:calc(var(--cw)*1.5);height:calc(var(--cw)*1.5);margin:calc(var(--cw)*-.75) 0 0 calc(var(--cw)*-.75);border-radius:50%;transform:translateZ(2px);background:radial-gradient(circle,rgba(255,240,190,.55),rgba(255,120,200,.25) 40%,transparent 68%);box-shadow:0 0 0 2px rgba(255,210,240,.6),0 0 24px rgba(255,120,210,.6);animation:standRing 2.4s ease-in-out infinite;animation-delay:var(--ph)}
-.zone .stand .fig{position:absolute;left:0;top:0;transform-origin:50% 0;transform:rotateX(calc(-1*var(--tilt))) translateZ(calc(var(--cw)*.25))}
-.zone .stand img{position:absolute;left:0;bottom:calc(var(--ch)*.22);height:calc(var(--ch)*1.55);width:auto;max-width:none;translate:-50% 0;animation:standBob 4.2s ease-in-out infinite;animation-delay:var(--ph)}
-.zone .stand .aura{position:absolute;left:0;bottom:calc(var(--ch)*.3);width:calc(var(--ch)*1.25);height:calc(var(--ch)*1.4);translate:-50% 0;border-radius:50%;background:radial-gradient(ellipse at 50% 60%,rgba(255,236,170,.55),rgba(255,110,200,.3) 40%,rgba(120,200,255,.12) 60%,transparent 72%);filter:blur(4px);animation:standAura 3s ease-in-out infinite;animation-delay:var(--ph)}
-.zone .stand .beam{position:absolute;left:0;bottom:0;width:calc(var(--cw)*.55);height:calc(var(--ch)*.55);translate:-50% 0;background:linear-gradient(0deg,rgba(255,255,255,.75),rgba(255,170,230,.35) 50%,transparent);filter:blur(3px);clip-path:polygon(20% 100%,80% 100%,100% 0,0 0);animation:standAura 2.2s ease-in-out infinite}
-.zone .stand .spk{position:absolute;left:0;bottom:calc(var(--ch)*.2);width:5px;height:5px;border-radius:50%;background:#fff6d6;box-shadow:0 0 8px 2px rgba(255,200,240,.95);opacity:0;animation:standSpk 2.6s linear infinite}
-.zone .stand .s1{--x:calc(var(--cw)*-.45);animation-delay:-.4s}.zone .stand .s2{--x:calc(var(--cw)*.4);animation-delay:-1.3s}.zone .stand .s3{--x:calc(var(--cw)*-.05);animation-delay:-2.1s}
-.zone .stand.rise .fig{animation:standRise .9s cubic-bezier(.2,1.3,.4,1) both}
-.zone .stand.rise::after{content:"";position:absolute;left:0;top:0;width:calc(var(--cw)*2.4);height:calc(var(--cw)*2.4);margin:calc(var(--cw)*-1.2) 0 0 calc(var(--cw)*-1.2);border-radius:50%;transform:translateZ(3px);border:3px solid rgba(255,220,245,.95);box-shadow:0 0 20px rgba(255,140,220,.9);animation:lring .8s ease-out both}
-@keyframes standBob{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--ch)*-.12))}}
-@keyframes standAura{0%,100%{opacity:.75;scale:1}50%{opacity:1;scale:1.08}}
-@keyframes standRing{0%,100%{opacity:.6;scale:.92}50%{opacity:1;scale:1.05}}
-@keyframes standSpk{0%{transform:translate(var(--x),0);opacity:0}15%{opacity:1}100%{transform:translate(var(--x),calc(var(--ch)*-1.3));opacity:0}}
-@keyframes standRise{0%{opacity:0;scale:.2 .2;filter:brightness(3)}60%{opacity:1;filter:brightness(1.6)}100%{opacity:1;scale:1;filter:none}}
-/* 中央發動時：立繪從卡片旁升起 */
-.showwrap .sfig{position:absolute;left:62%;bottom:6%;height:118%;width:auto;pointer-events:none;filter:drop-shadow(0 0 10px rgba(255,255,255,.7)) drop-shadow(0 0 30px rgba(255,120,210,.6));animation:sfigIn .7s .1s cubic-bezier(.2,1.2,.4,1) both,standBob 4.2s 1s ease-in-out infinite;z-index:3}
-@keyframes sfigIn{from{opacity:0;transform:translateY(40px) scale(.7)}}
-body.port .showwrap .sfig{left:52%;height:95%}
-@media (prefers-reduced-motion:reduce){.zone .stand img,.zone .stand .aura,.zone .stand::before,.zone .stand .spk{animation:none}}
-/* 立繪從卡面「破卡而出」：放射光束＋閃光＋由小變大浮出（參考 Master Duel 召喚） */
-.zone .stand img{position:static;translate:none;display:block;height:calc(var(--ch)*1.55);width:auto}
-.zone .stand .pose{position:absolute;left:0;bottom:calc(var(--ch)*.22);translate:-50% 0;transform-origin:50% 100%}
-.zone .stand .rays{position:absolute;left:0;bottom:0;width:calc(var(--ch)*1.8);height:calc(var(--ch)*1.8);margin:0 0 0 calc(var(--ch)*-.9);background:url(vfx_rays.webp) center/contain no-repeat;opacity:.5;animation:raysSpin 9s linear infinite}
-.zone .stand .flash{position:absolute;left:0;bottom:0;width:calc(var(--ch)*1.2);height:calc(var(--ch)*1.2);margin:0 0 calc(var(--ch)*.1) calc(var(--ch)*-.6);border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,230,250,.9) 18%,rgba(255,120,210,.45) 40%,transparent 66%);opacity:0;pointer-events:none}
-.zone .stand .s4{--x:calc(var(--cw)*.2);animation-delay:-.9s}.zone .stand .s5{--x:calc(var(--cw)*-.25);animation-delay:-1.8s}
-.zone .stand.rise .fig{animation:none}
-.zone .stand.rise .pose{animation:emerge 1s cubic-bezier(.2,1.25,.35,1) both}
-.zone .stand.rise .rays{animation:raysBurst 1.2s ease-out both,raysSpin 9s 1.2s linear infinite}
-.zone .stand.rise .flash{animation:flashPop .7s ease-out both}
-@keyframes emerge{0%{transform:translateY(calc(var(--ch)*.3)) scale(.25,.05);opacity:0}18%{opacity:1}55%{transform:translateY(calc(var(--ch)*-.08)) scale(1.07)}75%{transform:translateY(calc(var(--ch)*.02)) scale(.98)}100%{transform:none;opacity:1}}
-@keyframes raysBurst{0%{opacity:0;scale:.3}20%{opacity:1;scale:1.5}100%{opacity:.45;scale:1}}
-@keyframes raysSpin{to{rotate:360deg}}
-@keyframes flashPop{0%{opacity:0;scale:.3}15%{opacity:1;scale:1.1}100%{opacity:0;scale:1.8}}
-/* 中央發動畫面：立繪後方也加放射光 */
-.showwrap .sfig{left:58%}
-/* ================= 同仁立繪 2D 圖層（站在卡上、略微超出卡片） ================= */
-#stands{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
-#stands .sd{position:absolute;width:0;height:0;--sh:100px;--sw:80px;--sb:20px;transition:opacity .25s}
-#stands .pose{position:absolute;left:0;bottom:0;width:var(--sw);height:var(--sh);translate:-50% 0;display:flex;justify-content:center;align-items:flex-end;transform-origin:50% 100%}
-#stands .pose img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform-origin:50% 100%;filter:drop-shadow(0 0 2px rgba(255,246,214,.9)) drop-shadow(0 0 7px rgba(255,214,120,.55)) drop-shadow(0 6px 6px rgba(0,0,0,.55));animation:figBob 4.2s ease-in-out infinite;animation-delay:var(--ph)}
-#stands .aura{position:absolute;left:0;bottom:calc(var(--sh)*-.06);width:calc(var(--sw)*1.15);height:calc(var(--sh)*.28);translate:-50% 0;border-radius:50%;background:radial-gradient(ellipse at 50% 60%,rgba(255,240,190,.55),rgba(255,190,90,.25) 45%,transparent 72%);filter:blur(2px);animation:figAura 3s ease-in-out infinite;animation-delay:var(--ph)}
-#stands .rays{position:absolute;left:0;bottom:calc(var(--sh)*-.3);width:calc(var(--sh)*1.3);height:calc(var(--sh)*1.3);translate:-50% 0;background:url(vfx_rays.webp) center/contain no-repeat;opacity:0;mix-blend-mode:screen}
-#stands .flash{position:absolute;left:0;bottom:calc(var(--sh)*.05);width:var(--sh);height:var(--sh);translate:-50% 0;border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,244,210,.9) 18%,rgba(255,200,110,.45) 40%,transparent 66%);opacity:0}
-#stands .spk{position:absolute;left:0;bottom:calc(var(--sh)*.05);width:4px;height:4px;border-radius:50%;background:#fff6d6;box-shadow:0 0 7px 2px rgba(255,214,120,.9);opacity:0;animation:figSpk 2.8s linear infinite}
-#stands .s1{--x:calc(var(--sw)*-.38);animation-delay:-.4s}#stands .s2{--x:calc(var(--sw)*.34);animation-delay:-1.5s}#stands .s3{--x:calc(var(--sw)*-.05);animation-delay:-2.2s}
-/* 攻守數值：移到卡片下緣、蓋在立繪上面 */
-#stands .fst{position:absolute;left:0;top:var(--sb);translate:-50% -55%;white-space:nowrap;font-family:var(--serif);font-weight:900;font-size:max(10px,calc(var(--cwp)*.145));line-height:1;padding:2px 5px 3px;border-radius:5px;background:linear-gradient(180deg,rgba(3,10,29,.94),rgba(11,31,77,.94));border:1px solid rgba(233,200,119,.75);color:#35ffcb;text-shadow:0 1px 0 #000;box-shadow:0 3px 10px rgba(0,0,0,.6);z-index:2}
-#stands .fst b{color:#fff3c4}#stands .fst b.up{color:#86ffbd}#stands .fst b.dn{color:#ff8a98}
-#stands .fst .lv{color:var(--gold);font-size:.78em;margin-right:4px}
-body.narrow #stands .fst .lv,body.narrow #stands .fst .o{display:none}
-body.narrow #stands .fst b.a::before{content:"攻 ";font-size:.8em;color:var(--gold)}body.narrow #stands .fst b.d::before{content:"守 ";font-size:.8em;color:var(--gold)}
-.zone.mz.hasfig .stat{visibility:hidden}
-/* 守備表示：縮小、稍暗、偏藍 */
-#stands .def .pose img{filter:brightness(.82) saturate(.8) drop-shadow(0 0 2px rgba(200,230,255,.9)) drop-shadow(0 0 7px rgba(120,190,255,.6)) drop-shadow(0 6px 6px rgba(0,0,0,.55))}
-#stands .def .aura{background:radial-gradient(ellipse at 50% 60%,rgba(200,235,255,.5),rgba(90,160,255,.22) 45%,transparent 72%)}
-/* 出勤、反轉：從卡面升起 */
-#stands .rise .pose{animation:figRise .95s cubic-bezier(.2,1.25,.35,1) both}
-#stands .rise .rays{animation:figRays 1.2s ease-out both}
-#stands .rise .flash{animation:flashPop .7s ease-out both}
-/* 離場：淡出；被破壞：碎裂 */
-#stands .gone{opacity:0;transition:opacity .5s}
-#stands .gone .pose{animation:figOut .5s ease-in both}
-#stands .broke .pose{animation:figBreak .6s ease-in both}
-/* 選擇對象時、指到被擋住的卡時：立繪變半透明 */
-#stands.thin .sd,#stands .sd.hov{opacity:.28}
-@keyframes figBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3%)}}
-@keyframes figAura{0%,100%{opacity:.7;scale:1}50%{opacity:1;scale:1.08}}
-@keyframes figSpk{0%{transform:translate(var(--x),0);opacity:0}15%{opacity:1}100%{transform:translate(var(--x),calc(var(--sh)*-.8));opacity:0}}
-@keyframes figRise{0%{transform:translateY(12%) scale(.3,.04);opacity:0;filter:brightness(3)}20%{opacity:1}55%{transform:translateY(-4%) scale(1.05);filter:brightness(1.6)}78%{transform:translateY(1%) scale(.98)}100%{transform:none;opacity:1;filter:none}}
-@keyframes figRays{0%{opacity:0;scale:.3}25%{opacity:.9;scale:1.3}100%{opacity:0;scale:1}}
-@keyframes figOut{to{transform:translateY(8%) scale(.85,.2);opacity:0;filter:brightness(2.5)}}
-@keyframes figBreak{0%{filter:brightness(1)}25%{filter:brightness(3) saturate(0);transform:scale(1.06)}100%{transform:scale(1.2) translateY(-6%);opacity:0;filter:brightness(2) blur(4px)}}
-@media (prefers-reduced-motion:reduce){#stands *{animation:none!important}}
 /* 小螢幕（手機、直立平板）：卡片資訊固定為底部浮出面板。
    前面的 .dkpanel{position:relative} 會蓋掉原本的 fixed，導致面板被擠進版面、和牌組格子重疊。 */
 @media (max-width:899px){
