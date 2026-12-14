@@ -1266,6 +1266,7 @@ async function play(e, nextView, clashMeta) {
       await FWDIR.play(e, {
         signal, actionId, opp, zoneEl, def,
         fieldEl: fieldEl || (e.k === 'act' && !fromHand ? actZone : null),
+        oppSzZones: ZONE_NODES[e.p === me ? 1 : 0].sz,
         wasFaceDown: !!(fieldEl && (fieldEl.classList.contains('fd') || fieldEl.classList.contains('own-fd'))),
         fromHand,
         srcEl: inMyHand || $('#h' + (e.p === me ? 0 : 1)),

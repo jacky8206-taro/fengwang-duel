@@ -41,6 +41,51 @@ function tMul() {
 function fxLayer() { return $('#fx') || document.body; }
 function snd(n, o) { if (H.sfx && !isFast()) H.sfx(n, o); }
 
+/* ---------- Codex 同仁卡專屬演出（cardfx_v1）：王者 1、葉 2、鍊金術士 7、主管 90、機台 106 ---------- */
+const CFX = { layer: null, tex: {} };
+function cfxTex(url) {
+  if (!url || !window.PIXI) return null;
+  if (url in CFX.tex) return CFX.tex[url];
+  CFX.tex[url] = null;
+  const im = new Image();
+  im.decoding = 'async';
+  im.onload = () => { try { if (im.naturalWidth) CFX.tex[url] = PIXI.Texture.from(im); } catch (e) {} };
+  im.src = url;
+  return null;
+}
+function cfxFaceUrl(id) { const m = String(H.BG(id) || '').match(/url\(["']?([^"')]+)/); return m ? m[1] : ''; }
+function cfxWarm() {
+  if (!window.FWCARDFX) return;
+  Object.keys(FWCARDFX.scripts).forEach(id => { cfxTex(cfxFaceUrl(+id)); cfxTex(H.getStandUrl(+id)); });
+}
+function cfxHas(id, trig) {
+  const sc = window.FWCARDFX && FWCARDFX.scripts[+id];
+  const fx = FXS();
+  return !!(sc && sc[trig] && fx && fx.isReady() && fx.getApp && fx.getApp() && isBig() && !isFast());
+}
+function cfxRect(r) { return r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null; }
+async function cfxPlay(id, trig, opt, signal) {
+  const app = FXS().getApp();
+  if (!CFX.layer || CFX.layer.destroyed) { CFX.layer = new PIXI.Container(); app.stage.addChild(CFX.layer); }
+  else if (CFX.layer.parent !== app.stage) app.stage.addChild(CFX.layer);
+  const self = Object.assign(cfxRect(opt.self) || { x: innerWidth * 0.5, y: innerHeight * 0.5, w: 56, h: 78 }, {
+    face: cfxTex(cfxFaceUrl(id)) || undefined,
+    art: cfxTex(H.getStandUrl(id)) || undefined,
+    defense: !!opt.def
+  });
+  const targets = (opt.targets || []).map(cfxRect).filter(Boolean);
+  const lite = !!(H.fxq && H.fxq() === 'std');
+  try {
+    await FWCARDFX.play(+id, trig, {
+      app, layer: CFX.layer, self, targets, signal, lite, fast: false, reduced: false,
+      speed: 1 / Math.max(0.25, tMul()),
+      gy: opt.gy ? cfxRect(opt.gy) : undefined,
+      player: opt.player ? cfxRect(opt.player) : undefined
+    });
+  } catch (e) { /* 演出失敗不影響對局 */ }
+}
+function cfxRectsOf(sel) { return [...document.querySelectorAll(sel)].map(el => measureEl(el)).filter(r => r && r.w > 4); }
+
 /* ---------- 137 張卡對照表（完整保留每張卡的類型、色盤、強度 s） ---------- */
 const CARD_VFX = {
   1:   { t: 'solar_crown',     c: ['#fff6d2', '#ffcf54', '#7ce8ff'], s: 1.28 },
@@ -820,6 +865,17 @@ async function seqShow(e, ctx, signal) {
       await waitSig(70 * T, signal);
       return;
     }
+    if (cfxHas(e.i, 'summon')) {
+      snd(isBigSum ? 'summon_big' : 'summon');
+      if (H.haptic) H.haptic(8);
+      const trapSel = '#plane .zone.sz .card.fd, #plane .zone.sz .card.own-fd';
+      await cfxPlay(e.i, 'summon', {
+        self: tr, def: ctx.def,
+        targets: +e.i === 2 ? cfxRectsOf(trapSel) : [],
+        gy: measureEl($((opp ? '#p1' : '#p0') + ' .gy')) || null
+      }, signal);
+      return;
+    }
     const cw = tr.w * 0.94, ch = tr.h * 0.96, liftY = ch * 1.0;
     const shMs = Math.max(45, Math.round(110 * T));
     const dropMs = Math.max(70, Math.round(190 * T));
@@ -916,6 +972,16 @@ async function seqShow(e, ctx, signal) {
   snd(e.k === 'flip' ? 'summon' : e.k === 'place' ? 'place' : 'spell');
   const el = ctx.fieldEl || ctx.zoneEl;
   if (e.k === 'act' && ctx.chainNum && el) setCardChainBadge(el, ctx.chainNum, false);
+  // 葉①（全場干擾網）、機台①（鎖住對方魔陷格）：不需選目標，直接播 Codex 專屬演出
+  if (e.k === 'act' && el && (+e.i === 2 || +e.i === 106) && cfxHas(e.i, 'effect1')) {
+    const oppSide = opp ? '#p0' : '#p1';
+    const targets = +e.i === 2
+      ? cfxRectsOf('#plane .zone.sz .card.fd, #plane .zone.sz .card.own-fd')
+      : (ctx.oppSzZones || []).map(z => measureEl(z));
+    snd('spell');
+    await cfxPlay(e.i, 'effect1', { self: measureEl(el), targets }, signal);
+    return;
+  }
   const r = el ? measureEl(el) : sideCenter(!opp);
   if (r && isBig() && FXS()) {
     FXS().flash({ x: r.x, y: r.y, size: 120, color: opp ? '#ff80be' : '#ffe888', alpha: 0.8, dur: 0.18 * T, tag: 'show' });
@@ -1220,19 +1286,29 @@ async function seqClash(e, ctx, signal) {
   const useStand = !!(zsd && standUrl);
   const proxyW = useStand ? ra.w * 0.96 : ra.w;
   const proxyH = useStand ? ra.h * 1.12 : ra.h;
-  const proxy = at(sz(mk('v27-dive-proxy'), proxyW, proxyH), ra.x, ra.y);
-  proxy.style.backgroundImage = useStand ? ('url(' + standUrl + ')') : aEl.style.backgroundImage;
-  if (!useStand) { proxy.style.borderRadius = '6px'; proxy.style.backgroundSize = 'cover'; }
+  // 有 Codex 專屬攻擊演出的同仁：不放移動代理，改播專屬演出（只有王者的演出會自己重畫本體，才需要暫藏）
+  const useCfx = cfxHas(ctx.atkId, 'attack');
+  const hideA = !useCfx || +ctx.atkId === 1;
+  let proxy = null;
+  if (!useCfx) {
+    proxy = at(sz(mk('v27-dive-proxy'), proxyW, proxyH), ra.x, ra.y);
+    proxy.style.backgroundImage = useStand ? ('url(' + standUrl + ')') : aEl.style.backgroundImage;
+    if (!useStand) { proxy.style.borderRadius = '6px'; proxy.style.backgroundSize = 'cover'; }
+  }
 
-  if (zsd) zsd.classList.add('diving');
-  else aEl.style.visibility = 'hidden';
+  if (hideA) {
+    if (zsd) zsd.classList.add('diving');
+    else aEl.style.visibility = 'hidden';
+  }
 
   const dx = rb.x - ra.x, dy = rb.y - ra.y;
   const len = Math.hypot(dx, dy) || 1;
   const nx = dx / len, ny = dy / len;
 
   try {
-    if (heavyDive) {
+    if (useCfx) {
+      await cfxPlay(ctx.atkId, 'attack', { self: ra, targets: [rb], player: direct ? rb : null }, signal);
+    } else if (heavyDive) {
       // 跳出畫面再俯衝：lift 後退 8% (140ms) → 飛出遠離目標的邊緣 (110ms) → 停 75ms → 拖長條殘影直衝 (70ms)
       const sh = at(sz(mk('v27-sum-shadow'), ra.w * 0.96, ra.h * 0.28), ra.x, ra.y + ra.h * 0.34);
       const backX = -nx * ra.h * 0.16, backY = -ny * ra.h * 0.16 - ra.h * 0.38;
@@ -1586,10 +1662,12 @@ function resetDuel() {
 }
 
 window.FWDIR = {
+  cfx: { play: cfxPlay, has: cfxHas, rects: cfxRectsOf },
   init(h) {
     H = Object.assign(H, h || {});
     if (MOT() && MOT().init) MOT().init(H);
     if (FXS()) FXS().init({ lite: H.fxq ? H.fxq() === 'std' : false });
+    try { cfxWarm(); } catch (e) {}
   },
   play,
   statDelta: playStatDelta,

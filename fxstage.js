@@ -999,6 +999,7 @@ window.FXSTAGE = {
   init,
   ready: () => readyP || init(),
   isReady: () => isInit,
+  getApp: () => (isInit ? app : null),
   setLite(v) {
     liteMode = !!v || RM.matches;
     if (app && app.renderer) {
