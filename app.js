@@ -113,8 +113,10 @@ function haptic(pat) {
   if (navigator.userActivation && !navigator.userActivation.hasActive) return;
   try { navigator.vibrate(pat); } catch (e) { }
 }
-let LAST_HAND_SRC = null;
-let CHAIN_LIST = {}, CHAIN_TOP = 0, PREV_ATK = null, PREV_PILE = null, PREV_PHASE = '';
+let LAST_HAND_SRC = null, LAST_ACT_U = null;
+let CHAIN_LIST = {}, CHAIN_TOP = 0, CHAIN_RES_STARTED = false, CHAIN_USED_ST = [], RESOLVED_STAT_U = new Set();
+let JUST_SUMMONED_U = new Set(), HAND_ACT_SIDES = new Set(), NEGATED_U = new Set(), LAST_DECISIVE = null;
+let PREV_ATK = null, PREV_DEF = null, PREV_PILE = null, PREV_PHASE = '';
 /* 對手操作展示秒數（玩家可在選單調整） */
 let OPPSEC = 2.5; try { const v = parseFloat(localStorage.getItem('fwduel-oppsec')); if (v >= .5 && v <= 10) OPPSEC = v; } catch (e) { }
 /* ---------- 點擊略過：演出播放中點一下畫面，立刻結束目前這段演出 ---------- */
@@ -147,6 +149,8 @@ function stopEffects() {
   ANIMS.clear();
   [...WAITS].forEach(f => f());
   FWFX.clearHit();
+  if (FWFX.clearBeam) FWFX.clearBeam();
+  if (FWFX.M && FWFX.M.clear) FWFX.M.clear();
   $('#banner').className = '';
   $('#banner').innerHTML = '';
   document.querySelectorAll('.landfx').forEach(el => el.remove());
@@ -155,7 +159,8 @@ function track(a) { if (!a) return a; if (SKIP) { try { a.finish(); } catch (e) 
 function skipNow() {
   if (SKIP || !PLAYING) return; SKIP = true;
   stopEffects();
-  try { FWFX.clearChain(); if (FWFX.clearCanvas) FWFX.clearCanvas(); } catch (e) { }
+  try { if (FWFX.clearFinish) FWFX.clearFinish(); } catch (e) { }
+  try { FWFX.clearChain(); if (FWFX.clearBeam) FWFX.clearBeam(); if (FWFX.M && FWFX.M.clear) FWFX.M.clear(); if (FWFX.clearCanvas) FWFX.clearCanvas(); } catch (e) { }
   const fx = document.getElementById('fx'); if (fx) fx.innerHTML = '';
   skipHint(false);
 }
@@ -328,6 +333,8 @@ function stageOffset() {
   return { busy: true, dx, dy, anims };
 }
 let standResyncP = null;
+/* 守備表示卡片縮放（與 style.css .zone .card.def 一致，攻守兩種狀態卡面大小接近） */
+const DEF_SCALE = .94;
 function syncStands() {
   const box = $('#stands'); if (!box) return;
   const br = box.getBoundingClientRect();
@@ -342,10 +349,12 @@ function syncStands() {
     if (isNew) {
       if (d) d.remove();
       const rising = !STAND_SEEN.has(u);
-      d = document.createElement('div'); d.className = 'sd' + (rising ? ' rise' : ''); d.dataset.u = u; d.dataset.i = i; d.style.setProperty('--ph', '-' + (Date.now() % 4200) + 'ms');
-      d.innerHTML = '<i class="aura"></i><i class="rays"></i><div class="pose"><img src="' + STAND[i] + '.webp' + CV + '" alt=""></div><i class="flash"></i><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><b class="fst"></b>';
+      const unfolded = JUST_SUMMONED_U.has(+u);
+      d = document.createElement('div'); d.className = 'sd' + (unfolded ? ' v26-unfold' : (rising ? ' rise' : '')); d.dataset.u = u; d.dataset.i = i; d.style.setProperty('--ph', '-' + (Date.now() % 4200) + 'ms');
+      d.innerHTML = '<i class="aura"></i><i class="rays"></i><div class="pose"><img src="' + STAND[i] + '.webp' + CV + '" alt=""></div><i class="flash"></i><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><b class="fst' + (unfolded ? ' v26-stat-pop' : '') + '"></b>';
       box.appendChild(d);
-      if (rising) { const elD = d; setTimeout(() => { if (elD.isConnected) elD.classList.remove('rise'); }, 1100); }
+      if (unfolded) { JUST_SUMMONED_U.delete(+u); const elD = d; setTimeout(() => { if (elD.isConnected) { elD.classList.remove('v26-unfold'); const fs = elD.querySelector('.fst'); if (fs) fs.classList.remove('v26-stat-pop'); } }, 450); }
+      else if (rising) { const elD = d; setTimeout(() => { if (elD.isConnected) elD.classList.remove('rise'); }, 1100); }
       const im = d.querySelector('img'); im.onerror = () => { STAND_BAD.add(i); d.remove(); };
     }
     const z = el.closest('.zone');
@@ -357,13 +366,13 @@ function syncStands() {
       const cy = zr.top + zr.height / 2 - br.top - so.dy;
       const baseW = z ? zr.width / 1.14 : zr.width;
       const baseH = z ? zr.height / 1.04 : zr.height;
-      const rw = def ? baseH * .8 : baseW;
-      const rh = def ? baseW * .8 : baseH;
+      const rw = def ? baseH * DEF_SCALE : baseW;
+      const rh = def ? baseW * DEF_SCALE : baseH;
       const L = def ? rw : rh;
       const half = rh / 2;
       // 腳底在卡片中段偏下，立繪高度約等於卡片長邊，頭部超出卡片上緣約兩成
       d.style.left = cx.toFixed(1) + 'px'; d.style.top = (cy + half * (def ? .85 : .8)).toFixed(1) + 'px';
-      d.style.setProperty('--sh', (L * (def ? .72 : 1)).toFixed(1) + 'px'); d.style.setProperty('--sw', (L * (def ? 1 : .86)).toFixed(1) + 'px');
+      const SH = def ? baseH * .9 : L; d.style.setProperty('--sh', SH.toFixed(1) + 'px'); d.style.setProperty('--sw', (SH * .86).toFixed(1) + 'px');
       d.style.setProperty('--cwp', (def ? rw * .69 : rw).toFixed(1) + 'px'); d.style.setProperty('--sb', (half * (def ? .15 : .2)).toFixed(1) + 'px');
       d.dataset.pos = '1';
     }
@@ -433,6 +442,13 @@ function render(events = null) {
     const shown = new Set(events.filter(e => e.t === 'show').map(e => e.u));
     document.querySelectorAll('#plane .zone [data-u]').forEach(el => {
       const u = +el.dataset.u;
+      if (JUST_SUMMONED_U.has(u)) {
+        const stEl = el.parentElement && el.parentElement.querySelector('.stat');
+        if (stEl) {
+          stEl.classList.add('v26-stat-pop');
+          setTimeout(() => { if (stEl.isConnected) stEl.classList.remove('v26-stat-pop'); }, 400);
+        }
+      }
       if (prevField.has(u) || shown.has(u)) return;
       el.classList.add('enter');
       landFx(el, 'land');
@@ -495,13 +511,32 @@ function render(events = null) {
   if (needLayout) { needLayout = false; layout(); }
   fitHand();
 }
-/* 場面變化的附加演出：攻擊力增減、送進休假區／辭退區、階段切換 */
+/* 場面變化的附加演出：攻擊力／守備力增減、送進休假區／辭退區、階段切換 */
 function fxDiff(me) {
-  const atk = new Map(), pile = {};
-  for (let s = 0; s < 2; s++) { const pl = V.pl[s === 0 ? me : 1 - me]; pl.mz.forEach(c => { if (c && c.fu) atk.set(c.u, c.atk); }); pile['gy' + s] = pl.gy.length; pile['rm' + s] = pl.rm.length; }
-  if (PREV_ATK && !FAST) atk.forEach((v, u) => { const o = PREV_ATK.get(u); if (o != null && o !== v) { const el = elOf(u); if (el) FWFX.statDelta(el.parentElement, v - o); } });
+  const atk = new Map(), def = new Map(), pile = {};
+  for (let s = 0; s < 2; s++) {
+    const pl = V.pl[s === 0 ? me : 1 - me];
+    pl.mz.forEach(c => { if (c && c.fu) { atk.set(c.u, c.atk); def.set(c.u, c.def); } });
+    pile['gy' + s] = pl.gy.length; pile['rm' + s] = pl.rm.length;
+  }
+  if (PREV_ATK && !FAST) {
+    atk.forEach((v, u) => {
+      if (RESOLVED_STAT_U.has(u)) return;
+      const oA = PREV_ATK.get(u);
+      const oD = PREV_DEF ? PREV_DEF.get(u) : null;
+      const vD = def.get(u);
+      const dA = oA != null ? v - oA : 0;
+      const dD = (oD != null && vD != null) ? vD - oD : 0;
+      if (dA !== 0 || dD !== 0) {
+        const el = elOf(u);
+        if (el) FWFX.statDelta(el.parentElement, dA || dD, { fromAtk: oA, toAtk: v, fromDef: oD, toDef: vD });
+      }
+    });
+  }
+  RESOLVED_STAT_U.clear();
+  if (FWFX.beamAttacker && FWFX.beamAttacker() && !atk.has(+FWFX.beamAttacker())) FWFX.clearBeam();
   if (PREV_PILE && !FAST && !PRE.on) for (const k in pile) if (pile[k] > (PREV_PILE[k] || 0)) { const s = +k[2], el = document.querySelector('#p' + s + ' .pile.' + k.slice(0, 2)); if (el) FWFX.absorb(el, k.slice(0, 2)); }
-  PREV_ATK = atk; PREV_PILE = pile;
+  PREV_ATK = atk; PREV_DEF = def; PREV_PILE = pile;
   if (PREV_PHASE && V.phase !== PREV_PHASE) {
     const pb = $('#phaseBtn'); pb.classList.remove('flip'); void pb.offsetWidth; pb.classList.add('flip');
   }
@@ -924,6 +959,28 @@ function rectOf(el) { const r = el.getBoundingClientRect(); return { x: r.left +
 function elOf(u) { return u ? document.querySelector('#plane [data-u="' + u + '"]') : null; }
 function node(cls, x, y, html) { const n = document.createElement('div'); n.className = cls; if (x != null) { n.style.left = x + 'px'; n.style.top = y + 'px'; } if (html != null) n.innerHTML = html; $('#fx').appendChild(n); return n; }
 function sideCenter(mine) { const r = $('#plane').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * (mine ? .72 : .3) }; }
+/* 直接攻擊命中點：受傷方半場中心（打我方時為我方手牌上緣中央），避免落在右上角 LP 名牌被畫面裁切 */
+function directHitPoint(targetIsMe) {
+  if (targetIsMe) {
+    const h0 = $('#h0');
+    const hr = h0 && h0.getBoundingClientRect();
+    if (hr && hr.width > 40 && hr.top > 120) {
+      return {
+        x: Math.max(innerWidth * 0.2, Math.min(innerWidth * 0.8, hr.left + hr.width / 2)),
+        y: Math.max(innerHeight * 0.58, Math.min(innerHeight - 110, hr.top + 8)),
+        w: 96, h: 96
+      };
+    }
+    const c = sideCenter(true);
+    return { x: c.x, y: Math.max(innerHeight * 0.58, Math.min(innerHeight * 0.78, c.y)), w: 96, h: 96 };
+  }
+  const c = sideCenter(false);
+  return {
+    x: Math.max(innerWidth * 0.2, Math.min(innerWidth * 0.8, c.x)),
+    y: Math.max(innerHeight * 0.22, Math.min(innerHeight * 0.44, c.y)),
+    w: 96, h: 96
+  };
+}
 function vfx(name, x, y, w, h, cls, ms, rot, before) {
   const n = document.createElement('div'); n.className = 'vfx ' + cls; n.style.left = x + 'px'; n.style.top = y + 'px'; n.style.width = w + 'px'; n.style.height = h + 'px';
   n.style.backgroundImage = 'url(vfx_' + name + '.webp)'; if (rot != null) n.style.rotate = rot + 'rad';
@@ -966,7 +1023,7 @@ function showSource(e) {
   if (!el && e.p === me) el = $('#h0');
   return el;
 }
-FWFX.init({ checkpoint, schedule, T: TT, big: BIGON, fxq: () => FXQ, haptic, BG, me: () => V ? V.me : 0, center: sideCenter, vfx, countLP, wait, track, skipping: () => SKIP, sfx: (n, o) => { if (!FAST && window.FWSND) FWSND.sfx(n, o); }, duck: (l, s) => window.FWSND && FWSND.duck(l, s) });
+FWFX.init({ checkpoint, schedule, T: TT, big: BIGON, fast: () => FAST, fxq: () => FXQ, haptic, BG, me: () => V ? V.me : 0, center: sideCenter, vfx, countLP, wait, track, skipping: () => SKIP, sfx: (n, o) => { if (!FAST && window.FWSND) FWSND.sfx(n, o); }, duck: (l, s) => window.FWSND && FWSND.duck(l, s) });
 /* 魔法・陷阱卡專屬發動特效（純程序化 00GameDevs Canvas 動效，舊版圖片式 fx_*.webp 已備份移除） */
 const HEAVY_VFX = new Set(['colossus_mech', 'fireball_burst', 'cyber_bolt', 'blade_slash', 'dark_chain', 'tidal_surge', 'dark_vortex', 'solar_crown']);
 async function cardFx(i, opp, T) {
@@ -1023,7 +1080,7 @@ async function fastSummonFly(e, nextView, T) {
   await wait(Math.round(160 * Math.min(1.1, T)));
   return true;
 }
-async function play(e, nextView) {
+async function play(e, nextView, clashMeta) {
   const me = V ? V.me : 0; const T = TT();
   switch (e.t) {
     case 'log': {
@@ -1033,15 +1090,108 @@ async function play(e, nextView) {
     case 'effect':
       if (!FAST) await cardFx(e.i, e.p !== me, T);
       break;
-    case 'negate': if (!FAST) await FWFX.stamp('無效'); break;
-    case 'start': sfx('start'); if (PRE.on) { await deckDrop(1, T); PRE.dropped[1] = true; await deckDrop(0, T); PRE.dropped[0] = true; await wait(200 * T); await dealOpening(T); PRE.on = false; render(); } await banner('start', '決鬥開始', '', 1100 * T); aiMaybeEmote(.5, ['05']); break;
-    case 'turn': sfx(e.p === me ? 'turn' : 'turn_opp'); await banner(e.p === me ? '' : 'opp', MODE === 'spectate' ? ((V ? V.names[e.p] : (e.p === 0 ? '玩家一' : '玩家二')) + ' 的回合') : (e.p === me ? '你的回合' : '對手的回合'), '', 950 * T); if (!FAST) await FWFX.phase('draw', e.p === me); break;
+    case 'negate': {
+      if (FWFX.clearBeam) FWFX.clearBeam();
+      if (e.u) NEGATED_U.add(e.u);
+      if (!FAST && e.u) {
+        const ne = elOf(e.u);
+        if (ne && ne.closest('.zone.sz') && FWFX.negateDisintegrate) await FWFX.negateDisintegrate(ne);
+      }
+      if (!FAST) await FWFX.stamp('無效');
+      break;
+    }
+    case 'start': {
+      sfx('start');
+      if (PRE.on) {
+        await deckDrop(1, T); PRE.dropped[1] = true;
+        await deckDrop(0, T); PRE.dropped[0] = true;
+        await wait(200 * T);
+        await dealOpening(T);
+        PRE.on = false;
+        render();
+        // 第 4 期 6.1：開場手牌整組放大 1.3 倍滑入歸位（0.4s）
+        const h0 = $('#h0');
+        if (h0 && BIGON()) {
+          h0.classList.remove('v26-open-deal'); void h0.offsetWidth;
+          h0.classList.add('v26-open-deal');
+          setTimeout(() => h0.classList.remove('v26-open-deal'), 460);
+        }
+      }
+      // 第 4 期 6.1：DUEL 大字開場取代舊版「決鬥開始」橫幅
+      if (!FAST && FWFX.duelStart) {
+        await FWFX.duelStart({
+          myTheme: window.FWTHEME ? FWTHEME.get() : 'classic',
+          oppTheme: activeOppLook() ? activeOppLook().theme : 'crimson'
+        });
+      } else {
+        await wait(140);
+      }
+      aiMaybeEmote(.5, ['05']);
+      break;
+    }
+    case 'turn': {
+      if (FWFX.clearBeam) FWFX.clearBeam();
+      sfx(e.p === me ? 'turn' : 'turn_opp');
+      const turnLbl = MODE === 'spectate'
+        ? ((V ? V.names[e.p] : (e.p === 0 ? '玩家一' : '玩家二')) + ' 的回合')
+        : (e.p === me ? '你的回合' : '對手的回合');
+      // 第 4 期 6.3：TURN CHANGE 橫幅取代通用 banner
+      if (!FAST && FWFX.turnChange) {
+        await FWFX.turnChange(e.p === me, turnLbl);
+      } else {
+        await banner(e.p === me ? '' : 'opp', turnLbl, '', 240);
+      }
+      if (!FAST) await FWFX.phase('draw', e.p === me);
+      break;
+    }
     case 'show': {
       const opp = MODE === 'spectate' ? false : (e.p !== me), dd = D[e.i] || {};
+      if (e.k === 'act') LAST_ACT_U = { u: e.u || 0, i: e.i, p: e.p };
       if (opp && e.k === 'act' && (dd.kind === 's' || dd.kind === 't')) aiEmo.stAt = Date.now();
-      if (!opp && e.k === 'sum' && !e.big && !e.sp && !FAST) {
-        const flew = await fastSummonFly(e, nextView, T);
-        if (flew) break;
+      // 第 3 期 5.2：召喚高度感（影子 → lift 1.0 → 200ms 落下 → 白煙／三角光／交叉光條 → 數值彈出＆立繪展開；大怪再接 gate）
+      if (e.k === 'sum') {
+        if (e.u) JUST_SUMMONED_U.add(e.u);
+        if (!FAST && FWFX.summonDrop) {
+          const targetSide = e.p === me ? 0 : 1;
+          let zIdx = -1, nextCard = null;
+          if (nextView && nextView.pl && nextView.pl[e.p]) {
+            zIdx = nextView.pl[e.p].mz.findIndex(c => c && c.u === e.u);
+            if (zIdx >= 0) nextCard = nextView.pl[e.p].mz[zIdx];
+          }
+          const tzEl = zIdx >= 0 ? document.querySelector('#m' + targetSide + ' .zone[data-zi="' + zIdx + '"]') : null;
+          if (tzEl) {
+            await FWFX.summonDrop(tzEl, e.i, { opp, def: !!(nextCard && nextCard.pos === 'def'), big: !!e.big });
+            if (e.big) await FWFX.gate(opp, e.i);
+            if (!opp || !e.big) break;
+          }
+        }
+        if (!opp && !e.big && !e.sp && !FAST) {
+          const flew = await fastSummonFly(e, nextView, T);
+          if (flew) break;
+        }
+      }
+      // 第 3 期 5.4：手牌發動（手坑上升 1.3x → 藍火 → 粒子弧線飛向連鎖位置）
+      if (e.k === 'act' && !FAST && FWFX.handActivate) {
+        const onField = e.u ? elOf(e.u) : null;
+        const inMyHand = e.u ? document.querySelector('#h0 [data-u="' + e.u + '"]') : null;
+        const fromHand = !onField && (!!inMyHand || (e.chained && dd.kind === 'm' && V && V.pl && V.pl[e.p] && !V.pl[e.p].gy.includes(e.i)));
+        if (fromHand) {
+          HAND_ACT_SIDES.add(e.p === me ? 0 : 1);
+          await FWFX.handActivate(inMyHand || $('#h' + (e.p === me ? 0 : 1)), e.i, { opp, chainNum: e.chained ? (CHAIN_TOP + 1) : 0 });
+          if (!opp) break;
+        }
+      }
+      // 第 3 期 5.3：場上魔陷發動（原格翻面 → glowPulse 300ms → orbPop → 掛連鎖徽章）
+      if (e.k === 'act' && !FAST && (dd.kind === 's' || dd.kind === 't') && FWFX.fieldActivateST) {
+        const fe0 = e.u ? elOf(e.u) : null;
+        if (fe0 && fe0.closest('.zone.sz')) {
+          await FWFX.fieldActivateST(fe0, {
+            isTrap: dd.kind === 't',
+            flip: fe0.classList.contains('fd') || fe0.classList.contains('own-fd'),
+            chainNum: e.chained ? (CHAIN_TOP + 1) : 0
+          });
+          if (!opp && e.chained) break;
+        }
       }
       if (e.k === 'sum' && e.big && !FAST) await FWFX.gate(opp, e.i);
       sfx(e.k === 'place' ? 'place' : e.k === 'act' ? (dd.kind === 't' ? 'trap' : dd.kind === 's' ? 'spell' : 'spell') : e.k === 'flip' ? 'place' : (e.big ? 'place' : 'summon'), e.k === 'flip' ? { rate: .85 } : null);
@@ -1064,34 +1214,73 @@ async function play(e, nextView) {
       break;
     }
     case 'draw': {
-      if (FAST) break; sfx('draw'); const dk = document.querySelector((e.p === me ? '#p0' : '#p1') + ' .deck'); if (!dk) break;
-      const a = rectOf(dk), tg = e.p === me ? { x: innerWidth / 2 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--aL')) - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--aR'))) / 2, y: innerHeight - 60 } : rectOf($('#h1'));
-      const f = node('fly', a.l, a.t); f.style.width = a.w + 'px'; f.style.height = a.h + 'px'; f.style.backgroundImage = BACK(e.p === me ? 0 : 1);
-      await track(f.animate([{ transform: 'none' }, { transform: 'translate(' + (tg.x - a.x) + 'px,' + (tg.y - a.y) + 'px) scale(1.3) rotate(' + (e.p === me ? 8 : -8) + 'deg)', opacity: .2 }], { duration: 320, easing: 'ease-in' })).finished.catch(() => { });
-      f.remove(); break;
+      if (FAST) break;
+      const isMeDraw = e.p === me && MODE !== 'spectate';
+      let drawnId = 0;
+      if (isMeDraw && nextView && nextView.pl && nextView.pl[me] && nextView.pl[me].hand.length) {
+        const oldUs = new Set((V && V.pl && V.pl[me] ? V.pl[me].hand : []).map(c => c.u));
+        const nh = nextView.pl[me].hand;
+        const fresh = nh.find(c => !oldUs.has(c.u)) || nh[nh.length - 1];
+        if (fresh) drawnId = fresh.i;
+      }
+      const dd = D[drawnId] || {};
+      if (FWFX.drawCard) {
+        await FWFX.drawCard({
+          mine: isMeDraw,
+          cardId: drawnId,
+          lvl: dd.lvl || 0,
+          attr: dd.attr || '',
+          backBg: BACK(e.p === me ? 0 : 1)
+        });
+      }
+      break;
     }
     case 'mats': { const els = (e.us || []).map(u => elOf(u)); if (!FAST) await FWFX.materials(e, els); break; }
-    case 'phase': if (!FAST) await FWFX.phase(e.ph, e.p === me); break;
+    case 'phase': if (FWFX.clearBeam) FWFX.clearBeam(); if (!FAST) await FWFX.phase(e.ph, e.p === me); break;
     case 'set': sfx('place'); break;
     case 'atk': {
       const a = elOf(e.a); if (!a) break; const b = elOf(e.b);
-      const rb = b ? rectOf(b) : rectOf($(e.p === me ? '#plate1 .hex' : '#plate0 .hex'));
-      if (FAST) break;
-      const ac = findCard(e.a); await FWFX.declare(a, rb, ac ? ac.atk : null, e.p === me); break;
+      const rb = b ? rectOf(b) : directHitPoint(e.p !== me);
+      if (FAST) { if (FWFX.clearBeam) FWFX.clearBeam(); break; }
+      const ac = findCard(e.a);
+      const attr = ac && D[ac.i] ? D[ac.i].attr : '';
+      await FWFX.declare(a, rb, ac ? ac.atk : null, e.p === me, { direct: !b, attr });
+      break;
     }
     case 'clash': {
+      if (FWFX.clearBeam) FWFX.clearBeam();
       FWFX.clearHit();
       const a = elOf(e.a), b = elOf(e.b);
+      const acCard = findCard(e.a);
+      LAST_DECISIVE = {
+        cardName: acCard && D[acCard.i] ? D[acCard.i].name : '',
+        dmg: clashMeta ? clashMeta.dmg : 0
+      };
       if (!a) { if (b) { const r = rectOf(b); const n = node('burst', r.x, r.y); await wait(300 * T); n.remove(); } break; }
       const mine = !a.closest('.side-opp'), bc = findCard(e.b);
-      const tr = b ? null : rectOf($(mine ? '#plate1 .hex' : '#plate0 .hex'));
+      const tr = b ? null : directHitPoint(!mine);
       if (FAST) { const r = b ? rectOf(b) : tr; const n = node('burst', r.x, r.y); await wait(200); n.remove(); break; }
-      await FWFX.strike(a, b, tr, { mine, direct: !e.b, def: !!(e.b && bc && bc.pos === 'def'), av: e.av, dv: e.dv });
+      await FWFX.strike(a, b, tr, {
+        mine,
+        direct: !e.b,
+        def: !!(e.b && bc && bc.pos === 'def'),
+        av: e.av,
+        dv: e.dv,
+        dmg: clashMeta ? clashMeta.dmg : undefined,
+        dmgSide: clashMeta ? clashMeta.dmgSide : undefined,
+        lethal: clashMeta ? clashMeta.lethal : false
+      });
       break;
     }
     case 'boom': {
+      if (FWFX.beamAttacker && String(FWFX.beamAttacker()) === String(e.u)) FWFX.clearBeam();
       standBreak(e.u); const b = elOf(e.u); const bc = findCard(e.u);
       if (b) {
+        // 第 3 期 5.5：被無效／破壞的魔陷先紫白閃光 1 幀、去飽和變灰 200ms 再碎裂
+        if (!FAST && (b.closest('.zone.sz') || NEGATED_U.has(e.u)) && FWFX.negateDisintegrate) {
+          await FWFX.negateDisintegrate(b);
+        }
+        NEGATED_U.delete(e.u);
         const isOpp = !!b.closest('.side-opp');
         if (isOpp) { const atk = bc && bc.atk != null ? bc.atk : (bc && D[bc.i] && D[bc.i].kind === 'm' ? D[bc.i].atk : 0); if (atk >= 2000) aiMaybeEmote(.4, ['04', '12']); }
         else if (Date.now() - aiEmo.stAt < 12000) aiMaybeEmote(.3, ['02', '10']);
@@ -1104,6 +1293,12 @@ async function play(e, nextView) {
       const curLP = +el.textContent || 0;
       if (e.t === 'dmg') {
         const nextLP = Math.max(0, curLP - e.n);
+        LAST_DECISIVE = {
+          cardName: e.battle
+            ? ((LAST_DECISIVE && LAST_DECISIVE.cardName) || '')
+            : (LAST_ACT_U && D[LAST_ACT_U.i] ? D[LAST_ACT_U.i].name : ((LAST_DECISIVE && LAST_DECISIVE.cardName) || '')),
+          dmg: e.n
+        };
         if (s === 0 && e.n >= 2000) aiMaybeEmote(.5, ['11', '01']);
         if (s === 0 && !aiEmo.pLow && nextLP < 2000 && nextLP > 0) { aiEmo.pLow = true; aiMaybeEmote(.4, ['03']); }
         if (s === 1 && !aiEmo.aLow && nextLP < 2000 && nextLP > 0) { aiEmo.aLow = true; aiMaybeEmote(.4, ['06']); }
@@ -1113,18 +1308,103 @@ async function play(e, nextView) {
     }
     case 'link': {
       const st = $('#chainStack'); const x = document.createElement('div'); x.className = 'cl' + (e.p === me ? '' : ' o'); x.style.backgroundImage = BG(e.i); x.innerHTML = '<b>' + e.n + '</b>'; st.appendChild(x); chainEls[e.n] = x;
-      CHAIN_LIST[e.n] = { i: e.i, p: e.p }; CHAIN_TOP = Math.max(CHAIN_TOP, e.n);
+      let linkU = (LAST_ACT_U && LAST_ACT_U.i === e.i && LAST_ACT_U.p === e.p) ? LAST_ACT_U.u : 0;
+      if (!linkU && nextView && nextView.pl && nextView.pl[e.p]) {
+        const pl = nextView.pl[e.p];
+        const found = pl.sz.concat(pl.mz).find(c => c && c.fu && c.i === e.i);
+        if (found) linkU = found.u;
+      }
+      const lEl = linkU ? elOf(linkU) : null;
+      const lr = lEl ? rectOf(lEl) : null;
+      if (lEl && lEl.closest('.zone.sz') && !FAST && FWFX.setCardChainBadge) {
+        const ldd = D[e.i] || {};
+        FWFX.setCardChainBadge(lEl, e.n, ldd.kind === 't');
+      }
+      CHAIN_LIST[e.n] = { i: e.i, p: e.p, u: linkU, x: lr ? lr.x : null, y: lr ? lr.y : null };
+      CHAIN_TOP = Math.max(CHAIN_TOP, e.n);
+      if (e.n === 1) { CHAIN_RES_STARTED = false; CHAIN_USED_ST = []; }
       if (e.n >= 2 && !FAST) { const done = await FWFX.chainLink(e.n, CHAIN_LIST); if (!done) { sfx('chain'); const c = sideCenter(e.p === me); vfx('chain', c.x, c.y + 10, Math.min(innerWidth * .8, 620), Math.min(innerWidth * .8, 620) / 4, 'v-chain', 800 * T + 100); const n = node('cnum', c.x, c.y, e.n); await wait(700 * T); n.remove(); } }
       break;
     }
     case 'res': {
-      if (!CHAIN_LIST[e.n] && e.i) CHAIN_LIST[e.n] = { i: e.i, p: e.p };
-      if (!FAST) await FWFX.chainResolve(e.n, CHAIN_LIST, CHAIN_TOP);
+      if (!CHAIN_LIST[e.n] && e.i) CHAIN_LIST[e.n] = { i: e.i, p: e.p, u: 0 };
+      const item = CHAIN_LIST[e.n] || { i: e.i, p: e.p, u: 0 };
+      const cardOnField = item.u ? elOf(item.u) : null;
+      const zoneEl = cardOnField ? cardOnField.parentElement : null;
+      if (cardOnField) { const r = rectOf(cardOnField); item.x = r.x; item.y = r.y; }
+      if (!FAST && CHAIN_TOP >= 2 && !CHAIN_RES_STARTED) {
+        CHAIN_RES_STARTED = true;
+        if (FWFX.chainResolveStart) await FWFX.chainResolveStart(zoneEl);
+      }
+      // 預先計算本段結算造成的場上 ATK／DEF 變動，讓大圖停住時與場上數字／火焰框／細光線同步播放
+      const statChanges = [];
+      if (!FAST && V && nextView && nextView.pl) {
+        const preMap = new Map();
+        for (let s = 0; s < 2; s++) V.pl[s].mz.forEach(c => { if (c && c.fu) preMap.set(c.u, { atk: c.atk, def: c.def }); });
+        for (let s = 0; s < 2; s++) nextView.pl[s].mz.forEach(c => {
+          if (!c || !c.fu) return;
+          const prev = preMap.get(c.u);
+          if (prev && (prev.atk !== c.atk || prev.def !== c.def)) {
+            statChanges.push({ u: c.u, fromAtk: prev.atk, toAtk: c.atk, fromDef: prev.def, toDef: c.def });
+          }
+        });
+      }
+      if (!FAST) {
+        await FWFX.chainResolve(e.n, CHAIN_LIST, CHAIN_TOP, {
+          zoneEl,
+          onPeak(anchor) {
+            statChanges.forEach(ch => {
+              const el = elOf(ch.u);
+              if (!el) return;
+              RESOLVED_STAT_U.add(ch.u);
+              const d = (ch.toAtk - ch.fromAtk) || (ch.toDef - ch.fromDef);
+              FWFX.statDelta(el.parentElement, d, { fromAtk: ch.fromAtk, toAtk: ch.toAtk, fromDef: ch.fromDef, toDef: ch.toDef, sourcePt: anchor });
+            });
+          }
+        });
+      }
       if (CHAIN_TOP >= 2 && !BIGON()) sfx('chain_break', { vol: .6 });
-      const x = chainEls[e.n]; if (x) { if (!FAST) FWFX.miniBreak(x); x.classList.add('res'); await wait(300 * T); x.remove(); delete chainEls[e.n]; }
+      const dd = item && D[item.i];
+      if (dd && (dd.kind === 's' || dd.kind === 't')) {
+        CHAIN_USED_ST.push({ u: item.u, i: item.i, p: item.p, x: item.x, y: item.y });
+      }
+      const x = chainEls[e.n]; if (x) { if (!FAST) FWFX.miniBreak(x); x.classList.add('res'); await wait(220 * T); x.remove(); delete chainEls[e.n]; }
       delete CHAIN_LIST[e.n]; break;
     }
-    case 'chainEnd': $('#chainStack').innerHTML = ''; chainEls = {}; CHAIN_LIST = {}; CHAIN_TOP = 0; FWFX.clearChain(); break;
+    case 'chainEnd': {
+      $('#chainStack').innerHTML = ''; chainEls = {};
+      // 全部結算完：把實際送墓（不再留場）的用掉魔陷卡成疊飛入各擁有者墓地
+      if (!FAST && CHAIN_USED_ST.length && FWFX.chainDiscardStack) {
+        const stillOnSz = new Set();
+        if (nextView && nextView.pl) {
+          for (let s = 0; s < 2; s++) nextView.pl[s].sz.forEach(c => { if (c) stillOnSz.add(c.u); });
+        }
+        const bySide = { 0: [], 1: [] };
+        CHAIN_USED_ST.forEach(stItem => {
+          if (stItem.u && stillOnSz.has(stItem.u)) return;
+          const side = stItem.p === me ? 0 : 1;
+          bySide[side].push(stItem);
+        });
+        const tasks = [];
+        [0, 1].forEach(s => {
+          if (bySide[s].length) {
+            const gy = document.querySelector('#p' + s + ' .pile.gy');
+            if (gy) tasks.push(FWFX.chainDiscardStack(bySide[s], gy));
+          }
+        });
+        if (tasks.length) await Promise.all(tasks);
+      }
+      // 第 3 期 5.4：手坑結算送墓時在墓地格顯示 400ms 魔法陣
+      if (!FAST && HAND_ACT_SIDES.size && FWFX.gyMagicCircle) {
+        HAND_ACT_SIDES.forEach(side => {
+          const gy = document.querySelector('#p' + side + ' .pile.gy');
+          if (gy) FWFX.gyMagicCircle(gy);
+        });
+      }
+      HAND_ACT_SIDES.clear();
+      CHAIN_LIST = {}; CHAIN_TOP = 0; CHAIN_RES_STARTED = false; CHAIN_USED_ST = [];
+      FWFX.clearChain(); break;
+    }
   }
 }
 function sayable(m) {
@@ -1188,7 +1468,7 @@ function uiNotify(m) {
 function uiAsk(req) { return new Promise(res => { Q.push({ t: 'ask', req, res, s: SESSION }); pump(); }); }
 /* 演出保險：單一段演出超過時間還沒結束，就直接略過並回報，避免畫面停住、看起來像電腦不動 */
 let STUCK = 0;
-async function playSafe(e, nextView) {
+async function playSafe(e, nextView, clashMeta) {
   const run = fxRun = new AbortController();
   const session = SESSION;
   const lp = ['cost', 'heal', 'dmg'].includes(e.t) ? $('#lp' + (e.p === V.me ? 0 : 1)) : null;
@@ -1204,7 +1484,7 @@ async function playSafe(e, nextView) {
       FWCloud.reportError(new Error('演出逾時：' + e.t), { where: 'stuck', ev: e.t });
   }, limit);
   try {
-    await Promise.race([play(e, nextView), interrupted]);
+    await Promise.race([play(e, nextView, clashMeta), interrupted]);
   } catch (err) {
     if (err !== cancelled) throw err;
   } finally {
@@ -1233,13 +1513,32 @@ async function pump() {
         if (!FAST && ev.some(e => e.t === 'start')) PRE = { on: true, dropped: [false, false], dealt: [0, 0] };
         render([]);
       }
-      for (const e of ev) {
+      for (let idx = 0; idx < ev.length; idx++) {
+        const e = ev[idx];
         SKIP = false;
         PLAYING = true;
         if (!FAST && e.t !== 'log') hintT = setTimeout(() => {
           if (!document.querySelector('#fx .showwrap.long')) skipHint(true);
         }, 650);
-        try { await playSafe(e, view); }
+        let clashMeta = null;
+        if (e.t === 'clash') {
+          const meIdx = V ? V.me : 0;
+          let bDmg = null;
+          for (let j = idx + 1; j < ev.length; j++) {
+            const nx = ev[j];
+            if (nx.t === 'clash' || nx.t === 'atk') break;
+            if (nx.t === 'dmg' && nx.battle) { bDmg = nx; break; }
+          }
+          if (bDmg) {
+            const ds = bDmg.p === meIdx ? 0 : 1;
+            const lpEl = $('#lp' + ds);
+            const curLP = lpEl ? (+lpEl.textContent || 0) : 8000;
+            clashMeta = { dmg: bDmg.n, dmgSide: ds, lethal: curLP > 0 && curLP - bDmg.n <= 0 };
+          } else {
+            clashMeta = { dmg: 0, dmgSide: null, lethal: false };
+          }
+        }
+        try { await playSafe(e, view, clashMeta); }
         catch (err) {
           if (my !== SESSION) return;
           console.error(err);
@@ -1386,6 +1685,10 @@ const RIB = { pick: '選擇卡片', response: '連鎖確認', yesno: '效果確�
 function prompt(req) {
   return new Promise(resolve => {
     PROMPT = { req, resolve }; PICK = null; ZPICK = null; closeBubble();
+    // 開啟互動選擇（連鎖回應／選目標／選格子）前清空可能殘留的覆蓋層特效，確保選單絕不被遮擋
+    if (req.kind !== 'idle') {
+      try { if (FWFX.clearChain) FWFX.clearChain(); if (FWFX.M && FWFX.M.clear) FWFX.M.clear(); } catch (e) { }
+    }
     if (TUTOR && window.FWTUTOR) FWTUTOR.ask(req, V);
     if (req.kind === 'idle') { render(); return; }
     if (req.kind === 'zone') {
@@ -1641,7 +1944,7 @@ function resetGame() {
   clearTimeout(sayT);
   $('#oppSay').hidden = true;
   document.querySelectorAll('.ko,.drain,.gain,.flash-red').forEach(el => el.classList.remove('ko','drain','gain','flash-red'));
-  stopSpecClient(); emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; const sh = $('#specHostBadge'); if (sh) sh.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null; curMyDeck = null; curMyDeckName = ''; curOppDeck = null; try { FWFX.clearChain(); if (FWFX.clearCracks) FWFX.clearCracks(); if (FWFX.clearCanvas) FWFX.clearCanvas(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'modalPill', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { const el = $('#' + i); if (el) el.hidden = true; }); modalMin = false; modalBgDown = false; const mp = $('#modalPill'); if (mp) mp.classList.remove('nudge'); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
+  stopSpecClient(); emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; const sh = $('#specHostBadge'); if (sh) sh.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; CHAIN_RES_STARTED = false; CHAIN_USED_ST = []; RESOLVED_STAT_U.clear(); JUST_SUMMONED_U.clear(); HAND_ACT_SIDES.clear(); NEGATED_U.clear(); LAST_DECISIVE = null; LAST_ACT_U = null; PREV_ATK = null; PREV_DEF = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null; curMyDeck = null; curMyDeckName = ''; curOppDeck = null; try { FWFX.clearChain(); if (FWFX.clearBeam) FWFX.clearBeam(); if (FWFX.clearFinish) FWFX.clearFinish(); if (FWFX.M && FWFX.M.clear) FWFX.M.clear(); if (FWFX.clearCracks) FWFX.clearCracks(); if (FWFX.clearCanvas) FWFX.clearCanvas(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'modalPill', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { const el = $('#' + i); if (el) el.hidden = true; }); modalMin = false; modalBgDown = false; const mp = $('#modalPill'); if (mp) mp.classList.remove('nudge'); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
 function showResult() {
   const fv = FINAL_V || V;
   if (!fv || resultSession === SESSION) return;
@@ -1690,11 +1993,33 @@ function showResult() {
       if (target) startReplay(target);
     };
   }
-  setTimeout(() => {
-    if (session !== SESSION || !isDuelOver()) return;
+  let revealed = false;
+  const revealResult = () => {
+    if (revealed || session !== SESSION || !isDuelOver()) return;
+    revealed = true;
     $('#result').hidden = false;
     if (!FAST && !wasSpec && w === me) FWFX.victoryFireworks();
-  }, 700);
+  };
+  if (!FAST && !wasReplay && FWFX.finishSequence) {
+    const oppP = 1 - me;
+    const myName = (fv.names && fv.names[me]) || '你';
+    const oppName = (fv.names && fv.names[oppP]) || '對手';
+    const myLP = fv.pl && fv.pl[me] ? Math.max(0, fv.pl[me].lp) : 0;
+    const oppLP = fv.pl && fv.pl[oppP] ? Math.max(0, fv.pl[oppP].lp) : 0;
+    const winnerSide = w < 0 ? -1 : (w === me ? 0 : 1);
+    FWFX.finishSequence({
+      myName,
+      oppName,
+      myLP,
+      oppLP,
+      winnerSide,
+      reason: fv.reason,
+      cardName: LAST_DECISIVE ? LAST_DECISIVE.cardName : '',
+      dmg: LAST_DECISIVE ? LAST_DECISIVE.dmg : 0
+    }).then(revealResult, revealResult);
+  } else {
+    setTimeout(revealResult, FAST ? 180 : 700);
+  }
   if (wasSpec) { $('#resNote').textContent = '觀戰結束'; return; }
   if (wasReplay) { $('#resNote').textContent = '回放結束'; return; }
   if (RECORDED === SESSION) { $('#resNote').textContent = RES_NOTE; return; }

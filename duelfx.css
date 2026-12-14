@@ -4,6 +4,7 @@
 /* ===== 共用 ===== */
 .scrflash{position:fixed;inset:0;pointer-events:none;z-index:40;animation:scrf .26s ease-out both}
 .scrflash.white{background:#fff}
+.scrflash.chain{background:radial-gradient(circle,rgba(255,255,255,.58),rgba(255,235,140,.34) 55%,rgba(255,255,255,.1));z-index:22}
 .scrflash.direct{background:radial-gradient(circle,rgba(255,255,255,.98),rgba(255,115,65,.78) 55%,rgba(180,20,10,.45))}
 .scrflash.gold{background:radial-gradient(circle,rgba(255,240,190,.95),rgba(240,200,110,.6) 60%,rgba(120,60,0,.3))}
 .scrflash.soft{background:rgba(200,250,255,.55)}
@@ -108,10 +109,10 @@
 .chainline.new{filter:drop-shadow(0 2px 3px rgba(0,0,0,.8)) drop-shadow(0 0 8px rgba(127,243,255,.9))}
 .lkf{position:absolute;pointer-events:none;border-radius:50%;border:3px solid #d5dae3;border-bottom-color:#6d7485}
 .lkf.small{border-width:2px}
-.chv{position:absolute;inset:0;pointer-events:none;perspective:1000px;animation:chvIn .18s ease-out both}
-.chv.out{transition:opacity .2s;opacity:0}
-@keyframes chvIn{from{opacity:0}}
-.chv .c-dim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,8,26,.82),rgba(0,8,26,.55) 55%,rgba(0,8,26,.2))}
+.chv{position:absolute;inset:0;pointer-events:none;perspective:1000px}
+.chv.out{transition:opacity .18s;opacity:0}
+@keyframes chvIn{from{opacity:0}to{opacity:1}}
+.chv .c-dim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,8,26,.82),rgba(0,8,26,.55) 55%,rgba(0,8,26,.2));animation:chvIn .14s ease-out both}
 .chv.res .c-dim{background:linear-gradient(90deg,rgba(0,8,26,.6),rgba(0,8,26,.35) 55%,transparent)}
 .chv .c-lines{position:absolute;left:0;top:0;width:calc(100% + 240px);height:100%;background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(127,243,255,.08) 22px 24px,transparent 24px 60px);will-change:transform;animation:clines .6s linear infinite}
 @keyframes clines{to{transform:translateX(-240px)}}
@@ -250,10 +251,10 @@
 .absorb.rm i{background:conic-gradient(from 0deg,transparent,rgba(190,110,255,.95) 20%,transparent 35%,rgba(255,170,230,.8) 55%,transparent 70%,rgba(190,110,255,.95) 90%,transparent)}
 @keyframes absorb{0%{transform:scale(1.4) rotate(0);opacity:0}25%{opacity:1}100%{transform:scale(.1) rotate(-540deg);opacity:0}}
 
-/* ===== 數值變化 ===== */
-.sdelta{position:absolute;translate:-50% -100%;pointer-events:none;z-index:6;font-weight:900;font-size:clamp(14px,2vw,20px);white-space:nowrap;-webkit-text-stroke:3px #04101c;paint-order:stroke fill;animation:sdelta 1.3s ease-out both}
-.sdelta.up{color:#7dffb5;text-shadow:0 0 10px rgba(60,255,150,.8)}
-.sdelta.dn{color:#ff7d8c;text-shadow:0 0 10px rgba(255,60,90,.8)}
+/* ===== 數值變化（V2.6 第 2 期：增益藍／減益紅） ===== */
+.sdelta{position:absolute;translate:-50% -100%;pointer-events:none;z-index:22;font-weight:900;font-size:clamp(14px,2vw,20px);white-space:nowrap;-webkit-text-stroke:3px #04101c;paint-order:stroke fill;animation:sdelta 1.15s ease-out both}
+.sdelta.up{color:#66e4ff;text-shadow:0 0 12px rgba(60,210,255,.95)}
+.sdelta.dn{color:#ff5478;text-shadow:0 0 12px rgba(255,60,110,.95)}
 @keyframes sdelta{0%{transform:scale(1.8);opacity:0}15%{transform:scale(1);opacity:1}75%{opacity:1}100%{transform:translateY(-26px);opacity:0}}
 .stat.chg{animation:statchg .7s ease-out}
 @keyframes statchg{0%,100%{filter:none}20%{filter:brightness(2.2) drop-shadow(0 0 8px #fff)}}
@@ -346,6 +347,587 @@ body.embedded.narrow #gearMenu{left:104px}
 body.embedded.port #gearMenu{top:104px}
 #stands .pose.struck img{animation:figStruck .45s ease-out}
 @keyframes figStruck{0%,100%{transform:none;filter:none}20%{transform:translateX(-6%) rotate(-4deg);filter:brightness(2.2)}45%{transform:translateX(5%) rotate(3deg)}70%{transform:translateX(-2%)}}
-/* ===== 程序化 Canvas 動效圖層（00GameDevs 風格加法光暈／粒子／法陣／煙花） ===== */
-#fxc{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:38}
-@media (prefers-reduced-motion:reduce){#fxc{display:none!important}}
+/* ===== V2.6 第 1 期（r2）：層級修正、30% 卡寬光束、跳出俯衝殘影、命中三級 ===== */
+#fx{z-index:28}
+/* 互動選擇選單一律高於 #fx（28），低於 .ov 彈窗（30），確保絕不被殘留特效遮擋 */
+#pickBar,#bubble,#phaseMenu.phtrack,#chainSheet,#modalPill{z-index:29}
+.scrflash{z-index:35}
+#stands .sd.diving .aura,
+#stands .sd.diving .rays,
+#stands .sd.diving .spk,
+#stands .sd.diving .fst{opacity:0!important;transition:opacity 80ms ease-out}
+
+.v26-beam{
+  position:absolute;transform-origin:0 50%;pointer-events:none;z-index:18;
+  border-radius:999px;overflow:hidden;
+  background:linear-gradient(180deg,
+    color-mix(in srgb,var(--beam-col,#38e8ff) 42%,transparent) 0%,
+    color-mix(in srgb,var(--beam-col,#38e8ff) 74%,#041226) 24%,
+    color-mix(in srgb,var(--beam-col,#38e8ff) 64%,#020a18) 50%,
+    color-mix(in srgb,var(--beam-col,#38e8ff) 74%,#041226) 76%,
+    color-mix(in srgb,var(--beam-col,#38e8ff) 42%,transparent) 100%);
+  border-top:1.5px solid color-mix(in srgb,var(--beam-col,#38e8ff) 85%,#ffffff);
+  border-bottom:1.5px solid color-mix(in srgb,var(--beam-col,#38e8ff) 85%,#ffffff);
+  box-shadow:0 0 12px 3px var(--beam-col,#38e8ff),inset 0 0 8px color-mix(in srgb,var(--beam-col,#38e8ff) 70%,transparent);
+  filter:drop-shadow(0 0 12px var(--beam-col,#38e8ff));
+  will-change:width,opacity;
+}
+.v26-beam::before{
+  content:"";position:absolute;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='24' viewBox='0 0 30 24'%3E%3Cpath d='M4 2.5 L20 12 L4 21.5' fill='none' stroke='%23020a16' stroke-opacity='.55' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M4 2.5 L20 12 L4 21.5' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:repeat-x;background-position:0 50%;
+  background-size:var(--bstep,24px) 84%;
+  opacity:1;
+  filter:drop-shadow(0 0 4px #ffffff) drop-shadow(0 0 6px var(--beam-col,#38e8ff));
+  animation:v26BeamFlow .4s linear infinite;
+}
+.v26-beam.out{transition:opacity .12s ease-out;opacity:0}
+@keyframes v26BeamFlow{from{background-position:0 50%}to{background-position:var(--bstep,24px) 50%}}
+
+.v26-dive-streak{
+  position:absolute;transform-origin:0 50%;pointer-events:none;z-index:37;border-radius:999px;
+  background:linear-gradient(90deg,transparent 0%,rgba(255,215,120,.45) 26%,rgba(255,255,255,.98) 82%,#ffffff 100%);
+  box-shadow:0 0 26px 8px rgba(255,155,60,.85),0 0 46px 12px rgba(255,70,40,.52);
+  animation:v26DiveStreak .24s cubic-bezier(.15,.88,.3,1) both;
+}
+.v26-dive-streak.opp{
+  background:linear-gradient(90deg,transparent 0%,rgba(255,110,185,.45) 26%,rgba(255,255,255,.98) 82%,#ffffff 100%);
+  box-shadow:0 0 26px 8px rgba(255,70,150,.85),0 0 46px 12px rgba(170,40,255,.45);
+}
+@keyframes v26DiveStreak{0%{clip-path:inset(0 100% 0 0);opacity:1}38%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 82%);opacity:0}}
+.v26-dive-ghost{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:36;
+  background:center/contain no-repeat;opacity:.55;
+  filter:brightness(1.9) saturate(.6) blur(1.5px) drop-shadow(0 0 12px rgba(255,220,140,.9));
+  animation:v26DiveGhost .26s ease-out both;
+}
+@keyframes v26DiveGhost{0%{opacity:.62;scale:1.08}100%{opacity:0;scale:1.25}}
+
+.v26-dome{
+  position:absolute;translate:-50% -86%;transform-origin:50% 88%;pointer-events:none;z-index:41;
+  background-position:center bottom;background-repeat:no-repeat;background-size:contain;
+  filter:drop-shadow(0 0 18px rgba(255,60,80,.85));
+  will-change:transform,opacity;
+}
+.v26-dome.fallback{
+  border-radius:50% 50% 42% 42% / 76% 76% 24% 24%;
+  background:radial-gradient(ellipse 68% 82% at 50% 68%,rgba(255,255,255,.98) 0%,rgba(255,220,195,.88) 24%,rgba(255,68,46,.76) 54%,rgba(195,12,24,.34) 76%,transparent 100%);
+  box-shadow:0 0 36px 10px rgba(255,75,45,.82),inset 0 10px 26px rgba(255,255,255,.9);
+}
+
+.v26-speed{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:39;
+  background-position:center;background-repeat:no-repeat;background-size:contain;
+  will-change:opacity,transform;
+}
+.v26-speed.fallback{
+  background:repeating-conic-gradient(from var(--sp-rot,0deg) at 50% 50%,rgba(255,255,255,.88) 0 1.3deg,transparent 1.3deg 7.2deg);
+  -webkit-mask:radial-gradient(circle at 50% 50%,transparent 0 14vmin,#000 32vmin);
+  mask:radial-gradient(circle at 50% 50%,transparent 0 14vmin,#000 32vmin);
+}
+
+.v26-hitnum{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:44;
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:4px 18px 6px;border-radius:10px;
+  background:linear-gradient(180deg,#ff4438 0%,#d20f24 58%,#7e0414 100%);
+  border:3px solid #ffffff;
+  box-shadow:0 0 0 2px #360208,0 0 28px 6px rgba(255,58,42,.92),0 8px 20px rgba(0,0,0,.72);
+  transform:skewX(-10deg);will-change:transform,opacity;
+  animation:v26HitNum var(--hd,1050ms) cubic-bezier(.18,1.38,.36,1) both;
+}
+.v26-hitnum b{
+  font-family:var(--serif),serif;font-weight:900;font-style:italic;line-height:1;
+  font-size:clamp(42px,10vmin,112px);letter-spacing:.02em;
+  color:#ffffff;-webkit-text-stroke:3px #5c000c;paint-order:stroke fill;
+  text-shadow:0 3px 0 #3a0006,0 0 14px rgba(255,230,210,.75);
+}
+.v26-hitnum.tier3{
+  border-width:4px;
+  box-shadow:0 0 0 3px #360208,0 0 42px 12px rgba(255,68,36,1),0 10px 26px rgba(0,0,0,.8);
+}
+.v26-hitnum.tier3 b{font-size:clamp(54px,12.5vmin,140px)}
+@keyframes v26HitNum{
+  0%{transform:skewX(-10deg) scale(2.4);opacity:0}
+  15%{transform:skewX(-10deg) scale(.92);opacity:1}
+  25%{transform:skewX(-10deg) scale(1.06)}
+  34%{transform:skewX(-10deg) scale(1)}
+  78%{transform:skewX(-10deg) translateY(-8px) scale(1);opacity:1}
+  100%{transform:skewX(-10deg) translateY(-22px) scale(.95);opacity:0}
+}
+
+.v26-debris{
+  position:absolute;pointer-events:none;z-index:42;will-change:transform,opacity;
+  background-repeat:no-repeat;background-size:300% 200%;
+  filter:drop-shadow(0 4px 10px rgba(0,0,0,.82));
+}
+.v26-debris.fallback{
+  background:linear-gradient(145deg,#d8c8ad 0%,#8f7c60 55%,#4a3e2e 100%);
+  clip-path:polygon(18% 4%,82% 10%,100% 56%,74% 96%,16% 88%,0% 42%);
+  box-shadow:inset 0 1px 0 rgba(255,248,230,.55),0 2px 6px rgba(0,0,0,.65);
+}
+
+.v26-dust{
+  position:absolute;translate:-50% -62%;transform-origin:50% 72%;pointer-events:none;z-index:34;
+  background-position:center bottom;background-repeat:no-repeat;background-size:contain;
+  will-change:transform,opacity;
+}
+.v26-dust.fallback{
+  border-radius:50%;
+  background:
+    radial-gradient(ellipse 56% 42% at 36% 52%,rgba(224,208,184,.58),transparent 72%),
+    radial-gradient(ellipse 62% 48% at 64% 46%,rgba(202,184,158,.52),transparent 74%),
+    radial-gradient(ellipse 84% 64% at 50% 56%,rgba(166,144,118,.36),transparent 78%);
+  filter:blur(8px);
+}
+
+/* ===== V2.6 第 2 期：連鎖升溫（青／金／彩虹＋全畫面星芒）、右側滑入結算大圖、黃球、連線光束、墓地成疊 ===== */
+.chv{z-index:25}
+.ch-card.v26-frost{
+  background:none;
+  background-color:#081228;
+  isolation:isolate;
+  opacity:1;
+  box-shadow:
+    0 0 0 3px rgba(255,255,255,.94),
+    0 0 0 6px rgba(90,234,255,.82),
+    0 0 28px 8px rgba(64,218,255,.68),
+    0 20px 40px rgba(0,0,0,.82);
+}
+.ch-card .ch-face{
+  position:absolute;inset:0;border-radius:inherit;z-index:1;
+  background-color:#081228;background-position:center;background-size:cover;background-repeat:no-repeat;
+  opacity:1;
+}
+.ch-card .ch-n{z-index:3}
+.ch-card.v26-frost::before{
+  content:"";position:absolute;inset:-4px;border-radius:13px;pointer-events:none;z-index:2;
+  border:2px solid rgba(255,255,255,.85);
+}
+.chv.tier-gold .c-lines{
+  background:repeating-linear-gradient(90deg,transparent 0 20px,rgba(255,222,92,.18) 20px 23px,transparent 23px 56px);
+}
+.chv.tier-gold .ch-card.v26-frost{
+  box-shadow:
+    0 0 0 3px rgba(255,255,255,.96),
+    0 0 0 7px #ffd548,
+    0 0 34px 12px rgba(255,204,48,.92),
+    0 20px 42px rgba(0,0,0,.82);
+}
+.chv.tier-gold .ch-big{
+  color:#fffdf0;-webkit-text-stroke-color:#ffbe28;
+  text-shadow:0 0 28px rgba(255,212,56,.98),0 0 62px rgba(255,170,24,.72);
+}
+.chv.tier-rainbow .c-dim{
+  background:radial-gradient(circle at 50% 50%,rgba(28,16,58,.36),rgba(4,8,24,.76) 76%);
+}
+.chv.tier-rainbow .c-lines{
+  background:repeating-linear-gradient(90deg,transparent 0 18px,rgba(255,255,255,.16) 18px 21px,transparent 21px 48px);
+}
+.chv.tier-rainbow .ch-card.v26-frost{
+  box-shadow:
+    0 0 0 3px rgba(255,255,255,.96),
+    0 0 34px 12px rgba(255,140,240,.72),
+    0 20px 44px rgba(0,0,0,.84);
+}
+/* 彩虹外框嚴格在 .ch-face（z-index:1）底層、往外突出 7px，絕不覆蓋卡面原色 */
+.ch-rb{
+  position:absolute;inset:-7px;border-radius:15px;pointer-events:none;z-index:0;
+  background:conic-gradient(from var(--ang,0deg),#ff3868,#ffb830,#fff04d,#4cf082,#38dcff,#8a5eff,#ff4cc4,#ff3868);
+  box-shadow:0 0 22px 4px rgba(255,140,240,.75),0 0 36px 8px rgba(80,220,255,.55);
+  animation:seSpin 1s linear infinite;
+}
+.chv.tier-rainbow .ch-big{
+  background:linear-gradient(180deg,#ffffff 0%,#ffe866 30%,#68f2ff 62%,#ff7ce6 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-stroke:3px #ffffff;paint-order:stroke fill;
+  filter:drop-shadow(0 0 22px rgba(255,255,255,.95)) drop-shadow(0 0 38px rgba(255,120,230,.85));
+}
+.v26-chain-burst{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:2;
+  background-position:center;background-repeat:no-repeat;background-size:contain;
+  filter:brightness(1.15) saturate(1.25) drop-shadow(0 0 18px rgba(255,210,255,.75));
+  will-change:transform,opacity;
+}
+.v26-chain-burst.fallback{
+  border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(255,90,170,.72) 0 6deg,rgba(80,235,255,.72) 6deg 12deg,rgba(255,236,110,.72) 12deg 18deg,transparent 18deg 24deg);
+  -webkit-mask:radial-gradient(circle,#fff 0 18%,rgba(255,255,255,.8) 46%,transparent 72%);
+  mask:radial-gradient(circle,#fff 0 18%,rgba(255,255,255,.8) 46%,transparent 72%);
+}
+
+/* 結算大圖（右側滑入 → 停住同步效果 → 霧化半透明淡出） */
+.v26-res-card{
+  position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:30;
+  border-radius:12px;background:center/cover no-repeat;will-change:transform,opacity,filter;
+  box-shadow:
+    0 0 0 3px rgba(255,255,255,.94),
+    0 0 0 6px rgba(90,234,255,.75),
+    0 0 34px 10px rgba(72,224,255,.68),
+    0 22px 44px rgba(0,0,0,.78);
+}
+.v26-res-card.o{
+  box-shadow:
+    0 0 0 3px rgba(255,255,255,.94),
+    0 0 0 6px rgba(255,112,176,.78),
+    0 0 34px 10px rgba(255,90,165,.68),
+    0 22px 44px rgba(0,0,0,.78);
+}
+.v26-res-card .ch-n{
+  position:absolute;left:-12%;bottom:-8%;width:32%;aspect-ratio:1;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-style:normal;font-weight:900;font-size:min(24px,8vw);
+  color:#062b33;background:radial-gradient(circle at 40% 35%,#ffffff,#ffe870 58%,#d69a12);
+  box-shadow:0 0 0 2.5px #04141c,0 0 16px rgba(255,226,90,.95);
+}
+
+/* 連鎖結算格子黃色光球 */
+.v26-res-orb{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:26;border-radius:50%;
+  background:radial-gradient(circle,#ffffff 0%,#fff4a8 26%,rgba(255,214,48,.82) 56%,transparent 76%);
+  box-shadow:0 0 28px 10px rgba(255,216,52,.9);
+  will-change:transform,opacity;
+}
+
+/* 結算大圖連接受影響格子的細光線（SVG 確保任意角度與外發光皆不被裁切） */
+.v26-res-wire{
+  position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:31;
+  overflow:visible;will-change:opacity;
+}
+
+/* 用掉的魔陷卡成疊飛入墓地 */
+.v26-gy-card{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:27;
+  border-radius:6px;background:center/cover no-repeat;
+  box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 16px rgba(100,230,255,.75),0 6px 14px rgba(0,0,0,.7);
+  will-change:transform,opacity;
+}
+
+/* ===== V2.6 第 3 期：抽牌、召喚高度感、場上魔陷發動、手坑藍火、被無效變灰 ===== */
+/* 3.1 抽牌 3D 翻面＋高空停頓＋★7 以上屬性光圈 */
+.v26-draw-card{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:34;
+  perspective:700px;will-change:transform,opacity;
+}
+.v26-draw-card .dc-in{
+  position:relative;width:100%;height:100%;transform-style:preserve-3d;
+  border-radius:7px;will-change:transform;
+}
+.v26-draw-card .dc-f,.v26-draw-card .dc-b{
+  position:absolute;inset:0;border-radius:inherit;backface-visibility:hidden;
+  background:center/cover no-repeat;
+  box-shadow:0 0 0 2px rgba(255,246,214,.92),0 10px 26px rgba(0,0,0,.72);
+}
+.v26-draw-card .dc-b{transform:rotateY(180deg)}
+.v26-draw-card.ace .dc-f{
+  box-shadow:0 0 0 3px #ffffff,0 0 22px 6px var(--ace-col,#ffe26a),0 14px 32px rgba(0,0,0,.78);
+}
+.v26-draw-ace{
+  position:absolute;left:50%;top:50%;translate:-50% -50%;pointer-events:none;z-index:-1;
+  width:165%;aspect-ratio:1;border-radius:50%;
+  border:3px solid var(--ace-col,#ffe26a);
+  background:radial-gradient(circle,color-mix(in srgb,var(--ace-col,#ffe26a) 42%,transparent) 0%,transparent 68%);
+  box-shadow:0 0 28px 8px var(--ace-col,#ffe26a),inset 0 0 20px var(--ace-col,#ffe26a);
+  will-change:transform,opacity;
+}
+
+/* 3.2 召喚高度感（影子→高空落下→白煙＋向上三角光＋交叉光條→數值彈出→立繪由下往上展開） */
+.v26-sum-shadow{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:14;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 50%,rgba(0,4,14,.92) 0%,rgba(0,6,20,.62) 52%,transparent 76%);
+  filter:blur(4px);will-change:transform,opacity;
+}
+.v26-sum-card{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:32;
+  border-radius:7px;background:center/cover no-repeat;
+  box-shadow:0 0 0 2.5px #fff6d2,0 0 26px 8px rgba(255,220,120,.82),0 18px 34px rgba(0,0,0,.75);
+  will-change:transform,opacity;
+}
+.v26-sum-card.opp{
+  box-shadow:0 0 0 2.5px #ffe4f2,0 0 26px 8px rgba(255,96,170,.8),0 18px 34px rgba(0,0,0,.75);
+}
+.v26-land-smoke{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:26;border-radius:50%;
+  background:
+    radial-gradient(ellipse 46% 36% at 28% 54%,rgba(255,255,255,.88),transparent 70%),
+    radial-gradient(ellipse 48% 38% at 72% 52%,rgba(240,248,255,.84),transparent 70%),
+    radial-gradient(ellipse 68% 46% at 50% 62%,rgba(225,238,255,.64),transparent 76%);
+  filter:blur(4px);will-change:transform,opacity;
+}
+.v26-land-tri{
+  position:absolute;translate:-50% -92%;transform-origin:50% 100%;pointer-events:none;z-index:27;
+  clip-path:polygon(50% 0%,100% 100%,0% 100%);
+  background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,248,210,.82) 55%,#ffffff 100%);
+  filter:drop-shadow(0 0 10px rgba(255,232,140,.92));
+  will-change:transform,opacity;
+}
+.v26-land-cross{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:33;
+  will-change:transform,opacity;
+}
+.v26-land-cross::before,.v26-land-cross::after{
+  content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;border-radius:999px;
+  background:linear-gradient(90deg,transparent 0%,rgba(255,246,200,.95) 28%,#ffffff 50%,rgba(255,246,200,.95) 72%,transparent 100%);
+  box-shadow:0 0 16px 4px rgba(255,240,160,.95);
+}
+.v26-land-cross::before{width:100%;height:7px}
+.v26-land-cross::after{width:7px;height:100%;background:linear-gradient(180deg,transparent 0%,rgba(255,246,200,.95) 28%,#ffffff 50%,rgba(255,246,200,.95) 72%,transparent 100%)}
+.stat.v26-stat-pop,#stands .sd .fst.v26-stat-pop{
+  animation:v26StatPop 240ms 80ms cubic-bezier(.18,1.5,.36,1) both;
+}
+@keyframes v26StatPop{0%{transform:scale(0.2);opacity:0}70%{transform:scale(1.18);opacity:1}100%{transform:scale(1);opacity:1}}
+#stands .sd.v26-unfold .pose{
+  animation:v26StandUnfold 260ms cubic-bezier(.18,.88,.3,1) both;
+}
+@keyframes v26StandUnfold{
+  0%{clip-path:inset(100% 0 0 0);filter:brightness(1.9) drop-shadow(0 0 14px #fff6c8);transform:scaleY(.88)}
+  65%{clip-path:inset(0 0 0 0);filter:brightness(1.25);transform:scaleY(1.03)}
+  100%{clip-path:inset(0 0 0 0);filter:none;transform:scaleY(1)}
+}
+
+/* 3.3 場上魔陷發動連鎖編號徽章 */
+.v26-card-chbadge{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:26;
+  width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif),serif;font-weight:900;font-size:15px;line-height:1;
+  color:#041c24;
+  background:radial-gradient(circle at 38% 34%,#ffffff 0%,#7ef4ff 56%,#1490b8 100%);
+  border:2px solid #ffffff;
+  box-shadow:0 0 14px 3px rgba(84,234,255,.95),0 3px 8px rgba(0,0,0,.72);
+  animation:v26BadgePop 220ms cubic-bezier(.18,1.5,.36,1) both;
+}
+.v26-card-chbadge.trap{
+  color:#2b041c;
+  background:radial-gradient(circle at 38% 34%,#ffffff 0%,#ff8ce0 56%,#b81878 100%);
+  box-shadow:0 0 14px 3px rgba(255,96,190,.95),0 3px 8px rgba(0,0,0,.72);
+}
+@keyframes v26BadgePop{0%{transform:scale(2.2);opacity:0}100%{transform:scale(1);opacity:1}}
+
+/* 3.4 手牌發動（手坑上升 1.3x＋藍火邊框） */
+.v26-hand-act{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:33;
+  border-radius:8px;background:center/cover no-repeat;
+  box-shadow:0 0 0 3px #e8fdff,0 0 26px 8px rgba(56,214,255,.92),0 16px 32px rgba(0,0,0,.76);
+  will-change:transform,opacity,filter;
+}
+
+/* 3.5 被無效／破壞魔陷：1 幀紫白閃光＋200ms 去飽和變灰 */
+.v26-neg-flash{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:34;border-radius:8px;
+  background:radial-gradient(circle,#ffffff 0%,#f0b8ff 46%,rgba(166,58,255,.85) 84%,transparent 100%);
+  box-shadow:0 0 26px 10px rgba(212,118,255,.98),0 0 46px 14px rgba(255,255,255,.82);
+  will-change:opacity,transform;
+}
+.card.v26-neg-grey{
+  filter:grayscale(1) brightness(.68) contrast(1.18)!important;
+  transition:filter .2s ease-out;
+}
+
+/* ===== V2.6 第 4 期：DUEL 開場、階段橫幅（擦入殘影＋BATTLE 第二拍）、TURN CHANGE、FINISH ===== */
+/* 4.1 DUEL 雙主題色 screen 漸層疊加 */
+.v26-duel-grad{
+  position:fixed;inset:0;pointer-events:none;z-index:45;
+  background:linear-gradient(125deg,var(--dg-me,rgba(48,164,255,.68)) 0%,rgba(255,255,255,.32) 50%,var(--dg-opp,rgba(255,66,112,.68)) 100%);
+  mix-blend-mode:screen;will-change:opacity;
+}
+/* 手牌開場 1.3x 滑入歸位 */
+#h0.v26-open-deal{
+  animation:v26HandOpen 400ms cubic-bezier(.18,.9,.3,1) both;
+}
+@keyframes v26HandOpen{
+  0%{transform:translateY(34px) scale(1.3);opacity:.35}
+  100%{transform:none;opacity:1}
+}
+
+/* 4.2 階段橫幅（入 120ms 前緣模糊 → 停 350ms → 出 80ms 往右擦出留殘影）＋ 4.4 BATTLE PHASE 第二拍金屬字 */
+.phb.v26-ph{
+  position:absolute;left:0;right:0;top:44%;translate:0 -50%;pointer-events:none;z-index:34;
+  overflow:visible;height:calc(76px + 6vw);display:flex;align-items:center;
+}
+.phb.v26-ph .ph-band{
+  animation:none;will-change:transform,opacity,filter,clip-path;
+}
+.phb.v26-ph b{
+  animation:none;position:relative;display:inline-block;
+  font-family:"Arial Black","Impact","Montserrat","Noto Sans TC",sans-serif;
+  will-change:transform,opacity,filter;
+}
+.phb.v26-ph .ph-ghost{
+  position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:linear-gradient(90deg,transparent,rgba(120,210,255,.45) 30%,rgba(255,255,255,.65) 55%,transparent 92%);
+  transform:skewY(-3deg);opacity:0;will-change:transform,opacity;
+}
+.phb.v26-ph.o .ph-ghost{
+  background:linear-gradient(90deg,transparent,rgba(255,100,150,.45) 30%,rgba(255,220,235,.65) 55%,transparent 92%);
+}
+.phb.v26-ph.big .ph-title-wrap{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+}
+.phb.v26-ph.big b.v26-bt-metal{
+  background:linear-gradient(180deg,#ffffff 0%,#e2eaf4 28%,#9aa7b8 50%,#ffffff 60%,#ced8e6 82%,#ffffff 100%)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;
+  filter:drop-shadow(0 0 18px rgba(255,255,255,.95)) drop-shadow(0 3px 0 #1e2a3c)!important;
+}
+.phb.v26-ph.big .ph-echo{
+  position:absolute;left:50%;top:50%;translate:-50% -50%;white-space:nowrap;pointer-events:none;
+  font-family:"Arial Black","Impact","Montserrat","Noto Sans TC",sans-serif;
+  font-size:clamp(30px,6.8vw,62px);line-height:1;font-weight:900;font-style:italic;letter-spacing:.1em;
+  color:transparent;-webkit-text-stroke:2px rgba(255,255,255,.9);
+  background:linear-gradient(180deg,#ffffff 0%,#b8c6da 50%,#ffffff 100%);
+  -webkit-background-clip:text;background-clip:text;
+  transform:skewX(-12deg);opacity:0;will-change:transform,opacity;
+}
+
+/* 4.3 TURN CHANGE（大字＋左端箭頭徽章＋我藍敵紅＋往上飄移淡出） */
+.v26-turn{
+  position:fixed;left:0;right:0;top:43%;translate:0 -50%;pointer-events:none;z-index:42;
+  display:flex;align-items:center;justify-content:center;
+  will-change:transform,opacity;
+}
+.v26-turn .tc-bar{
+  position:relative;width:96vw;max-width:680px;padding:10px 20px 11px 16px;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  border-top:3px solid #bff2ff;border-bottom:3px solid #bff2ff;
+  background:linear-gradient(90deg,transparent 0%,rgba(8,46,120,.92) 12%,rgba(22,110,235,.95) 50%,rgba(8,46,120,.92) 88%,transparent 100%);
+  box-shadow:0 0 32px rgba(48,176,255,.72);
+  transform:skewY(-2.5deg);
+}
+.v26-turn.opp .tc-bar{
+  border-color:#ffc4d6;
+  background:linear-gradient(90deg,transparent 0%,rgba(112,10,36,.92) 12%,rgba(218,32,74,.95) 50%,rgba(112,10,36,.92) 88%,transparent 100%);
+  box-shadow:0 0 32px rgba(255,64,108,.75);
+}
+.v26-turn .tc-badge{
+  flex:0 0 auto;width:36px;height:36px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#ffffff 0%,#8ee8ff 52%,#1c78f0 100%);
+  box-shadow:0 0 16px rgba(100,224,255,.95),inset 0 0 0 2px #ffffff;
+  transform:skewX(-12deg);
+}
+.v26-turn.opp .tc-badge{
+  background:linear-gradient(135deg,#ffffff 0%,#ff98b6 52%,#d81b4a 100%);
+  box-shadow:0 0 16px rgba(255,88,132,.95),inset 0 0 0 2px #ffffff;
+}
+.v26-turn .tc-badge::before{
+  content:"";width:0;height:0;
+  border-top:9px solid transparent;border-bottom:9px solid transparent;border-left:14px solid #041838;
+  margin-left:3px;
+}
+.v26-turn.opp .tc-badge::before{border-left-color:#3a0412}
+.v26-turn .tc-txt{
+  display:flex;flex-direction:column;align-items:flex-start;line-height:1;
+}
+.v26-turn .tc-main{
+  font-family:"Arial Black","Impact","Montserrat","Noto Sans TC",sans-serif;
+  font-weight:900;font-style:italic;letter-spacing:.04em;white-space:nowrap;
+  font-size:clamp(26px,8.2vw,60px);
+  background:linear-gradient(180deg,#ffffff 0%,#e8f6ff 42%,#9bd6ff 66%,#ffffff 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 rgba(4,16,44,.85)) drop-shadow(0 0 14px rgba(100,224,255,.8));
+  transform:skewX(-12deg);
+}
+.v26-turn.opp .tc-main{
+  background:linear-gradient(180deg,#ffffff 0%,#ffe6ee 42%,#ff9ab8 66%,#ffffff 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 rgba(48,4,16,.85)) drop-shadow(0 0 14px rgba(255,90,136,.8));
+}
+.v26-turn .tc-sub{
+  margin-top:4px;font-family:var(--text);font-size:clamp(12px,3.2vw,16px);font-weight:800;
+  letter-spacing:.26em;color:#eef9ff;text-shadow:0 2px 6px rgba(0,0,0,.9);transform:skewX(-12deg);
+}
+
+/* 4.5 FINISH（彩虹星芒 → 中央水平爆白 → 定字 FINISHED → 由下滑入結果列） */
+.v26-fin-star{
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:44;
+  background-position:center;background-repeat:no-repeat;background-size:contain;
+  filter:brightness(1.18) saturate(1.28) drop-shadow(0 0 22px rgba(255,255,255,.85));
+  will-change:transform,opacity;
+}
+.v26-fin-star.fallback{
+  border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(255,90,170,.85) 0 7deg,rgba(80,235,255,.85) 7deg 14deg,rgba(255,236,110,.85) 14deg 21deg,transparent 21deg 28deg);
+  -webkit-mask:radial-gradient(circle,#fff 0 22%,rgba(255,255,255,.8) 52%,transparent 76%);
+  mask:radial-gradient(circle,#fff 0 22%,rgba(255,255,255,.8) 52%,transparent 76%);
+}
+.v26-fin-white{
+  position:fixed;left:0;right:0;top:50%;height:100vh;translate:0 -50%;pointer-events:none;z-index:47;
+  background:linear-gradient(180deg,transparent 0%,rgba(255,255,255,.72) 22%,#ffffff 50%,rgba(255,255,255,.72) 78%,transparent 100%);
+  box-shadow:0 0 80px 30px #ffffff;
+  will-change:transform,opacity;
+}
+.v26-fin-overlay{
+  position:fixed;inset:0;z-index:46;pointer-events:auto;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  padding:20px 14px;
+  background:radial-gradient(circle at 50% 42%,rgba(12,24,58,.68),rgba(2,6,18,.88) 78%);
+  will-change:opacity;
+}
+.v26-fin-title{
+  font-family:"Arial Black","Impact","Montserrat","Noto Sans TC",sans-serif;
+  font-weight:900;font-style:italic;letter-spacing:.06em;line-height:1;
+  font-size:clamp(38px,11.8vw,96px);
+  background:linear-gradient(180deg,#ffffff 0%,#f5f8fc 28%,#aebac9 52%,#ffffff 62%,#d7e0ec 84%,#ffffff 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-stroke:1.2px rgba(255,255,255,.65);
+  filter:drop-shadow(0 0 24px rgba(255,232,140,.85)) drop-shadow(0 5px 0 rgba(4,10,28,.9));
+  transform:skewX(-12deg);
+}
+.v26-fin-strip{
+  width:min(94vw,520px);border-radius:16px;padding:16px 14px 14px;
+  background:linear-gradient(180deg,rgba(12,26,58,.96),rgba(6,14,34,.98));
+  border:2px solid rgba(255,232,150,.85);
+  box-shadow:0 0 36px rgba(240,204,110,.36),0 18px 42px rgba(0,0,0,.82);
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  will-change:transform,opacity;
+}
+.v26-fin-plates{
+  width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;
+}
+.v26-fin-pl{
+  border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;
+  min-width:0;
+}
+.v26-fin-pl.me{
+  background:linear-gradient(135deg,rgba(20,96,216,.92),rgba(10,40,104,.94));
+  border:1.5px solid #7fe0ff;text-align:left;
+}
+.v26-fin-pl.opp{
+  background:linear-gradient(135deg,rgba(196,28,68,.92),rgba(98,10,32,.94));
+  border:1.5px solid #ff9cb8;text-align:right;
+}
+.v26-fin-pl b{
+  font-size:14px;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.v26-fin-pl span{
+  font-family:var(--serif),serif;font-weight:900;font-size:16px;color:#fff2b8;
+}
+.v26-fin-pl.loser{filter:grayscale(.55) brightness(.8)}
+.v26-fin-vs{
+  font-family:"Arial Black","Impact",sans-serif;font-style:italic;font-weight:900;
+  font-size:16px;color:#ffe694;text-shadow:0 0 10px rgba(255,214,90,.85);
+}
+.v26-fin-msg{
+  font-size:15px;font-weight:800;color:#ffffff;text-align:center;letter-spacing:.05em;
+  text-shadow:0 2px 6px rgba(0,0,0,.85);
+}
+.v26-fin-blow{
+  font-size:13px;font-weight:700;color:#ffe89c;text-align:center;
+  padding:5px 12px;border-radius:999px;
+  background:rgba(255,214,90,.14);border:1px solid rgba(255,222,120,.45);
+}
+.v26-fin-ok{
+  margin-top:4px;min-width:132px;padding:9px 26px;border-radius:999px;cursor:pointer;
+  border:2px solid #fff3c4;
+  background:linear-gradient(180deg,#ffe07d 0%,#d89c24 100%);
+  color:#201200;font-weight:900;font-size:15px;letter-spacing:.16em;
+  box-shadow:0 0 18px rgba(255,216,100,.6),0 4px 14px rgba(0,0,0,.6);
+}
+.v26-fin-ok:active{transform:scale(.96)}
+
+/* ===== 程序化 Canvas 動效圖層（位於 #fx 之下，避免蓋住半球／碎石／大字；勝利煙花由 JS 暫升至 38） ===== */
+#fxc{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:26}
+@media (prefers-reduced-motion:reduce){
+  #fxc,.v26-beam,.v26-dive-streak,.v26-dive-ghost,.v26-dome,.v26-speed,.v26-debris,.v26-dust,.v26-chain-burst,.v26-res-orb,.v26-res-wire,.v26-gy-card,.ch-rb,.v26-draw-card,.v26-sum-shadow,.v26-sum-card,.v26-land-smoke,.v26-land-tri,.v26-land-cross,.v26-hand-act,.v26-neg-flash,.v26-duel-grad,.v26-fin-star,.v26-fin-white,.phb.v26-ph .ph-ghost,.phb.v26-ph.big .ph-echo{display:none!important}
+  .v26-hitnum,.stat.v26-stat-pop,#stands .sd .fst.v26-stat-pop,#stands .sd.v26-unfold .pose,#h0.v26-open-deal{animation:none!important;transform:none!important;clip-path:none!important}
+}

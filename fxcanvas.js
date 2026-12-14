@@ -277,6 +277,7 @@ function tick(ts) {
   if (actors.length > 0 || showAmb) {
     raf = requestAnimationFrame(tick);
   } else {
+    if (cv) cv.style.zIndex = '';
     clearBuffer();
   }
 }
@@ -1151,6 +1152,7 @@ const FXC = {
     actors.length = 0;
     clearTimeout(sweepT); sweepT = 0;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (cv) cv.style.zIndex = '';
     clearBuffer();
     if (ambOn && !isLite() && lobbyVisible()) wake();
   },
@@ -1196,6 +1198,32 @@ const FXC = {
       c.restore();
     });
   },
+  /* V2.6 第3期：手坑送墓時墓地格浮現魔法陣（400ms） */
+  gyMagicCircle(x, y, r, opt) {
+    if (RM.matches) return null;
+    ensureCanvas();
+    if (cv) cv.style.zIndex = '28';
+    opt = opt || {};
+    const T = opt.T || 1;
+    const rad = Math.max(26, Math.min(72, r || 46));
+    const col = opt.color || '#5ef0ff';
+    const dur = Math.max(0.18, 0.40 * T);
+    return addActor(dur, (c, p) => {
+      const env = p < 0.22 ? p / 0.22 : (p < 0.72 ? 1 : 1 - (p - 0.72) / 0.28);
+      const rr = rad * (0.55 + easeOutCubic(Math.min(1, p * 1.4)) * 0.55);
+      glowRing(c, x, y, rr, 2.6, col, env * 0.95);
+      glowRing(c, x, y, rr * 0.74, 1.8, '#ffffff', env * 0.82, [6, 5]);
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = col;
+      c.lineWidth = 1.8;
+      c.globalAlpha = clamp(env * 0.88, 0, 1);
+      drawPolygon(c, x, y, rr * 0.84, 3, p * 2.4); c.stroke();
+      drawPolygon(c, x, y, rr * 0.84, 3, p * 2.4 + Math.PI); c.stroke();
+      glowDot(c, x, y, rr * 0.28 * env, '#ffffff', env * 0.75);
+      c.restore();
+    });
+  },
   /* #47 裂空碎斬＋#69 漫畫墨弧（戰鬥命中增強） */
   slashHit(x, y, ang, opt) {
     if (RM.matches) return null;
@@ -1212,6 +1240,32 @@ const FXC = {
         const d = ep * k.spd;
         glowDot(c, x + Math.cos(k.a) * d, y + Math.sin(k.a) * d, k.r * (1 - p * 0.5), pal[k.ci], fade * 0.95);
       }
+      c.restore();
+    });
+  },
+  /* V2.6 第3期：手坑送墓時墓地格浮現魔法陣（400ms） */
+  gyMagicCircle(x, y, r, opt) {
+    if (RM.matches) return null;
+    ensureCanvas();
+    if (cv) cv.style.zIndex = '28';
+    opt = opt || {};
+    const T = opt.T || 1;
+    const rad = Math.max(26, Math.min(72, r || 46));
+    const col = opt.color || '#5ef0ff';
+    const dur = Math.max(0.18, 0.40 * T);
+    return addActor(dur, (c, p) => {
+      const env = p < 0.22 ? p / 0.22 : (p < 0.72 ? 1 : 1 - (p - 0.72) / 0.28);
+      const rr = rad * (0.55 + easeOutCubic(Math.min(1, p * 1.4)) * 0.55);
+      glowRing(c, x, y, rr, 2.6, col, env * 0.95);
+      glowRing(c, x, y, rr * 0.74, 1.8, '#ffffff', env * 0.82, [6, 5]);
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = col;
+      c.lineWidth = 1.8;
+      c.globalAlpha = clamp(env * 0.88, 0, 1);
+      drawPolygon(c, x, y, rr * 0.84, 3, p * 2.4); c.stroke();
+      drawPolygon(c, x, y, rr * 0.84, 3, p * 2.4 + Math.PI); c.stroke();
+      glowDot(c, x, y, rr * 0.28 * env, '#ffffff', env * 0.75);
       c.restore();
     });
   },
@@ -1253,6 +1307,32 @@ const FXC = {
       c.restore();
     });
   },
+  /* V2.6 第3期：手坑送墓時墓地格浮現魔法陣（400ms） */
+  gyMagicCircle(x, y, r, opt) {
+    if (RM.matches) return null;
+    ensureCanvas();
+    if (cv) cv.style.zIndex = '28';
+    opt = opt || {};
+    const T = opt.T || 1;
+    const rad = Math.max(26, Math.min(72, r || 46));
+    const col = opt.color || '#5ef0ff';
+    const dur = Math.max(0.18, 0.40 * T);
+    return addActor(dur, (c, p) => {
+      const env = p < 0.22 ? p / 0.22 : (p < 0.72 ? 1 : 1 - (p - 0.72) / 0.28);
+      const rr = rad * (0.55 + easeOutCubic(Math.min(1, p * 1.4)) * 0.55);
+      glowRing(c, x, y, rr, 2.6, col, env * 0.95);
+      glowRing(c, x, y, rr * 0.74, 1.8, '#ffffff', env * 0.82, [6, 5]);
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = col;
+      c.lineWidth = 1.8;
+      c.globalAlpha = clamp(env * 0.88, 0, 1);
+      drawPolygon(c, x, y, rr * 0.84, 3, p * 2.4); c.stroke();
+      drawPolygon(c, x, y, rr * 0.84, 3, p * 2.4 + Math.PI); c.stroke();
+      glowDot(c, x, y, rr * 0.28 * env, '#ffffff', env * 0.75);
+      c.restore();
+    });
+  },
   /* #48 渦光黑洞（辭退區吸入） */
   blackHole(x, y, r) {
     if (RM.matches) return null;
@@ -1267,6 +1347,266 @@ const FXC = {
       const fade = 1 - p;
       strokeBolt(c, pts, col, 3.0 * fade + 1, fade);
       glowDot(c, x2, y2, 6 * fade, col, fade);
+    });
+  },
+  /* V2.6 第1期：重擊（≥3000／致命）手牌周圍白色電弧折線閃 3 次 */
+  handArcs(rect, opt) {
+    if (RM.matches || !rect) return null;
+    ensureCanvas();
+    opt = opt || {};
+    const T = opt.T || 1;
+    const padX = Math.max(12, Math.min(28, rect.w * 0.06));
+    const padY = Math.max(8, Math.min(20, rect.h * 0.14));
+    const x0 = clamp(rect.l - padX, 8, Math.max(16, W - 80));
+    const x1 = clamp(rect.l + rect.w + padX, x0 + 60, W - 8);
+    const y0 = clamp(rect.t - padY, 8, Math.max(16, H - 40));
+    const y1 = clamp(rect.t + rect.h + padY, y0 + 28, H - 8);
+    const xm = (x0 + x1) * 0.5;
+    const ym = (y0 + y1) * 0.5;
+    const liteMode = isLite();
+    const depth = liteMode ? 3 : 4;
+    const disp = liteMode ? 18 : 26;
+    const makeWave = () => {
+      const bolts = [
+        buildBolt(x0, y0, xm, y0, disp, depth),
+        buildBolt(xm, y0, x1, y0, disp, depth),
+        buildBolt(x0, y1, x1, y1, disp * 0.85, depth)
+      ];
+      if (!liteMode) {
+        bolts.push(
+          buildBolt(x0, y0, x0, y1, disp * 0.75, 3),
+          buildBolt(x1, y0, x1, y1, disp * 0.75, 3),
+          buildBolt(x0, ym, x1, y0, disp * 0.65, 3)
+        );
+      }
+      return bolts;
+    };
+    const waves = [makeWave(), makeWave(), makeWave()];
+    const dur = Math.max(0.18, 0.48 * T);
+    return addActor(dur, (c, p) => {
+      // 分 3 段閃爍脈衝（每段亮 62%、熄 38%）
+      const seg = p * 3;
+      const idx = Math.min(2, Math.floor(seg));
+      const local = seg - idx;
+      if (local > 0.64) return;
+      const env = Math.sin((local / 0.64) * Math.PI);
+      const alpha = env * (1 - idx * 0.12);
+      const bolts = waves[idx];
+      for (let i = 0; i < bolts.length; i++) {
+        strokeBolt(c, bolts[i], '#dff8ff', 2.2 * env + 0.9, alpha);
+      }
+    });
+  },
+  /* V2.6 第2期：連鎖升溫閃電（鏈 3～4 限制於新連鎖卡外框周圍 1.5 倍卡寬內，4～6 條粗白芯黃色折線閃 2～3 次即消失；鏈 5+ 不畫全畫面亂線，改由 fx_starburst 負責） */
+  chainLightning(n, opt) {
+    if (RM.matches || n < 3 || n >= 5) return null;
+    ensureCanvas();
+    if (cv) cv.style.zIndex = '28';
+    opt = opt || {};
+    const T = opt.T || 1;
+    const cr = opt.cardRect || { x: opt.x || W * 0.6, y: opt.y || H * 0.56, w: Math.min(W * 0.36, 150), h: Math.min(W * 0.36, 150) * 812 / 560 };
+    const hw = cr.w * 0.5, hh = cr.h * 0.5;
+    const maxReach = cr.w * 1.45;
+    const liteMode = isLite();
+    const boltCount = liteMode ? 4 : 5;
+    const cols = ['#ffe44a', '#ffd028', '#fff088'];
+    const anchors = [
+      { sx: cr.x - hw - 2, sy: cr.y - hh * 0.45, ang: Math.PI + 0.25 },
+      { sx: cr.x + hw + 2, sy: cr.y - hh * 0.35, ang: -0.22 },
+      { sx: cr.x - hw * 0.35, sy: cr.y - hh - 2, ang: -Math.PI * 0.58 },
+      { sx: cr.x + hw + 2, sy: cr.y + hh * 0.38, ang: 0.32 },
+      { sx: cr.x - hw - 2, sy: cr.y + hh * 0.48, ang: Math.PI - 0.35 },
+      { sx: cr.x + hw * 0.35, sy: cr.y + hh + 2, ang: Math.PI * 0.46 }
+    ];
+    const makeBurst = () => {
+      const list = [];
+      for (let i = 0; i < boltCount; i++) {
+        const a = anchors[i % anchors.length];
+        const ang = a.ang + rnd(-0.26, 0.26);
+        const len = rnd(cr.w * 0.65, maxReach);
+        const ex = a.sx + Math.cos(ang) * len;
+        const ey = a.sy + Math.sin(ang) * len;
+        list.push({
+          pts: buildBolt(a.sx, a.sy, ex, ey, Math.max(14, cr.w * 0.16), 3),
+          col: cols[i % cols.length],
+          lw: rnd(3.4, 4.4)
+        });
+      }
+      return list;
+    };
+    const pulses = [makeBurst(), makeBurst(), makeBurst()];
+    const dur = Math.max(0.24, 0.56 * T);
+    return addActor(dur, (c, p) => {
+      const pidx = Math.min(2, Math.floor(p * 3));
+      const fade = p < 0.82 ? 1 : (1 - (p - 0.82) / 0.18);
+      // 3 次明顯閃爍脈衝（維持高能白芯可讀，不留全黑空白幀）
+      const pulse = 0.45 + 0.55 * Math.abs(Math.sin(p * Math.PI * 3));
+      const al = clamp(fade * pulse, 0, 1);
+      const bolts = pulses[pidx];
+      for (let i = 0; i < bolts.length; i++) {
+        strokeBolt(c, bolts[i].pts, bolts[i].col, bolts[i].lw, al);
+      }
+    });
+  },
+  /* V2.6 第2期：數值變動卡框火焰（增益藍火／減益紫紅火，火舌沿四邊往上竄，600ms 淡出） */
+  cardFlame(rect, kind, opt) {
+    if (RM.matches || !rect) return null;
+    ensureCanvas();
+    if (cv) cv.style.zIndex = '28';
+    opt = opt || {};
+    const T = opt.T || 1;
+    const isUp = kind !== 'dn';
+    const pal = isUp
+      ? ['#e8fdff', '#42d4ff', '#1668ff']
+      : ['#ffe0f2', '#ff3478', '#9c22ff'];
+    const pad = 4;
+    const l = rect.l - pad, t = rect.t - pad, w = rect.w + pad * 2, h = rect.h + pad * 2;
+    const n = isLite() ? 18 : 30;
+    const tongues = [];
+    for (let i = 0; i < n; i++) {
+      const side = i % 4;
+      let bx, by;
+      if (side === 0) { bx = l + rnd(0, w); by = t; }
+      else if (side === 1) { bx = l + w; by = t + rnd(0, h); }
+      else if (side === 2) { bx = l + rnd(0, w); by = t + h; }
+      else { bx = l; by = t + rnd(0, h); }
+      tongues.push({
+        bx, by,
+        rise: rnd(26, 62),
+        sway: rnd(-10, 10),
+        w: rnd(4.5, 9.5),
+        ph: rnd(0, TAU),
+        lag: rnd(0, 0.16),
+        ci: i % 2 === 0 ? 1 : 2
+      });
+    }
+    const dur = Math.max(0.22, 0.60 * T);
+    return addActor(dur, (c, p) => {
+      const env = p < 0.2 ? (p / 0.2) : (p < 0.65 ? 1 : 1 - (p - 0.65) / 0.35);
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      // 卡框發光描邊
+      c.strokeStyle = pal[1];
+      c.lineWidth = 4.2;
+      c.globalAlpha = clamp(env * 0.48, 0, 1);
+      c.strokeRect(l, t, w, h);
+      c.strokeStyle = pal[0];
+      c.lineWidth = 1.6;
+      c.globalAlpha = clamp(env * 0.9, 0, 1);
+      c.strokeRect(l, t, w, h);
+      // 沿四邊往上竄的火舌粒子
+      for (let i = 0; i < tongues.length; i++) {
+        const g = tongues[i];
+        const kp = clamp((p - g.lag) / (1 - g.lag), 0, 1);
+        const yUp = easeOutCubic(kp) * g.rise;
+        const xOff = Math.sin(kp * 6 + g.ph) * g.sway * kp;
+        const px = g.bx + xOff;
+        const py = g.by - yUp;
+        const tipH = g.w * (2.2 - kp * 0.9);
+        const tipW = g.w * (1 - kp * 0.45);
+        const al = clamp(env * (1 - kp * 0.85), 0, 1);
+        if (al <= 0.02 || tipW <= 0.5) continue;
+        // 外層火舌
+        c.fillStyle = pal[g.ci];
+        c.globalAlpha = al * 0.78;
+        c.beginPath();
+        c.moveTo(px, py - tipH);
+        c.quadraticCurveTo(px + tipW, py - tipH * 0.2, px, py + tipW * 0.6);
+        c.quadraticCurveTo(px - tipW, py - tipH * 0.2, px, py - tipH);
+        c.fill();
+        // 白亮火芯
+        c.fillStyle = pal[0];
+        c.globalAlpha = al * 0.92;
+        c.beginPath();
+        c.moveTo(px, py - tipH * 0.58);
+        c.quadraticCurveTo(px + tipW * 0.45, py - tipH * 0.12, px, py + tipW * 0.28);
+        c.quadraticCurveTo(px - tipW * 0.45, py - tipH * 0.12, px, py - tipH * 0.58);
+        c.fill();
+      }
+      c.restore();
+    });
+  },
+  /* V2.6 第3期：手牌發動（手坑）化成粒子沿弧線飛向連鎖位置 */
+  handTrapArc(x0, y0, x1, y1, opt) {
+    if (RM.matches) return null;
+    ensureCanvas();
+    if (cv) cv.style.zIndex = '28';
+    opt = opt || {};
+    const T = opt.T || 1;
+    const col = opt.color || '#48dcff';
+    const mx = (x0 + x1) * 0.5 + (x1 >= x0 ? -54 : 54);
+    const my = Math.min(y0, y1) - Math.max(55, Math.abs(x1 - x0) * 0.35);
+    const cnt = isLite() ? 18 : 34;
+    const pts = [];
+    for (let i = 0; i < cnt; i++) {
+      pts.push({
+        lag: rnd(0, 0.34),
+        ox: rnd(-24, 24),
+        oy: rnd(-28, 28),
+        r: rnd(2.4, 5.8),
+        ci: i % 3
+      });
+    }
+    const pal = ['#ffffff', col, '#2478ff'];
+    const dur = Math.max(0.16, 0.38 * T);
+    return addActor(dur, (c, p) => {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      // 弧線核心殘跡
+      const headP = clamp(p * 1.25, 0, 1);
+      const tailP = clamp((p - 0.28) * 1.4, 0, 1);
+      if (headP > tailP) {
+        c.beginPath();
+        const steps = 16;
+        for (let s = 0; s <= steps; s++) {
+          const t = lerp(tailP, headP, s / steps);
+          const u = 1 - t;
+          const bx = u * u * x0 + 2 * u * t * mx + t * t * x1;
+          const by = u * u * y0 + 2 * u * t * my + t * t * y1;
+          if (s === 0) c.moveTo(bx, by); else c.lineTo(bx, by);
+        }
+        c.strokeStyle = col; c.lineWidth = 6; c.globalAlpha = (1 - p * 0.5) * 0.55; c.stroke();
+        c.strokeStyle = '#ffffff'; c.lineWidth = 2.2; c.globalAlpha = (1 - p * 0.5) * 0.9; c.stroke();
+      }
+      // 飛散粒子流
+      for (let i = 0; i < pts.length; i++) {
+        const g = pts[i];
+        const t = clamp((p - g.lag) / (1 - g.lag), 0, 1);
+        if (t <= 0 || t >= 1) continue;
+        const et = easeOutCubic(t);
+        const u = 1 - et;
+        const px = u * u * (x0 + g.ox) + 2 * u * et * mx + et * et * x1 + Math.sin(et * 9 + i) * (1 - et) * 8;
+        const py = u * u * (y0 + g.oy) + 2 * u * et * my + et * et * y1;
+        const al = Math.sin(t * Math.PI);
+        glowDot(c, px, py, g.r * (1.1 - et * 0.45), pal[g.ci], al * 0.95);
+      }
+      c.restore();
+    });
+  },
+  /* V2.6 第3期：手坑送墓時墓地格浮現魔法陣（400ms） */
+  gyMagicCircle(x, y, r, opt) {
+    if (RM.matches) return null;
+    ensureCanvas();
+    if (cv) cv.style.zIndex = '28';
+    opt = opt || {};
+    const T = opt.T || 1;
+    const rad = Math.max(26, Math.min(72, r || 46));
+    const col = opt.color || '#5ef0ff';
+    const dur = Math.max(0.18, 0.40 * T);
+    return addActor(dur, (c, p) => {
+      const env = p < 0.22 ? p / 0.22 : (p < 0.72 ? 1 : 1 - (p - 0.72) / 0.28);
+      const rr = rad * (0.55 + easeOutCubic(Math.min(1, p * 1.4)) * 0.55);
+      glowRing(c, x, y, rr, 2.6, col, env * 0.95);
+      glowRing(c, x, y, rr * 0.74, 1.8, '#ffffff', env * 0.82, [6, 5]);
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = col;
+      c.lineWidth = 1.8;
+      c.globalAlpha = clamp(env * 0.88, 0, 1);
+      drawPolygon(c, x, y, rr * 0.84, 3, p * 2.4); c.stroke();
+      drawPolygon(c, x, y, rr * 0.84, 3, p * 2.4 + Math.PI); c.stroke();
+      glowDot(c, x, y, rr * 0.28 * env, '#ffffff', env * 0.75);
+      c.restore();
     });
   },
   /* #09 療光法陣／強化光環 */
@@ -1288,6 +1628,7 @@ const FXC = {
   victoryFireworks() {
     if (RM.matches) return;
     ensureCanvas();
+    if (cv) cv.style.zIndex = '38';
     const pals = [
       ['#fff8cc', '#ffd248', '#ff8c38'],
       ['#e4fcff', '#48e4ff', '#8a72ff'],

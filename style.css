@@ -80,7 +80,7 @@ input:focus{border-color:var(--gold2);box-shadow:0 0 12px rgba(233,200,119,.4)}
 .side-opp .zone::before{background:linear-gradient(160deg,rgba(220,190,255,.8),rgba(30,111,174,.75) 40%,rgba(220,190,255,.55) 60%,rgba(22,67,138,.8))}
 
 .card{width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.05);background:#07152e center/cover no-repeat;box-shadow:0 3px 8px rgba(0,0,0,.75);position:relative;z-index:2;flex:none;cursor:pointer;transition:transform .2s,box-shadow .2s,filter .2s}
-.zone .card.def{transform:rotate(90deg) scale(.8)}
+.zone .card.def{transform:rotate(90deg) scale(.94)}
 .card.own-fd::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--peek) center/cover no-repeat;opacity:.38;mix-blend-mode:screen}
 .zone.can .card{box-shadow:0 0 0 2px var(--gold2),0 0 18px 4px rgba(233,200,119,.85);animation:canp 1.4s ease-in-out infinite}
 .zone.can::before{background:linear-gradient(160deg,#fff7d6,#f0c860 50%,#fff7d6)}
@@ -97,7 +97,7 @@ input:focus{border-color:var(--gold2);box-shadow:0 0 12px rgba(233,200,119,.4)}
 .card.enter{animation:enter .55s cubic-bezier(.2,1.4,.4,1) both}
 .zone .card.def.enter{animation:enterd .55s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes enter{0%{transform:translateZ(80px) scale(1.5);opacity:0;filter:brightness(3)}60%{opacity:1}100%{transform:none;filter:none}}
-@keyframes enterd{0%{transform:translateZ(80px) rotate(90deg) scale(1.3);opacity:0;filter:brightness(3)}100%{transform:rotate(90deg) scale(.8);filter:none}}
+@keyframes enterd{0%{transform:translateZ(80px) rotate(90deg) scale(1.3);opacity:0;filter:brightness(3)}100%{transform:rotate(90deg) scale(.94);filter:none}}
 
 /* 卡片上方的數值（面向玩家） */
 .stat{position:absolute;z-index:5;left:50%;bottom:calc(100% - var(--cw)*.12);transform-origin:50% 100%;transform:translateX(-50%) rotateX(calc(-1*var(--tilt))) translateZ(4px);white-space:nowrap;pointer-events:none;font-family:var(--serif);font-weight:900;font-size:max(10px,calc(var(--cw)*.19));line-height:1;padding:2px 6px 3px;border-radius:5px;background:linear-gradient(180deg,rgba(3,10,29,.94),rgba(11,31,77,.94));border:1px solid rgba(233,200,119,.75);color:#35ffcb;text-shadow:0 1px 0 #000000;box-shadow:0 3px 10px rgba(0,0,0,.6)}
@@ -648,7 +648,7 @@ select option{background:#071a2c;color:#fbecc0}
 @media (max-width:1500px){.dktip{display:none}}
 /* ================= 卡片落地／牌組落地動效（Master Duel 風） ================= */
 @keyframes enter{0%{transform:translateZ(260px) rotateX(-28deg) scale(1.3);opacity:0;filter:brightness(2.6)}35%{opacity:1}62%{transform:translateZ(0) rotateX(0) scale(.94);filter:brightness(2)}78%{transform:translateZ(8px) scale(1.03)}100%{transform:none;filter:none}}
-@keyframes enterd{0%{transform:translateZ(260px) rotate(90deg) rotateY(-28deg) scale(1.15);opacity:0;filter:brightness(2.6)}35%{opacity:1}62%{transform:translateZ(0) rotate(90deg) scale(.76);filter:brightness(2)}78%{transform:translateZ(6px) rotate(90deg) scale(.83)}100%{transform:rotate(90deg) scale(.8);filter:none}}
+@keyframes enterd{0%{transform:translateZ(260px) rotate(90deg) rotateY(-28deg) scale(1.15);opacity:0;filter:brightness(2.6)}35%{opacity:1}62%{transform:translateZ(0) rotate(90deg) scale(.9);filter:brightness(2)}78%{transform:translateZ(6px) rotate(90deg) scale(.97)}100%{transform:rotate(90deg) scale(.94);filter:none}}
 .card.enter{animation:enter .62s cubic-bezier(.3,.6,.4,1) both}
 .zone .card.def.enter{animation:enterd .62s cubic-bezier(.3,.6,.4,1) both}
 .card.enter::after{content:"";position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;animation:rim .9s ease-out both}
