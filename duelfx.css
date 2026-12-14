@@ -19,13 +19,14 @@
 
 /* ===== 場上立繪（併入 .zone.mz 內部，零 JS 輪詢） ===== */
 .zone.mz .zsd{
-  position:absolute;left:50%;top:50%;width:0;height:0;
+  /* 旋轉支點放在立繪腳底（卡片下緣附近），整張立繪都在卡面前方，不會有半身沉到卡片後面被切掉 */
+  position:absolute;left:50%;top:calc(50% + var(--ch) * .42);width:0;height:0;
   pointer-events:none;z-index:4;transform-style:preserve-3d;
-  transform:translateZ(3px) rotateX(calc(-1 * var(--tilt)));
+  transform:translateZ(8px) rotateX(calc(-1 * var(--tilt)));
   transition:opacity .2s ease-out;
 }
 .zone.mz .zsd .pose{
-  position:absolute;left:0;bottom:calc(var(--ch) * -.42);
+  position:absolute;left:0;bottom:0;
   width:calc(var(--cw) * .96);height:calc(var(--ch) * 1.12);
   translate:-50% 0;display:flex;justify-content:center;align-items:flex-end;
   transform-origin:50% 100%;will-change:transform,opacity;
@@ -70,15 +71,15 @@
   display:flex;align-items:baseline;justify-content:center;
   font-variant-numeric:tabular-nums;
   transform-origin:50% 100%;
-  transform:translateX(-50%) translateZ(6px) rotateX(calc(-1 * var(--tilt)));
+  transform:translateX(-50%) translateZ(12px) rotateX(calc(-1 * var(--tilt)));
   visibility:visible!important;pointer-events:none;
   white-space:nowrap;
 }
 .zone.mz .stat.pop{animation:statPop 220ms 60ms cubic-bezier(.18,1.45,.36,1) both}
 @keyframes statPop{
-  0%{transform:translateX(-50%) translateZ(6px) rotateX(calc(-1 * var(--tilt))) scale(.25);opacity:0}
-  70%{transform:translateX(-50%) translateZ(6px) rotateX(calc(-1 * var(--tilt))) scale(1.14);opacity:1}
-  100%{transform:translateX(-50%) translateZ(6px) rotateX(calc(-1 * var(--tilt))) scale(1);opacity:1}
+  0%{transform:translateX(-50%) translateZ(12px) rotateX(calc(-1 * var(--tilt))) scale(.25);opacity:0}
+  70%{transform:translateX(-50%) translateZ(12px) rotateX(calc(-1 * var(--tilt))) scale(1.14);opacity:1}
+  100%{transform:translateX(-50%) translateZ(12px) rotateX(calc(-1 * var(--tilt))) scale(1);opacity:1}
 }
 
 /* ===== 可選目標／已選目標高亮 ===== */
@@ -206,6 +207,18 @@ body.port #phaseBtn.flip{animation-name:pbflipP}
   color:#041c24;background:radial-gradient(circle at 38% 34%,#ffffff 0%,#7ef4ff 56%,#1490b8 100%);
   border:2px solid #ffffff;box-shadow:0 3px 8px rgba(0,0,0,.7);
 }
+.zone > .zbadge{
+  position:absolute;z-index:7;right:calc(var(--cw) * -.06);top:calc(var(--ch) * .02);
+  width:calc(var(--cw) * .36);height:calc(var(--cw) * .36);min-width:20px;min-height:20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;pointer-events:none;
+  font-family:var(--serif),serif;font-style:normal;font-weight:900;font-size:max(11px,calc(var(--cw) * .2));line-height:1;
+  color:#041c24;background:radial-gradient(circle at 38% 34%,#ffffff 0%,#7ef4ff 56%,#1490b8 100%);
+  border:2px solid #ffffff;box-shadow:0 3px 8px rgba(0,0,0,.7);
+  transform-origin:50% 100%;transform:translateZ(14px) rotateX(calc(-1 * var(--tilt)));
+  animation:zbIn .22s cubic-bezier(.2,1.5,.4,1) both;
+}
+.zone > .zbadge.trap{color:#2b041c;background:radial-gradient(circle at 38% 34%,#ffffff 0%,#ff8ce0 56%,#b81878 100%)}
+@keyframes zbIn{from{opacity:0;scale:.3}to{opacity:1;scale:1}}
 .v27-card-chbadge.trap{
   color:#2b041c;background:radial-gradient(circle at 38% 34%,#ffffff 0%,#ff8ce0 56%,#b81878 100%);
 }
@@ -221,12 +234,12 @@ body.port #phaseBtn.flip{animation-name:pbflipP}
   position:absolute;translate:-50% -50%;pointer-events:none;z-index:26;
   perspective:700px;will-change:transform,opacity;
 }
-.v27-draw-card .dc-in{position:relative;width:100%;height:100%;transform-style:preserve-3d;border-radius:7px;will-change:transform}
+.v27-draw-card .dc-in{position:relative;width:100%;height:100%;border-radius:7px;will-change:transform}
 .v27-draw-card .dc-f,.v27-draw-card .dc-b{
-  position:absolute;inset:0;border-radius:inherit;backface-visibility:hidden;
+  position:absolute;inset:0;border-radius:inherit;
   background:center/cover no-repeat;box-shadow:0 0 0 2px rgba(255,246,214,.92),0 10px 24px rgba(0,0,0,.72);
 }
-.v27-draw-card .dc-b{transform:rotateY(180deg)}
+.v27-draw-card .dc-b{z-index:1}
 .v27-sum-shadow{
   position:absolute;translate:-50% -50%;pointer-events:none;z-index:23;border-radius:50%;
   background:radial-gradient(ellipse at 50% 50%,rgba(0,4,14,.86) 0%,rgba(0,6,20,.5) 55%,transparent 76%);

@@ -420,7 +420,7 @@ function syncZoneCard(zone, c, zt) {
   rec.chips.forEach(ch => keep.add(ch));
   for (let ch = zone.lastChild; ch;) {
     const prev = ch.previousSibling;
-    if (!keep.has(ch) && !(ch.classList && ch.classList.contains('glyph'))) ch.remove();
+    if (!keep.has(ch) && !(ch.classList && (ch.classList.contains('glyph') || ch.classList.contains('zbadge')))) ch.remove();
     ch = prev;
   }
 
@@ -1241,13 +1241,31 @@ async function play(e, nextView, clashMeta) {
           }
         }
       }
-      const fieldEl = e.u ? elOf(e.u) : null;
+      // 發動卡的所在格：先看目前畫面（V），再看結算後（nextView）；手牌發動的魔法會在 nextView 落到魔陷格
+      let actZone = null, onFieldNow = false;
+      if (e.k === 'act' && e.u) {
+        const side = e.p === me ? 0 : 1;
+        [V, nextView].some((src, si) => {
+          const pl = src && src.pl && src.pl[e.p];
+          if (!pl) return false;
+          return ['sz', 'mz'].some(zt => {
+            const idx = (pl[zt] || []).findIndex(c => c && c.u === e.u);
+            if (idx < 0) return false;
+            actZone = ZONE_NODES[side][zt][idx] || null;
+            if (si === 0) onFieldNow = true;
+            return !!actZone;
+          });
+        });
+      }
+      const fieldEl = (e.u ? elOf(e.u) : null) || (actZone && onFieldNow ? (actZone.querySelector('.card') || actZone) : null);
       const inMyHand = e.u ? document.querySelector('#h0 [data-u="' + e.u + '"]') : null;
-      const fromHand = e.k === 'act' && !fieldEl && (!!inMyHand || (e.chained && dd.kind === 'm' && V && V.pl && V.pl[e.p] && !V.pl[e.p].gy.includes(e.i)));
+      // 只有「手牌怪獸效果（手坑）」走手牌序列；手牌直接發動的魔陷改在它落下的那一格播
+      const fromHand = e.k === 'act' && !fieldEl && !(actZone && dd.kind !== 'm') && (!!inMyHand || (e.chained && dd.kind === 'm' && V && V.pl && V.pl[e.p] && !V.pl[e.p].gy.includes(e.i)));
+      if (e.k === 'act' && !zoneEl) zoneEl = actZone;
       if (fromHand) HAND_ACT_SIDES.add(e.p === me ? 0 : 1);
       await FWDIR.play(e, {
         signal, actionId, opp, zoneEl, def,
-        fieldEl,
+        fieldEl: fieldEl || (e.k === 'act' && !fromHand ? actZone : null),
         wasFaceDown: !!(fieldEl && (fieldEl.classList.contains('fd') || fieldEl.classList.contains('own-fd'))),
         fromHand,
         srcEl: inMyHand || $('#h' + (e.p === me ? 0 : 1)),

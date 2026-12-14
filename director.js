@@ -465,10 +465,14 @@ function playCardVfx(cardId, x, y, opt) {
 
 /* ---------- 連鎖徽章與光束清理 ---------- */
 function setCardChainBadge(cardEl, num, isTrap) {
-  if (!cardEl || !num || !isBig()) return null;
-  const r = measureEl(cardEl);
-  if (!r || r.w < 4) return null;
-  const b = at(mk('v27-card-chbadge' + (isTrap ? ' trap' : ''), null, String(num)), r.x + r.w * 0.34, r.y - r.h * 0.34);
+  if (!cardEl || !num) return null;
+  // 掛在卡片所在的格子上（跟著場地一起動，不會飄在畫面固定位置）
+  const zone = (cardEl.closest && cardEl.closest('.zone')) || cardEl;
+  zone.querySelectorAll(':scope > .zbadge').forEach(o => { o.remove(); CARD_BADGES.delete(o); });
+  const b = document.createElement('i');
+  b.className = 'zbadge' + (isTrap ? ' trap' : '');
+  b.textContent = String(num);
+  zone.appendChild(b);
   CARD_BADGES.add(b);
   return b;
 }
@@ -773,7 +777,9 @@ async function seqDraw(e, ctx, signal) {
   const dxH = gapX - a.x, dyH = hoverY - a.y, dyS = gapY - a.y;
   try {
     await Promise.all([
-      animSig(dcIn, [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0deg)' }], { duration: flyMs, easing: 'cubic-bezier(.22,.88,.32,1)', fill: 'forwards' }, signal),
+      // 2D 翻牌（scaleX 壓扁→換面→展開）：Safari 的 3D 背面隱藏不可靠，會一直看到卡背
+      animSig(dcIn, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(.04)', offset: 0.5 }, { transform: 'scaleX(1)' }], { duration: flyMs, easing: 'ease-in-out', fill: 'forwards' }, signal),
+      animSig(wrap.querySelector('.dc-b'), [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], { duration: flyMs, fill: 'forwards' }, signal),
       animSig(wrap, [{ transform: 'translate(0,0) scale(' + (a.w / cw).toFixed(3) + ')', opacity: 0.9 }, { transform: 'translate(' + dxH.toFixed(1) + 'px,' + dyH.toFixed(1) + 'px) scale(1.6)', opacity: 1 }], { duration: flyMs, easing: 'cubic-bezier(.18,.88,.3,1)', fill: 'forwards' }, signal)
     ]);
     if (signal && signal.aborted) return;
@@ -875,11 +881,8 @@ async function seqShow(e, ctx, signal) {
       if (FXS()) FXS().trail(sr.x, riseY, chainPt.x, chainPt.y, { tex: 'p_glow', count: 24, color: '#48dcff', dur: 0.34 * T, tag: 'handact' });
       await animSig(cd, [{ transform: 'translate(0,' + (riseY - sr.y).toFixed(1) + 'px) scale(1.3)', opacity: 1 }, { transform: 'translate(0,' + (riseY - sr.y - 18).toFixed(1) + 'px) scale(.78)', opacity: 0 }], { duration: Math.max(65, Math.round(150 * T)), easing: 'ease-in', fill: 'forwards' }, signal);
       if (FXS()) FXS().flash({ x: chainPt.x, y: chainPt.y, size: 84, color: '#5ef0ff', alpha: 0.85, dur: 0.16 * T, tag: 'handact' });
-      if (ctx.chainNum) {
-        const b = at(mk('v27-card-chbadge', null, String(ctx.chainNum)), chainPt.x, chainPt.y);
-        CARD_BADGES.add(b);
-      }
-      playCardVfx(e.i, innerWidth * 0.5, innerHeight * 0.46, { scale: 0.92, tag: 'handact' });
+      // 連鎖編號已由右側連鎖列顯示，這裡不再另外放圓鈕；卡片專屬特效在卡片升起的位置播
+      playCardVfx(e.i, sr.x, riseY, { scale: 0.92, tag: 'handact' });
     } finally { rmNode(cd); }
     return;
   }
@@ -888,11 +891,12 @@ async function seqShow(e, ctx, signal) {
   if (e.k === 'act' && (dd.kind === 's' || dd.kind === 't') && ctx.fieldEl) {
     const isTrap = dd.kind === 't';
     snd(isTrap ? 'trap' : 'spell');
+    if (ctx.chainNum) setCardChainBadge(ctx.fieldEl, ctx.chainNum, isTrap);
     const r = measureEl(ctx.fieldEl);
     if (!r || !isBig()) { await waitSig(80 * T, signal); return; }
     const col = isTrap ? '#e848a8' : '#2ee8c2';
     if (ctx.wasFaceDown) {
-      await animSig(ctx.fieldEl, [{ transform: 'rotateY(180deg) scale(1.06)' }, { transform: 'rotateY(0deg) scale(1)' }], { duration: Math.max(65, Math.round(150 * T)), easing: 'ease-out' }, signal);
+      await animSig(ctx.fieldEl, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(.05) scaleY(1.06)', offset: 0.5 }, { transform: 'scaleX(1)' }], { duration: Math.max(90, Math.round(180 * T)), easing: 'ease-in-out' }, signal);
       if (signal && signal.aborted) return;
     }
     const fx = FXS();
@@ -902,7 +906,6 @@ async function seqShow(e, ctx, signal) {
       if (signal && signal.aborted) return;
       fx.flash({ x: r.x, y: r.y, size: Math.max(r.w, r.h) * 1.7, color: '#ffffff', alpha: 0.92, dur: 0.14 * T, tag: 'stact' });
       fx.ring(r.x, r.y, { tex: isTrap ? 'ring_trap' : 'ring_spell', size0: r.w * 0.7, size1: r.w * 2.8, rotDeg: 24, color: col, dur: 0.46 * T, tag: 'stact' });
-      if (ctx.chainNum) setCardChainBadge(ctx.fieldEl, ctx.chainNum, isTrap);
       playCardVfx(e.i, r.x, r.y, { scale: 0.95, tag: 'stact' });
     }
     await waitSig(Math.round(240 * T), signal);
@@ -912,6 +915,7 @@ async function seqShow(e, ctx, signal) {
   // 4. 反轉 / 場上怪獸效果發動 / 放置
   snd(e.k === 'flip' ? 'summon' : e.k === 'place' ? 'place' : 'spell');
   const el = ctx.fieldEl || ctx.zoneEl;
+  if (e.k === 'act' && ctx.chainNum && el) setCardChainBadge(el, ctx.chainNum, false);
   const r = el ? measureEl(el) : sideCenter(!opp);
   if (r && isBig() && FXS()) {
     FXS().flash({ x: r.x, y: r.y, size: 120, color: opp ? '#ff80be' : '#ffe888', alpha: 0.8, dur: 0.18 * T, tag: 'show' });
@@ -1232,25 +1236,28 @@ async function seqClash(e, ctx, signal) {
       // 跳出畫面再俯衝：lift 後退 8% (140ms) → 飛出遠離目標的邊緣 (110ms) → 停 75ms → 拖長條殘影直衝 (70ms)
       const sh = at(sz(mk('v27-sum-shadow'), ra.w * 0.96, ra.h * 0.28), ra.x, ra.y + ra.h * 0.34);
       const backX = -nx * ra.h * 0.16, backY = -ny * ra.h * 0.16 - ra.h * 0.38;
-      const offX = -nx * (innerHeight * 0.72), offY = -ny * (innerHeight * 0.72);
+      // 高高躍起（留在畫面內，玩家看得到）→ 蓄力停頓 → 拖殘影直衝目標
+      const upY = -ra.h * 1.1 - ny * ra.h * 0.4;
+      const offX = clamp(ra.x - nx * ra.h * 0.5, 40, innerWidth - 40) - ra.x;
+      const offY = clamp(ra.y + upY, 70, innerHeight - 90) - ra.y;
       try {
         await animSig(proxy, [
           { transform: 'translate(0,0) scale(1)', opacity: 1 },
           { transform: 'translate(' + backX.toFixed(1) + 'px,' + backY.toFixed(1) + 'px) scale(1.12)', opacity: 1 }
-        ], { duration: Math.max(55, Math.round(140 * T)), easing: 'ease-out', fill: 'forwards' }, signal);
+        ], { duration: Math.max(70, Math.round(140 * T)), easing: 'ease-out', fill: 'forwards' }, signal);
         if (signal && signal.aborted) return;
         await animSig(proxy, [
           { transform: 'translate(' + backX.toFixed(1) + 'px,' + backY.toFixed(1) + 'px) scale(1.12)', opacity: 1 },
-          { transform: 'translate(' + offX.toFixed(1) + 'px,' + offY.toFixed(1) + 'px) scale(1.25)', opacity: 0 }
-        ], { duration: Math.max(45, Math.round(110 * T)), easing: 'ease-in', fill: 'forwards' }, signal);
+          { transform: 'translate(' + offX.toFixed(1) + 'px,' + offY.toFixed(1) + 'px) scale(1.3)', opacity: 1 }
+        ], { duration: Math.max(70, Math.round(150 * T)), easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }, signal);
         if (signal && signal.aborted) return;
-        await waitSig(Math.max(30, Math.round(75 * T)), signal);
+        await waitSig(Math.max(40, Math.round(90 * T)), signal);
         if (signal && signal.aborted) return;
-        if (FXS()) FXS().trail(ra.x + offX * 0.45, ra.y + offY * 0.45, rb.x, rb.y, { tex: 'p_glow', count: 22, color: ctx.mine ? '#ffd060' : '#ff68b4', dur: 0.24 * T, tag: 'hit' });
+        if (FXS()) FXS().trail(ra.x + offX, ra.y + offY, rb.x, rb.y, { tex: 'p_glow', count: 22, color: ctx.mine ? '#ffd060' : '#ff68b4', dur: 0.3 * T, tag: 'hit' });
         await animSig(proxy, [
-          { transform: 'translate(' + (offX * 0.45).toFixed(1) + 'px,' + (offY * 0.45).toFixed(1) + 'px) scale(1.22)', opacity: 0.95 },
+          { transform: 'translate(' + offX.toFixed(1) + 'px,' + offY.toFixed(1) + 'px) scale(1.3)', opacity: 1 },
           { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(1.08)', opacity: 1 }
-        ], { duration: Math.max(40, Math.round(72 * T)), easing: 'cubic-bezier(.15,.9,.3,1)', fill: 'forwards' }, signal);
+        ], { duration: Math.max(60, Math.round(130 * T)), easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }, signal);
       } finally { rmNode(sh); }
     } else {
       // 近戰俯衝衝撞
