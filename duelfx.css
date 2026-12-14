@@ -346,6 +346,15 @@ body.embedded.narrow #gearMenu{left:104px}
 body.embedded.port #gearMenu{top:104px}
 #stands .pose.struck img{animation:figStruck .45s ease-out}
 @keyframes figStruck{0%,100%{transform:none;filter:none}20%{transform:translateX(-6%) rotate(-4deg);filter:brightness(2.2)}45%{transform:translateX(5%) rotate(3deg)}70%{transform:translateX(-2%)}}
-/* ===== 程序化 Canvas 動效圖層（00GameDevs 風格加法光暈／粒子／法陣／煙花） ===== */
-#fxc{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:38}
-@media (prefers-reduced-motion:reduce){#fxc{display:none!important}}
+/* ===== 落位動效（Codex Shift Duel landing 移植） ===== */
+.land28{position:absolute;translate:-50% -50%;pointer-events:none;z-index:6;will-change:transform}
+.land28 .li{position:relative;width:100%;height:100%;border-radius:6px;will-change:transform}
+.land28 .lf,.land28 .lb{position:absolute;inset:0;border-radius:inherit;background:center/cover no-repeat;box-shadow:0 0 0 2px rgba(255,246,214,.92),0 10px 24px rgba(0,0,0,.7)}
+.land28 .lb{z-index:1}
+.vfx.v-runering{mix-blend-mode:screen;animation:runeSpin var(--rd,600ms) linear both}
+.vfx.v-runering.cyan{filter:hue-rotate(40deg) saturate(1.4) brightness(1.3)}
+.vfx.v-runering.pink{filter:hue-rotate(-120deg) saturate(1.6) brightness(1.2)}
+.vfx.v-runering.gold{filter:hue-rotate(-60deg) saturate(1.3) brightness(1.35)}
+@keyframes runeSpin{0%{opacity:0;transform:scale(.86) rotate(0)}25%{opacity:1}65%{opacity:1}100%{opacity:0;transform:scale(1.04) rotate(230deg)}}
+.vfx.v-pillar.v-soft{filter:opacity(.38);mix-blend-mode:screen}
+@media (prefers-reduced-motion:reduce){.land28,.vfx.v-runering,.vfx.v-pillar.v-soft{display:none!important}}
