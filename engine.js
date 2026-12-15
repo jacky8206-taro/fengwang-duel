@@ -1,7 +1,7 @@
 /* 封王決鬥 — 規則引擎（瀏覽器與 Node 共用） */
 (function (root) {
 'use strict';
-const TYPES = ['行動派', '技術派', '蒸汽派', '投資派', '智謀派', '鍊金派', '西趴派', '菜鳥派', '帝王派', '獸族'];
+const TYPES = ['行動派', '技術派', '蒸汽派', '投資派', '智謀派', '鍊金派', '西趴派', '菜鳥派', '帝王派', '野性派', '權謀派', '磐石派', '雷霆派', '蟲群派', '烈火派', '飛羽派'];
 const D = {};
 const M = (img, name, attr, lvl, type, atk, def, fx, flip) => { D[img] = { img, name, kind: 'm', attr, lvl, type, atk, def, fx, flip: !!flip }; };
 const S = (img, name, sub, fx) => { D[img] = { img, name, kind: 's', sub, fx }; };
@@ -47,16 +47,16 @@ T(38, '一片接一片・真香', 'normal', 'dust');
 T(39, '吧檯機王', 'normal', 'ring');
 T(40, '發薪日', 'cont', 'call');
 /* 牙寶衍生物：黃、藍、紅、綠四色，規則完全相同 */
-for (let k = 41; k <= 44; k++) D[k] = { img: k, name: '牙寶衍生物', kind: 'm', attr: '地', lvl: 1, type: '獸族', atk: 0, def: 0, fx: 'token', token: true, noTrib: true };
+for (let k = 41; k <= 44; k++) D[k] = { img: k, name: '牙寶衍生物', kind: 'm', attr: '地', lvl: 1, type: '野性派', atk: 0, def: 0, fx: 'token', token: true, noTrib: true };
 /* ---------- 第一波（45–64） ---------- */
-M(45, '情報收集擔當', '闇', 3, '智謀派', 1000, 600, 'sangan');
+M(45, '情報收集擔當', '闇', 3, '權謀派', 1000, 600, 'sangan');
 M(46, '混沌企劃總監', '闇', 6, '智謀派', 2300, 2000, 'chaos');
-M(47, '加班番茄', '闇', 4, '菜鳥派', 1400, 1100, 'tomato');
-M(48, '打翻的罐子', '地', 2, '西趴派', 700, 600, 'jar', true);
-M(49, '滿電技師・雷電', '光', 5, '技術派', 1600, 1500, 'thunder');
-M(50, '老牌顧問', '闇', 2, '智謀派', 450, 600, 'vindictive', true);
-M(51, '年終考核官', '水', 6, '投資派', 2400, 1000, 'mobius');
-M(52, '業務王牌', '光', 5, '帝王派', 2400, 1000, 'zaborg');
+M(47, '加班番茄', '闇', 4, '西趴派', 1400, 1100, 'tomato');
+M(48, '打翻的罐子', '地', 2, '磐石派', 700, 600, 'jar', true);
+M(49, '滿電技師・雷電', '光', 5, '雷霆派', 1600, 1500, 'thunder');
+M(50, '老牌顧問', '闇', 2, '蟲群派', 450, 600, 'vindictive', true);
+M(51, '年終考核官', '水', 6, '鍊金派', 2400, 1000, 'mobius');
+M(52, '業務王牌', '光', 5, '雷霆派', 2400, 1000, 'zaborg');
 S(53, '年終大掃除', 'normal', 'hole');
 S(54, '老闆的雷霆', 'normal', 'raigeki');
 S(55, '慷慨請客', 'normal', 'charity');
@@ -71,7 +71,7 @@ T(63, '強制離職', 'normal', 'evac');
 T(64, '集體請假', 'normal', 'waboku');
 /* ---------- 第二波（65–84） ---------- */
 M(65, '蒸汽工程師', '光', 4, '蒸汽派', 1700, 1200, 'steameng');
-M(66, '蒸汽特快車', '光', 5, '蒸汽派', 2100, 1600, 'cyber');
+M(66, '蒸汽特快車', '光', 5, '技術派', 2100, 1600, 'cyber');
 M(67, '當沖達人', '闇', 3, '投資派', 1200, 800, 'daytrade');
 T(68, '融資斷頭', 'normal', 'ceasefire');
 M(69, '鍊金學徒', '水', 3, '鍊金派', 1000, 1000, 'alchapp');
@@ -80,23 +80,23 @@ M(71, '西趴主揪', '地', 4, '西趴派', 1500, 1200, 'partyhost');
 S(72, '續攤', 'normal', 'carddes');
 M(73, '實習生小組長', '水', 2, '菜鳥派', 800, 600, 'doublecost');
 S(74, '新人訓練營', 'normal', 'rookie');
-M(75, '被拍頭的菜鳥', '水', 1, '菜鳥派', 100, 100, 'frog');
-M(76, '帝王派・接班人', '闇', 6, '帝王派', 2400, 1000, 'heir');
+M(75, '被拍頭的菜鳥', '水', 1, '鍊金派', 100, 100, 'frog');
+M(76, '帝王派・接班人', '闇', 6, '烈火派', 2400, 1000, 'heir');
 S(77, '帝王的勅命', 'normal', 'edict');
 M(78, '除錯工程師', '闇', 4, '技術派', 1800, 800, 'debugger');
 M(79, '前線指揮官', '光', 3, '行動派', 1200, 400, 'commander');
-M(80, '危機處理小組', '地', 3, '智謀派', 750, 500, 'penguin', true);
-M(81, '調配師', '水', 1, '鍊金派', 200, 700, 'merchant', true);
+M(80, '危機處理小組', '地', 3, '鍊金派', 750, 500, 'penguin', true);
+M(81, '調配師', '水', 1, '蟲群派', 200, 700, 'merchant', true);
 S(82, '派系聯合會議', 'normal', 'council');
 S(83, '蒸汽動力・全開', 'cont', 'steampower');
 T(84, '停損出場', 'normal', 'stoploss');
 /* ---------- 第三波（85–104） ---------- */
-M(85, '已讀不回', '光', 3, '西趴派', 0, 1800, 'ash');
-M(86, '增殖的八卦', '地', 2, '菜鳥派', 500, 200, 'maxx');
+M(85, '已讀不回', '光', 3, '帝王派', 0, 1800, 'ash');
+M(86, '增殖的八卦', '地', 2, '蟲群派', 500, 200, 'maxx');
 M(87, '閉嘴遮罩', '光', 1, '智謀派', 0, 0, 'veiler');
-M(88, '主管突擊檢查', '闇', 1, '帝王派', 0, 0, 'droll');
-M(89, '時空清潔工', '闇', 1, '技術派', 100, 100, 'crow');
-M(90, '空降主管', '水', 7, '帝王派', 2200, 3000, 'kaiju');
+M(88, '主管突擊檢查', '闇', 1, '智謀派', 0, 0, 'droll');
+M(89, '時空清潔工', '闇', 1, '飛羽派', 100, 100, 'crow');
+M(90, '空降主管', '水', 7, '鍊金派', 2200, 3000, 'kaiju');
 S(91, '被召喚回公司', 'quick', 'cbtg');
 S(92, '三寸不爛之舌', 'normal', 'ttt');
 S(93, '禁忌的一滴咖啡', 'quick', 'droplet');
@@ -114,16 +114,16 @@ S(104, '權力真空', 'normal', 'drnm');
 /* 西趴衍生物（「西趴主揪」產生） */
 D[105] = { img: 105, name: '西趴衍生物', kind: 'm', attr: '地', lvl: 1, type: '西趴派', atk: 0, def: 0, fx: 'token', token: true };
 /* ---------- 第四波：老機台（106–122） ---------- */
-M(106, '祖傳巨型機台', '地', 8, '蒸汽派', 3000, 3000, 'agiant');
-M(107, '老機台・暗黑巨型機台', '闇', 7, '蒸汽派', 2800, 2000, 'adark');
-M(108, '老機台・小齒輪', '地', 2, '蒸汽派', 100, 800, 'agear');
-M(109, '老機台・操作員', '地', 4, '蒸汽派', 1300, 1300, 'asoldier');
-M(110, '老機台・調度員', '地', 4, '蒸汽派', 1700, 1200, 'awyvern');
-M(111, '老機台・搬運工', '地', 4, '蒸汽派', 1400, 1100, 'atank');
-M(112, '老機台・維修技師', '地', 4, '蒸汽派', 1500, 1500, 'aengineer');
-M(113, '老機台・巡場警犬', '地', 3, '蒸汽派', 1000, 1000, 'ahound');
-M(114, '老機台・蒸汽巨龍號', '地', 7, '蒸汽派', 2600, 2000, 'adragon');
-M(115, '老機台・鋼鐵猛獸', '地', 6, '蒸汽派', 2000, 2000, 'abeast');
+M(106, '祖傳巨型機台', '地', 8, '技術派', 3000, 3000, 'agiant');
+M(107, '老機台・暗黑巨型機台', '闇', 7, '技術派', 2800, 2000, 'adark');
+M(108, '老機台・小齒輪', '地', 2, '技術派', 100, 800, 'agear');
+M(109, '老機台・操作員', '地', 4, '技術派', 1300, 1300, 'asoldier');
+M(110, '老機台・調度員', '地', 4, '技術派', 1700, 1200, 'awyvern');
+M(111, '老機台・搬運工', '地', 4, '技術派', 1400, 1100, 'atank');
+M(112, '老機台・維修技師', '地', 4, '技術派', 1500, 1500, 'aengineer');
+M(113, '老機台・巡場警犬', '地', 3, '技術派', 1000, 1000, 'ahound');
+M(114, '老機台・蒸汽巨龍號', '地', 7, '技術派', 2600, 2000, 'adragon');
+M(115, '老機台・鋼鐵猛獸', '地', 6, '技術派', 2000, 2000, 'abeast');
 S(116, '老機台・齒輪街', 'cont', 'astreet');
 S(117, '緊急開機', 'normal', 'acatapult');
 S(118, '維修保養日', 'normal', 'afactory');
@@ -132,21 +132,21 @@ S(120, '老機台大進軍', 'normal', 'amarch');
 T(121, '老機台・重新開機', 'normal', 'areboot');
 T(122, '老機台大爆炸', 'normal', 'abomb');
 /* ---------- 第五波：12 月新增（123–137） ---------- */
-M(123, '老機台・特急灌籃', '地', 10, '蒸汽派', 3000, 0, 'abullet');
-M(124, '老機台・鎮國元老', '地', 2, '蒸汽派', 500, 800, 'astatue');
+M(123, '老機台・特急灌籃', '地', 10, '技術派', 3000, 0, 'abullet');
+M(124, '老機台・鎮國元老', '地', 2, '技術派', 500, 800, 'astatue');
 S(125, '緊急輪值班表', 'quick', 'urgentsch');
 S(126, '特別輪值班表', 'normal', 'specialsch');
 S(127, '轉車調度場', 'cont', 'switchyard');
 S(128, '摸魚之壺', 'normal', 'slothpot');
-M(129, '茶水間八卦・輕風', '光', 4, '西趴派', 100, 600, 'fuwalos');
-M(130, '茶水間八卦・流水', '水', 4, '西趴派', 100, 600, 'purulia');
-M(131, '無腦小幽靈', '地', 3, '智謀派', 0, 1800, 'belle');
-M(132, '回春小球莖', '地', 1, '鍊金派', 100, 100, 'bulb');
-M(133, '流程亂改大師', '地', 3, '智謀派', 900, 1400, 'revsync');
-M(134, '老機台・拍桌指揮官', '地', 4, '蒸汽派', 500, 2000, 'acmd');
+M(129, '茶水間八卦・輕風', '光', 4, '飛羽派', 100, 600, 'fuwalos');
+M(130, '茶水間八卦・流水', '水', 4, '鍊金派', 100, 600, 'purulia');
+M(131, '無腦小幽靈', '地', 3, '帝王派', 0, 1800, 'belle');
+M(132, '回春小球莖', '地', 1, '西趴派', 100, 100, 'bulb');
+M(133, '流程亂改大師', '地', 3, '技術派', 900, 1400, 'revsync');
+M(134, '老機台・拍桌指揮官', '地', 4, '技術派', 500, 2000, 'acmd');
 S(135, '老機台・要塞', 'cont', 'afortress');
 T(136, '老機台・決鬥場', 'cont', 'aduel');
-D[137] = { img: 137, name: '班次表衍生物', kind: 'm', attr: '地', lvl: 10, type: '蒸汽派', atk: 3000, def: 3000, fx: 'token', token: true };
+D[137] = { img: 137, name: '班次表衍生物', kind: 'm', attr: '地', lvl: 10, type: '技術派', atk: 3000, def: 3000, fx: 'token', token: true };
 [106, 114, 115].forEach(i => { D[i].noSS = true; }); // 不能特殊出勤
 /* 「老機台」系列：卡名含「老機台」，或「祖傳巨型機台」 */
 const isAnc = c => !!c && (c.d.name.indexOf('老機台') >= 0 || c.d.fx === 'agiant');
@@ -478,9 +478,9 @@ class Duel {
         }
       }
     }
-    // 轉車調度場①（等級 10 地屬性蒸汽派）與 老機台・拍桌指揮官②（祖傳巨型機台）誘發
+    // 轉車調度場①（等級 10 地屬性技術派）與 老機台・拍桌指揮官②（祖傳巨型機台）誘發
     for (let ownerP = 0; ownerP < 2; ownerP++) {
-      if (cards.some(c => c.loc === 'mz' && c.fu && c.ctl === ownerP && c.d.attr === '地' && c.d.type === '蒸汽派' && this.lvl(c) === 10)) {
+      if (cards.some(c => c.loc === 'mz' && c.fu && c.ctl === ownerP && c.d.attr === '地' && c.d.type === '技術派' && this.lvl(c) === 10)) {
         const sy = this.st(ownerP).find(s => s.fu && s.d.fx === 'switchyard' && !this.nameNeg(s.d.name));
         if (sy && !this.oncePT(ownerP, 'switchyard')) this.pendingTrig.push({ k: 'switchyard1', c: sy, p: ownerP });
       }
@@ -497,8 +497,8 @@ class Duel {
   /* 上級出勤需要的祭品數與祭品價值 */
   tribNeed(c, p) {
     const base = c.d.lvl >= 7 ? 2 : c.d.lvl >= 5 ? 1 : 0; if (p == null || !base) return base;
-    // 蒸汽巨龍號：我方沒有同仁，或只有表側蒸汽派同仁時，不用祭品
-    if (c.d.fx === 'adragon' && !this.nameNeg(c.d.name) && this.mon(p).every(m => m.fu && m.d.type === '蒸汽派')) return 0;
+    // 蒸汽巨龍號：我方沒有同仁，或只有表側技術派同仁時，不用祭品
+    if (c.d.fx === 'adragon' && !this.nameNeg(c.d.name) && this.mon(p).every(m => m.fu && m.d.type === '技術派')) return 0;
     // 齒輪街：「老機台」同仁需要的祭品減少 1 位
     if (isAncMon(c) && this.st(p).some(s => s.fu && s.d.fx === 'astreet' && !this.nameNeg(s.d.name))) return base - 1;
     return base;
@@ -760,14 +760,14 @@ class Duel {
         await this.chain({ p: c.ctl, card: c, mon: true, label: nm(c) + '的效果', targets: t, async resolve() { if (t[0].loc === 'sz') G.destroy(t[0]); } }, { type: 'effect', desc: nm(c) + '戰鬥破壞對方同仁' });
       } else if (tr.k === 'urgentsch2') {
         if (c.loc !== 'gy' || this.oncePT(p, 'urgentsch2') || this.noAdd === this.turn) continue;
-        const cs0 = this.P[p].deck.filter(x => x.d.kind === 'm' && x.d.type === '蒸汽派' && x.d.lvl === 10);
+        const cs0 = this.P[p].deck.filter(x => x.d.kind === 'm' && x.d.type === '技術派' && x.d.lvl === 10);
         if (!cs0.length) continue;
         this.markPT(p, 'urgentsch2');
         await this.chain({
           p, card: c, label: nm(c) + '的效果', tags: ['search'], targets: [],
           async resolve() {
-            const cs = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.type === '蒸汽派' && x.d.lvl === 10); if (!cs.length) return;
-            const t = await G.pick(p, '從牌組選擇 1 位等級 10 的蒸汽派同仁加入手牌', G.uniq(cs), 1, 1, false, { tag: 'search' });
+            const cs = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.type === '技術派' && x.d.lvl === 10); if (!cs.length) return;
+            const t = await G.pick(p, '從牌組選擇 1 位等級 10 的技術派同仁加入手牌', G.uniq(cs), 1, 1, false, { tag: 'search' });
             if (G.deckToHand(t[0], p)) { G.shuffle(G.P[p].deck); G.log(G.who(p) + ' 將 ' + nm(t[0]) + ' 加入手牌'); }
           }
         }, { type: 'effect', desc: '蓋放的' + nm(c) + '送去休假區' });
@@ -1020,15 +1020,15 @@ class Duel {
     }
     this.phase = 'end'; this.fx({ t: 'phase', p, ph: 'end' });
     await this.chain(null, { type: 'open', only: 1 - p, desc: '對方的結束階段' });
-    // 老機台・特急灌籃③：送去休假區的回合結束階段回收 1 位其他蒸汽派同仁
+    // 老機台・特急灌籃③：送去休假區的回合結束階段回收 1 位其他技術派同仁
     for (const q of [p, 1 - p]) {
       const bullets = this.P[q].gy.filter(x => x.d.fx === 'abullet' && x.gyTurn === this.turn);
       for (const b of bullets) {
         if (b.loc !== 'gy' || this.oncePT(q, 'abullet3') || this.nameNeg(b.d.name)) continue;
-        const cands = this.P[q].gy.filter(x => x !== b && x.d.kind === 'm' && x.d.type === '蒸汽派');
+        const cands = this.P[q].gy.filter(x => x !== b && x.d.kind === 'm' && x.d.type === '技術派');
         if (!cands.length) continue;
-        if (!await this.yesno(q, '發動' + nm(b) + '的效果，把休假區 1 位蒸汽派同仁加入手牌？', b.img, 'trig')) continue;
-        const t = await this.pick(q, '選擇休假區 1 位此卡以外的蒸汽派同仁加入手牌', cands, 1, 1, false, { tag: 'faith' });
+        if (!await this.yesno(q, '發動' + nm(b) + '的效果，把休假區 1 位技術派同仁加入手牌？', b.img, 'trig')) continue;
+        const t = await this.pick(q, '選擇休假區 1 位此卡以外的技術派同仁加入手牌', cands, 1, 1, false, { tag: 'faith' });
         this.markPT(q, 'abullet3');
         const G = this;
         await this.chain({
@@ -1124,7 +1124,7 @@ class Duel {
   /* 對方場上只剩不能被選為攻擊對象的同仁時，無法攻擊；同時檢查緊急輪值班表①與特急灌籃②限制 */
   attackable(p) { const foes = this.mon(1 - p); return foes.filter(t => !(t.d.fx === 'commander' && this.on(t) && foes.length > 1)); }
   canAttack(p, a) {
-    if (this.atkOnlySteam[p] === this.turn && a.d.type !== '蒸汽派') return false;
+    if (this.atkOnlySteam[p] === this.turn && a.d.type !== '技術派') return false;
     if (a.d.fx === 'abullet' && this.on(a) && this.mon(p).concat(this.st(p)).filter(x => x !== a).length < 2) return false;
     const foes = this.mon(1 - p); return !foes.length || this.attackable(p).length > 0;
   }
@@ -1968,8 +1968,8 @@ const HIGN = {
     act: async (G, p, c) => crowAct(G, p, c)
   },
   abullet: {
-    label: '效果：我方僅地屬性蒸汽派時從手牌特殊出勤',
-    cond: (G, p, c) => !G.oncePT(p, 'abullet1') && G.freeM(p) >= 0 && G.canSS(p, c) && G.mon(p).length > 0 && G.mon(p).every(m => m.fu && m.d.attr === '地' && m.d.type === '蒸汽派'),
+    label: '效果：我方僅地屬性技術派時從手牌特殊出勤',
+    cond: (G, p, c) => !G.oncePT(p, 'abullet1') && G.freeM(p) >= 0 && G.canSS(p, c) && G.mon(p).length > 0 && G.mon(p).every(m => m.fu && m.d.attr === '地' && m.d.type === '技術派'),
     act: async (G, p, c) => ({
       async cost() { G.markPT(p, 'abullet1'); },
       async resolve() {
@@ -2061,11 +2061,11 @@ const FQ = {
   adragon: {
     cond: (G, p, c, ctx, links) => {
       const l = lastL(links); if (!l || !l.isCard || l.p === p || l.negated || G.oncePT(p, 'adragon' + c.uid)) return false;
-      return l.card.d.kind !== 'm' && G.mon(p).some(m => m !== c && m.fu && m.d.type === '蒸汽派');
+      return l.card.d.kind !== 'm' && G.mon(p).some(m => m !== c && m.fu && m.d.type === '技術派');
     },
     act: async (G, p, c, ctx, links) => {
       const l = lastL(links);
-      const tr = await G.pick(p, '選擇我方 1 位蒸汽派同仁解放，讓' + l.label + '的發動無效並破壞', G.mon(p).filter(m => m !== c && m.fu && m.d.type === '蒸汽派'), 1, 1, true, { tag: 'tribute' }); if (!tr) return null;
+      const tr = await G.pick(p, '選擇我方 1 位技術派同仁解放，讓' + l.label + '的發動無效並破壞', G.mon(p).filter(m => m !== c && m.fu && m.d.type === '技術派'), 1, 1, true, { tag: 'tribute' }); if (!tr) return null;
       return {
         async cost() { G.markPT(p, 'adragon' + c.uid); G.log(G.who(p) + ' 解放了 ' + nm(tr[0])); G.sendGY(tr[0]); G.cleanup(); },
         async resolve() { if (l.negated) return; l.negated = true; G.log(l.label + ' 的發動被無效'); if (l.card.loc === 'sz') G.destroy(l.card); }
@@ -2118,8 +2118,8 @@ async function aduel2Act(G, p, c, keepCard) {
 }
 const STIGN = {
   switchyard: {
-    label: '效果：捨棄 1 張手牌，檢索等級 10 地屬性蒸汽派',
-    cond: (G, p) => !G.oncePT(p, 'switchyard') && G.noAdd !== G.turn && G.P[p].hand.length > 0 && G.P[p].deck.some(x => x.d.kind === 'm' && x.d.attr === '地' && x.d.type === '蒸汽派' && x.d.lvl === 10),
+    label: '效果：捨棄 1 張手牌，檢索等級 10 地屬性技術派',
+    cond: (G, p) => !G.oncePT(p, 'switchyard') && G.noAdd !== G.turn && G.P[p].hand.length > 0 && G.P[p].deck.some(x => x.d.kind === 'm' && x.d.attr === '地' && x.d.type === '技術派' && x.d.lvl === 10),
     act: async (G, p, c) => {
       const d = await G.pick(p, '選擇 1 張手牌捨棄作為代價', G.P[p].hand, 1, 1, true, { tag: 'cost' }); if (!d) return null;
       return {
@@ -2127,8 +2127,8 @@ const STIGN = {
         async cost() { G.markPT(p, 'switchyard'); G.log(G.who(p) + ' 捨棄了 ' + nm(d[0])); G.sendGY(d[0]); },
         async resolve() {
           if (c.loc !== 'sz' || !c.fu) return;
-          const cs = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.attr === '地' && x.d.type === '蒸汽派' && x.d.lvl === 10); if (!cs.length) return;
-          const t = await G.pick(p, '從牌組選擇 1 位等級 10 的地屬性蒸汽派同仁加入手牌', G.uniq(cs), 1, 1, false, { tag: 'search' });
+          const cs = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.attr === '地' && x.d.type === '技術派' && x.d.lvl === 10); if (!cs.length) return;
+          const t = await G.pick(p, '從牌組選擇 1 位等級 10 的地屬性技術派同仁加入手牌', G.uniq(cs), 1, 1, false, { tag: 'search' });
           if (G.deckToHand(t[0], p)) { G.shuffle(G.P[p].deck); G.log(G.who(p) + ' 將 ' + nm(t[0]) + ' 加入手牌'); }
         }
       };
@@ -2142,16 +2142,16 @@ const STIGN = {
 };
 const GYIGN = {
   specialsch: {
-    label: '休假區效果：辭退此卡，特殊出勤等級 10 蒸汽派同仁',
+    label: '休假區效果：辭退此卡，特殊出勤等級 10 技術派同仁',
     cond: (G, p, c) => {
       if (G.oncePT(p, 'specialsch2') || G.kycooBlocks(p) || G.noSum[p] === G.turn || G.ctlCount(p) < 1) return false;
       if (G.freeM(p) < 0 && !G.mon(p).length) return false;
-      return G.P[p].gy.concat(G.P[p].rm).some(x => x.d.kind === 'm' && !x.fd && x.d.type === '蒸汽派' && x.d.lvl === 10 && G.canSS(p, x));
+      return G.P[p].gy.concat(G.P[p].rm).some(x => x.d.kind === 'm' && !x.fd && x.d.type === '技術派' && x.d.lvl === 10 && G.canSS(p, x));
     },
     act: async (G, p, c) => {
-      const pool = G.P[p].gy.concat(G.P[p].rm).filter(x => x.d.kind === 'm' && !x.fd && x.d.type === '蒸汽派' && x.d.lvl === 10 && G.canSS(p, x));
+      const pool = G.P[p].gy.concat(G.P[p].rm).filter(x => x.d.kind === 'm' && !x.fd && x.d.type === '技術派' && x.d.lvl === 10 && G.canSS(p, x));
       if (!pool.length) return null;
-      const t = await G.pick(p, '選擇休假區・被辭退的 1 位等級 10 蒸汽派同仁特殊出勤', pool, 1, 1, true, { tag: 'revive' }); if (!t) return null;
+      const t = await G.pick(p, '選擇休假區・被辭退的 1 位等級 10 技術派同仁特殊出勤', pool, 1, 1, true, { tag: 'revive' }); if (!t) return null;
       return {
         targets: t, tags: ['gyss'],
         async cost() { G.markPT(p, 'specialsch2'); G.log(G.who(p) + ' 從休假區辭退了 ' + nm(c)); G.banish(c); },
@@ -2182,7 +2182,7 @@ const GYIGN = {
   },
   revsync: {
     label: '休假區效果：牌組頂送休假區，特召並變 Lv1（決鬥中 1 次）',
-    cond: (G, p, c) => !G.oncePD(p, 'revsync') && G.P[p].deck.length > 0 && G.freeM(p) >= 0 && G.canSS(p, c) && G.mon(p).some(m => m.fu && m.d.type === '蒸汽派' && G.lvl(m) >= 7),
+    cond: (G, p, c) => !G.oncePD(p, 'revsync') && G.P[p].deck.length > 0 && G.freeM(p) >= 0 && G.canSS(p, c) && G.mon(p).some(m => m.fu && m.d.type === '技術派' && G.lvl(m) >= 7),
     act: async (G, p, c) => ({
       tags: ['gyss'],
       async cost() {
@@ -2239,10 +2239,10 @@ Object.assign(FX, {
     }
   },
   awrench: {
-    cond: (G, p) => G.mon(p).some(m => m.fu && m.d.type === '蒸汽派'),
+    cond: (G, p) => G.mon(p).some(m => m.fu && m.d.type === '技術派'),
     act: async (G, p, c) => {
-      const t = await G.pick(p, '選擇我方 1 位表側表示的蒸汽派同仁裝備', G.mon(p).filter(m => m.fu && m.d.type === '蒸汽派'), 1, 1, true, { tag: 'equipMine' }); if (!t) return null;
-      return { targets: t, async resolve() { const m = t[0]; if (m.loc === 'mz' && m.fu && m.d.type === '蒸汽派') { c.eq = m.uid; G.log(nm(m) + ' 裝備了' + nm(c) + '，攻擊力上升 600'); return true; } return false; } };
+      const t = await G.pick(p, '選擇我方 1 位表側表示的技術派同仁裝備', G.mon(p).filter(m => m.fu && m.d.type === '技術派'), 1, 1, true, { tag: 'equipMine' }); if (!t) return null;
+      return { targets: t, async resolve() { const m = t[0]; if (m.loc === 'mz' && m.fu && m.d.type === '技術派') { c.eq = m.uid; G.log(nm(m) + ' 裝備了' + nm(c) + '，攻擊力上升 600'); return true; } return false; } };
     }
   },
   amarch: searchFX(x => isAnc(x) && x.d.kind !== 'm', '從牌組選擇 1 張「老機台」魔法・陷阱卡加入手牌'),
@@ -2271,18 +2271,18 @@ Object.assign(FX, {
   urgentsch: {
     tags: ['ssdeck'],
     cond: (G, p) => !G.oncePT(p, 'urgentsch1') && G.mon(1 - p).length > G.mon(p).length && G.freeMCount(p) >= 2 && G.noSum[p] !== G.turn &&
-      G.P[p].deck.some(x => x.d.kind === 'm' && x.d.attr === '地' && x.d.type === '蒸汽派' && x.d.lvl <= 4 && G.canSS(p, x)) &&
-      G.P[p].deck.some(x => x.d.kind === 'm' && x.d.attr === '地' && x.d.type === '蒸汽派' && x.d.lvl >= 5 && G.canSS(p, x)),
+      G.P[p].deck.some(x => x.d.kind === 'm' && x.d.attr === '地' && x.d.type === '技術派' && x.d.lvl <= 4 && G.canSS(p, x)) &&
+      G.P[p].deck.some(x => x.d.kind === 'm' && x.d.attr === '地' && x.d.type === '技術派' && x.d.lvl >= 5 && G.canSS(p, x)),
     act: async (G, p) => ({
       tags: ['ssdeck'],
-      async cost() { G.markPT(p, 'urgentsch1'); G.atkOnlySteam[p] = G.turn; G.log('此回合 ' + G.who(p) + ' 只有蒸汽派同仁能宣告攻擊'); },
+      async cost() { G.markPT(p, 'urgentsch1'); G.atkOnlySteam[p] = G.turn; G.log('此回合 ' + G.who(p) + ' 只有技術派同仁能宣告攻擊'); },
       async resolve() {
         if (G.freeMCount(p) < 2 || G.noSum[p] === G.turn) return;
-        const low = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.attr === '地' && x.d.type === '蒸汽派' && x.d.lvl <= 4 && G.canSS(p, x));
-        const hi = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.attr === '地' && x.d.type === '蒸汽派' && x.d.lvl >= 5 && G.canSS(p, x));
+        const low = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.attr === '地' && x.d.type === '技術派' && x.d.lvl <= 4 && G.canSS(p, x));
+        const hi = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.attr === '地' && x.d.type === '技術派' && x.d.lvl >= 5 && G.canSS(p, x));
         if (!low.length || !hi.length) return;
-        const t1 = await G.pick(p, '從牌組選擇 1 位等級 4 以下的地屬性蒸汽派同仁（守備表示・效果無效）', G.uniq(low), 1, 1, false, { tag: 'revive' });
-        const t2 = await G.pick(p, '從牌組選擇 1 位等級 5 以上的地屬性蒸汽派同仁（守備表示・效果無效）', G.uniq(hi), 1, 1, false, { tag: 'revive' });
+        const t1 = await G.pick(p, '從牌組選擇 1 位等級 4 以下的地屬性技術派同仁（守備表示・效果無效）', G.uniq(low), 1, 1, false, { tag: 'revive' });
+        const t2 = await G.pick(p, '從牌組選擇 1 位等級 5 以上的地屬性技術派同仁（守備表示・效果無效）', G.uniq(hi), 1, 1, false, { tag: 'revive' });
         const ok1 = G.ssFromGY(t1[0], p, 'def'); if (ok1) t1[0].negPerm = true;
         const ok2 = G.ssFromGY(t2[0], p, 'def'); if (ok2) t2[0].negPerm = true;
         G.shuffle(G.P[p].deck);

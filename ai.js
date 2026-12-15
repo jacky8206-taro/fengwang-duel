@@ -96,8 +96,8 @@ function makeAI(D, opt) {
     const lethalOpen = !om.length && myDirectSum >= op.lp && v.turn > 1;
     // 預估我方本回合不含清場卡所能達到的最高打點（含手牌可通召／特召怪與蒸汽動力加成）
     const steamBoost = hand.some(h => h.i === 83) ? 500 : 0;
-    const pureSteamBoard = !mm.length || mfu.every(m => d(m.i).type === '蒸汽派');
-    const pureEarthSteam = mm.length > 0 && mfu.every(m => d(m.i).attr === '地' && d(m.i).type === '蒸汽派');
+    const pureTechBoard = !mm.length || mfu.every(m => d(m.i).type === '技術派');
+    const pureEarthTech = mm.length > 0 && mfu.every(m => d(m.i).attr === '地' && d(m.i).type === '技術派');
     let projMax = mMax;
     for (const m of mfu) {
       if (d(m.i).type === '蒸汽派' && (m.atk || 0) + steamBoost > projMax) projMax = (m.atk || 0) + steamBoost;
@@ -107,8 +107,8 @@ function makeAI(D, opt) {
       const sb = cd.type === '蒸汽派' ? steamBoost : 0;
       if (cd.kind === 'm' && cd.lvl <= 4 && !cd.flip && (cd.atk + sb) > projMax) projMax = cd.atk + sb;
       if (h.i === 66 && !mm.length && om.length && (cd.atk + sb) > projMax) projMax = cd.atk + sb;
-      if (h.i === 114 && pureSteamBoard && (cd.atk + sb) > projMax) projMax = cd.atk + sb;
-      if (h.i === 123 && pureEarthSteam && (3000 + sb) > projMax) projMax = 3000 + sb;
+      if (h.i === 114 && pureTechBoard && (cd.atk + sb) > projMax) projMax = cd.atk + sb;
+      if (h.i === 123 && pureEarthTech && (3000 + sb) > projMax) projMax = 3000 + sb;
       if (h.i === 124 && (3000 + sb) > projMax) projMax = 3000 + sb;
       if (h.i === 1 && hasLightGY && hasDarkGY && 3000 > projMax) projMax = 3000;
       if (h.i === 46 && hasLightGY && hasDarkGY && 2300 > projMax) projMax = 2300;
@@ -149,9 +149,9 @@ function makeAI(D, opt) {
     if (f === 'revsync') return -55;
     if (f === 'thunder' && hand.filter(h => h.i === cardI).length >= 2) return -45;
     let sc = VAL[cardI] || 50;
-    if (f === 'specialsch' && c.gy.concat(c.my.rm || []).some(i => d(i).type === '蒸汽派' && d(i).lvl === 10)) sc -= 35;
+    if (f === 'specialsch' && c.gy.concat(c.my.rm || []).some(i => d(i).type === '技術派' && d(i).lvl === 10)) sc -= 35;
     if (f === 'acmd' && hand.some(h => h.i === 136)) sc -= 28;
-    if (f === 'abullet' && c.gy.some(i => d(i).type === '蒸汽派')) sc -= 18;
+    if (f === 'abullet' && c.gy.some(i => d(i).type === '技術派')) sc -= 18;
     if (cd.kind === 'm' && cd.atk >= 2100 && c.hasRevHand && cardI !== 1 && !cd.noSS) sc -= 32;
     if (cd.kind === 'm' && c.hasChaosHand) {
       if (cd.attr === '光' && !c.hasLightGY && cardI !== 1) sc -= 28;
@@ -170,7 +170,7 @@ function makeAI(D, opt) {
   function fieldSendCost(card, c) {
     if (!card) return 9999;
     const i = card.i || 0, cd = d(i), f = cd.fx;
-    if (!card.fu && i === 125) return -2200; // 蓋放的緊急輪值班表送墓可檢索 Lv10 蒸汽派！
+    if (!card.fu && i === 125) return -2200; // 蓋放的緊急輪值班表送墓可檢索 Lv10 技術派！
     if (f === 'token') return -500;
     if (f === 'bulb' || f === 'revsync') return -200;
     if (f === 'abullet') return 2600;
@@ -843,8 +843,8 @@ function makeAI(D, opt) {
             case 'astreet': s = (c.hasAstreet || hasLstormReady) ? 0 : 90; break;
             case 'afactory': s = 78; break;
             case 'awrench': {
-              const canJump = c.mfu.some(m => d(m.i).type === '蒸汽派' && m.pos === 'atk' && m.atk <= c.oMax && m.atk + 600 > c.oMax);
-              s = c.mfu.some(m => d(m.i).type === '蒸汽派') ? (canJump ? 88 : 74) : 0;
+              const canJump = c.mfu.some(m => d(m.i).type === '技術派' && m.pos === 'atk' && m.atk <= c.oMax && m.atk + 600 > c.oMax);
+              s = c.mfu.some(m => d(m.i).type === '技術派') ? (canJump ? 88 : 74) : 0;
               break;
             }
             case 'areboot': s = !c.mm.length ? 86 : 0; break;
@@ -1011,8 +1011,8 @@ function makeAI(D, opt) {
           if (x.i === 134 && !c.hand.some(h => h.i === 134)) v0 += 38;
           if (x.i === 123 && !c.hand.some(h => h.i === 123)) v0 += 34;
           if (x.i === 117 && !c.mm.length) v0 += 38;
-          if (x.i === 119 && c.mfu.some(m => d(m.i).type === '蒸汽派' && m.atk <= c.oMax && m.atk + 600 > c.oMax)) v0 += 36;
-          if (x.i === 114 && (!c.mm.length || c.mfu.every(m => d(m.i).type === '蒸汽派'))) v0 += 34; // 蒸汽巨龍號可免祭品出場！
+          if (x.i === 119 && c.mfu.some(m => d(m.i).type === '技術派' && m.atk <= c.oMax && m.atk + 600 > c.oMax)) v0 += 36;
+          if (x.i === 114 && (!c.mm.length || c.mfu.every(m => d(m.i).type === '技術派'))) v0 += 34; // 蒸汽巨龍號可免祭品出場！
           if ((x.i === 106 || x.i === 107) && (c.hasAstreet || c.mm.length >= 2)) v0 += 30;
           if (x.i === 110 && !c.hand.some(h => h.i === 110)) v0 += 26;
           if (x.i === 111 && c.hand.some(h => isAncD(d(h.i)) && d(h.i).kind === 'm' && d(h.i).lvl <= 4)) v0 += 24;
@@ -1075,8 +1075,8 @@ function makeAI(D, opt) {
           if (x.i === 75 && !c.mST.length) return 480;
           if (x.i === 132) return 460;
           if (x.i === 134 && c.hand.some(h => h.i === 136)) return 470;
-          if (x.i === 133 && c.mfu.some(m => d(m.i).type === '蒸汽派' && (m.lvl || d(m.i).lvl) >= 7)) return 440;
-          if (x.i === 123 && c.gy.some(i => d(i).type === '蒸汽派')) return 410;
+          if (x.i === 133 && c.mfu.some(m => d(m.i).type === '技術派' && (m.lvl || d(m.i).lvl) >= 7)) return 440;
+          if (x.i === 123 && c.gy.some(i => d(i).type === '技術派')) return 410;
           if (c.hasRevHand && cd.kind === 'm' && !cd.noSS && x.i !== 1 && cd.atk >= 2100) return 320 + cd.atk / 20;
           if (c.hasChaosHand && cd.kind === 'm') {
             if (cd.attr === '光' && !c.hasLightGY) return 360 + (cd.atk || 0) / 30;
@@ -1180,7 +1180,7 @@ function makeAI(D, opt) {
       return (mo || st || req.opts[0]).id;
     }
     if (req.tag === 'council') {
-      const want = ['蒸汽派', '行動派', '智謀派'];
+      const want = ['技術派', '行動派', '智謀派', '蒸汽派'];
       return (req.opts.find(o => want.includes(o.id)) || req.opts[0]).id;
     }
     if (req.tag === 'don') return (req.opts.find(o => o.id === 'h') || req.opts[0]).id;
@@ -1336,10 +1336,10 @@ function makeAI(D, opt) {
           go = worthStrike && c.my.lp > 2400 && (!HAND_TRAP_IDS.has(req.lastI) || req.lastI === 85 || req.lastI === 86);
         }
         else if (f === 'adragon' && !req.lastMon) {
-          // 僅當場上有低攻蒸汽怪可當祭品（<=1700），或對方發動關鍵清場／強卡時才發動無效，避免犧牲 3000 攻巨型機台！
-          const hasCheapSteam = c.mfu.some(m => d(m.i).type === '蒸汽派' && d(m.i).fx !== 'adragon' && (m.atk || 0) <= 1700);
+          // 僅當場上有低攻技術派怪可當祭品（<=1700），或對方發動關鍵清場／強卡時才發動無效，避免犧牲 3000 攻巨型機台！
+          const hasCheapTech = c.mfu.some(m => d(m.i).type === '技術派' && d(m.i).fx !== 'adragon' && (m.atk || 0) <= 1700);
           const mustNeg = JUDGMENT_HIGH_IDS.has(req.lastI) || [34, 36, 37, 39, 62, 63, 103, 122].includes(req.lastI);
-          go = hasCheapSteam || mustNeg;
+          go = hasCheapTech || mustNeg;
         }
       }
 

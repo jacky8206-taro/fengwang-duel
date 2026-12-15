@@ -333,21 +333,21 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     return { d, grab };
   }
 
-  await test('10. 123 老機台・特急灌籃（①純地蒸汽手牌特召 ②攻宣送 2 張 ③結束階段回收）', async () => {
+  await test('10. 123 老機台・特急灌籃（①純地技術手牌特召 ②攻宣送 2 張 ③結束階段回收）', async () => {
     const { d, grab } = mkDuel();
     const bullet = grab(0, 123);
-    const wyv = grab(0, 110); // 地屬性蒸汽派
-    const nonSteam = grab(0, 129); // 光屬性西趴派
+    const wyv = grab(0, 110); // 地屬性技術派
+    const nonTech = grab(0, 129); // 光屬性飛羽派
     d.moveTo(bullet, 'hand');
     // 空場不可發動①
     assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'hign' && o.u === bullet.uid), false, '空場不可發動特急灌籃①');
-    // 放 1 位地蒸汽 → 可發動①
+    // 放 1 位地技術 → 可發動①
     d.place(wyv, 0, 'mz', 0); wyv.fu = true;
-    assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'hign' && o.u === bullet.uid), true, '僅地蒸汽時可發動特急灌籃①');
-    // 若場上有非地蒸汽 → 不可發動①
-    d.place(nonSteam, 0, 'mz', 1); nonSteam.fu = true;
-    assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'hign' && o.u === bullet.uid), false, '混入非地蒸汽時不可發動①');
-    d.sendGY(nonSteam);
+    assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'hign' && o.u === bullet.uid), true, '僅地技術時可發動特急灌籃①');
+    // 若場上有非地技術 → 不可發動①
+    d.place(nonTech, 0, 'mz', 1); nonTech.fu = true;
+    assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'hign' && o.u === bullet.uid), false, '混入非地技術時不可發動①');
+    d.sendGY(nonTech);
     // 執行①特召
     const o1 = d.idleOpts(0, false).find(o => o.k === 'hign' && o.u === bullet.uid);
     await d.doAction(0, o1, bullet);
@@ -360,12 +360,12 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     assert.strictEqual(wyv.loc, 'gy', '攻宣代價 1 應送休假區');
     assert.strictEqual(st1.loc, 'gy', '攻宣代價 2 應送休假區');
     assert.strictEqual(d.P[1].lp, 5000, '特急灌籃 3000 應直接攻擊扣血');
-    // ③ 送去休假區回合結束階段回收另一位蒸汽派
+    // ③ 送去休假區回合結束階段回收另一位技術派
     d.sendGY(bullet);
     assert.strictEqual(bullet.gyTurn, d.turn);
     // 模擬結束階段回收邏輯
-    const cands = d.P[0].gy.filter(x => x !== bullet && x.d.kind === 'm' && x.d.type === '蒸汽派');
-    assert.ok(cands.includes(wyv), '休假區應有另一位蒸汽派同仁可回收');
+    const cands = d.P[0].gy.filter(x => x !== bullet && x.d.kind === 'm' && x.d.type === '技術派');
+    assert.ok(cands.includes(wyv), '休假區應有另一位技術派同仁可回收');
     d.moveTo(wyv, 'hand');
     assert.strictEqual(wyv.loc, 'hand');
   });
@@ -389,29 +389,29 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     assert.ok(giant, '應從牌組無視條件特殊出勤祖傳巨型機台');
   });
 
-  await test('12. 125 緊急輪值班表（①牌組雙特召效果無效＋僅蒸汽能攻 ②蓋放進休假檢索 Lv10 蒸汽派）', async () => {
+  await test('12. 125 緊急輪值班表（①牌組雙特召效果無效＋僅技術能攻 ②蓋放進休假檢索 Lv10 技術派）', async () => {
     const { d, grab } = mkDuel();
     const urg = grab(0, 125);
     const oppM = grab(1, 110);
-    const nonSteam = grab(0, 129);
+    const nonTech = grab(0, 129);
     d.place(oppM, 1, 'mz', 0); oppM.fu = true;
     d.moveTo(urg, 'hand');
     const act = d.idleOpts(0, false).find(o => o.k === 'act' && o.u === urg.uid);
     assert.ok(act, '對方怪多於我方時可發動緊急輪值班表①');
     await d.doAction(0, act, urg);
-    assert.strictEqual(d.mon(0).length, 2, '應特召 Lv≤4 與 Lv≥5 共 2 位地屬性蒸汽派');
+    assert.strictEqual(d.mon(0).length, 2, '應特召 Lv≤4 與 Lv≥5 共 2 位地屬性技術派');
     assert.ok(d.mon(0).some(m => m.img === 123), 'Lv≥5 應特召 123 特急灌籃');
     assert.ok(d.mon(0).every(m => m.pos === 'def' && m.negPerm === true), '兩位應為守備表示且效果永久無效');
-    // 僅蒸汽派能攻擊
-    d.place(nonSteam, 0, 'mz', 4); nonSteam.fu = true; nonSteam.pos = 'atk';
-    assert.strictEqual(d.canAttack(0, nonSteam), false, '發動班表回合非蒸汽派不可宣告攻擊');
-    // ② 蓋放的此卡送去休假區時檢索 Lv10 蒸汽派
+    // 僅技術派能攻擊
+    d.place(nonTech, 0, 'mz', 4); nonTech.fu = true; nonTech.pos = 'atk';
+    assert.strictEqual(d.canAttack(0, nonTech), false, '發動班表回合非技術派不可宣告攻擊');
+    // ② 蓋放的此卡送去休假區時檢索 Lv10 技術派
     const urg2 = grab(0, 125);
     d.place(urg2, 0, 'sz', 1); urg2.fu = false;
     const hBefore = d.P[0].hand.length;
     d.destroy(urg2);
     await d.runTrigs();
-    assert.strictEqual(d.P[0].hand.length, hBefore, '牌組若已無 Lv10 蒸汽派不崩潰');
+    assert.strictEqual(d.P[0].hand.length, hBefore, '牌組若已無 Lv10 技術派不崩潰');
     // 放回 1 張 123 到牌組再測蓋放②
     const b = d.mon(0).find(m => m.img === 123);
     d.moveTo(b, 'deck');
@@ -420,7 +420,7 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     d.place(urg3, 0, 'sz', 2); urg3.fu = false;
     d.sendGY(urg3);
     await d.runTrigs();
-    assert.ok(d.P[0].hand.some(x => x.img === 123), '蓋放的緊急輪值班表送休假區應檢索 Lv10 蒸汽派');
+    assert.ok(d.P[0].hand.some(x => x.img === 123), '蓋放的緊急輪值班表送休假區應檢索 Lv10 技術派');
   });
 
   await test('13. 126 特別輪值班表＋137 班次表衍生物（①檢索 125＋對方場生 3000 衍生物 ②墓地辭退復活 Lv10）', async () => {
@@ -431,8 +431,8 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     await d.doAction(0, act, spec);
     assert.ok(d.P[0].hand.some(x => x.img === 125), '①應檢索緊急輪值班表');
     const tok = d.mon(1).find(m => m.img === 137);
-    assert.ok(tok && tok.d.atk === 3000 && tok.d.def === 3000 && tok.d.lvl === 10, '應於對方場上特召 3000/3000 班次表衍生物');
-    // ② 休假區辭退復活 Lv10 蒸汽派
+    assert.ok(tok && tok.d.type === '技術派' && tok.d.attr === '地' && tok.d.atk === 3000 && tok.d.def === 3000 && tok.d.lvl === 10, '應於對方場上特召 技術派・地・Lv10・3000/3000 班次表衍生物');
+    // ② 休假區辭退復活 Lv10 技術派
     const bullet = grab(0, 123); d.sendGY(bullet);
     const fodder = grab(0, 116); d.place(fodder, 0, 'sz', 0); fodder.fu = true;
     const gyAct = d.idleOpts(0, false).find(o => o.k === 'gyign' && o.u === spec.uid);
@@ -443,7 +443,7 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     assert.strictEqual(bullet.loc, 'mz', '休假區的 123 應特殊出勤到我方場上');
   });
 
-  await test('14. 127 轉車調度場（①Lv10 地蒸汽出勤拉 Lv≤4 變 Lv10 且戰鬥傷害歸 0；①②同回合互斥）', async () => {
+  await test('14. 127 轉車調度場（①Lv10 地技術出勤拉 Lv≤4 變 Lv10 且戰鬥傷害歸 0；①②同回合互斥）', async () => {
     const { d, grab } = mkDuel();
     const sy = grab(0, 127);
     const bullet = grab(0, 123);
@@ -451,7 +451,7 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     d.place(sy, 0, 'sz', 0); sy.fu = true;
     d.place(wyv, 0, 'mz', 0); wyv.fu = true;
     d.moveTo(bullet, 'hand');
-    // 透過特急灌籃①特召 Lv10 地蒸汽 → 誘發轉車調度場①
+    // 透過特急灌籃①特召 Lv10 地技術 → 誘發轉車調度場①
     const o1 = d.idleOpts(0, false).find(o => o.k === 'hign' && o.u === bullet.uid);
     await d.doAction(0, o1, bullet);
     await d.runTrigs();
@@ -547,13 +547,13 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     assert.strictEqual(d.handOK(1, belle2, { type: 'effect' }, [{ p: 0, card: cbtg, tags: ['gybanish'] }]), true, '屋敷可對應休假區辭退');
   });
 
-  await test('18. 132 成長球莖與 133 革命同步士（休假區堆 1 特召、133 需 Lv7+ 蒸汽且變 Lv1、決鬥中各 1 次）', async () => {
+  await test('18. 132 成長球莖與 133 流程亂改大師（休假區堆 1 特召、133 需 Lv7+ 技術派且變 Lv1、決鬥中各 1 次）', async () => {
     const { d, grab } = mkDuel();
     const bulb = grab(0, 132);
     const rev = grab(0, 133);
     d.sendGY(bulb); d.sendGY(rev);
-    // 無 Lv7+ 蒸汽 → 革命同步士不可發動，但球莖可發動
-    assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'gyign' && o.u === rev.uid), false, '場上無 Lv7+ 蒸汽時 133 不可發動');
+    // 無 Lv7+ 技術派 → 流程亂改大師不可發動，但球莖可發動
+    assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'gyign' && o.u === rev.uid), false, '場上無 Lv7+ 技術派時 133 不可發動');
     const oBulb = d.idleOpts(0, false).find(o => o.k === 'gyign' && o.u === bulb.uid);
     assert.ok(oBulb, '球莖應可在休假區發動');
     const dk0 = d.P[0].deck.length;
@@ -564,10 +564,10 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     d.sendGY(bulb);
     d.turn++;
     assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'gyign' && o.u === bulb.uid), false, '球莖一場決鬥只能用 1 次');
-    // 放 1 位 Lv8 蒸汽派（106）→ 革命同步士可發動並變 Lv1
+    // 放 1 位 Lv8 技術派（106）→ 流程亂改大師可發動並變 Lv1
     const giant = grab(0, 106); d.place(giant, 0, 'mz', 0); giant.fu = true;
     const oRev = d.idleOpts(0, false).find(o => o.k === 'gyign' && o.u === rev.uid);
-    assert.ok(oRev, '場上有 Lv7+ 蒸汽時 133 應可發動');
+    assert.ok(oRev, '場上有 Lv7+ 技術派時 133 應可發動');
     await d.doAction(0, oRev, rev);
     assert.strictEqual(rev.loc, 'mz', '革命同步士應特召上場');
     assert.strictEqual(d.lvl(rev), 1, '革命同步士特召後等級應變成 1');
@@ -883,6 +883,228 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     assert.ok(/function pvpLive\(\)\s*\{\s*return \(MODE === 'host' \|\| MODE === 'guest'\)/.test(appSrc), 'pvpLive 只應對 host/guest 生效');
     assert.ok(/if \(!fv \|\| MODE === 'replay' \|\| MODE === 'spectate'\) return;/.test(appSrc), 'saveResult 必須排除 spectate 模式');
     assert.ok(/if \(MODE === 'replay' \|\| MODE === 'spectate'\) return;/.test(appSrc), 'onDuelDecided 必須排除 spectate 模式');
+  });
+
+  await test('26. v2.1 派系校正：137 卡池結構、初代鎖定、16 族對 16 派一對一與新七派 14 卡驗證', async () => {
+    const ids = Object.keys(FW.D).map(Number).sort((a, b) => a - b);
+    assert.strictEqual(ids.length, 137, '總卡數應為 137');
+    assert.strictEqual(FW.TYPES.length, 16, 'TYPES 應為 16 派');
+    const expectedTypes = [
+      '行動派', '技術派', '蒸汽派', '投資派', '智謀派', '鍊金派', '西趴派', '菜鳥派', '帝王派',
+      '野性派', '權謀派', '磐石派', '雷霆派', '蟲群派', '烈火派', '飛羽派'
+    ];
+    assert.deepStrictEqual(FW.TYPES, expectedTypes, 'TYPES 須保留原九派順序並補齊新七派');
+    const mons = ids.filter(i => FW.D[i].kind === 'm' && !FW.D[i].token);
+    const toks = ids.filter(i => FW.D[i].token);
+    const sts = ids.filter(i => FW.D[i].kind !== 'm');
+    assert.strictEqual(mons.length, 63, '同仁應為 63 張');
+    assert.strictEqual(toks.length, 6, '衍生物應為 6 張');
+    assert.strictEqual(sts.length, 68, '魔陷應為 68 張');
+    // 16 族對 16 派完整卡號核對（61 張具明確原型卡）
+    const map16 = [
+      ['行動派', [1, 6, 8, 12, 13, 14, 17, 79]],
+      ['技術派', [2, 66, 106, 107, 108, 109, 110, 112, 113, 114, 115, 123, 124, 133, 134, 137]],
+      ['蒸汽派', [3]],
+      ['投資派', [4]],
+      ['智謀派', [5, 9, 10, 18, 19, 46, 87, 88]],
+      ['鍊金派', [7, 51, 75, 80, 90, 130]],
+      ['西趴派', [11, 47, 132]],
+      ['菜鳥派', [15]],
+      ['帝王派', [16, 85, 131]],
+      ['野性派', [41, 42, 43, 44]],
+      ['權謀派', [45]],
+      ['磐石派', [48]],
+      ['雷霆派', [49, 52]],
+      ['蟲群派', [50, 81, 86]],
+      ['烈火派', [76]],
+      ['飛羽派', [89, 129]]
+    ];
+    const seen = new Set();
+    for (const [fac, arr] of map16) {
+      for (const id of arr) {
+        assert.strictEqual(FW.D[id].type, fac, `卡號 ${id} 應為 ${fac}，實際為 ${FW.D[id].type}`);
+        seen.add(id);
+      }
+    }
+    assert.strictEqual(seen.size, 61, '具明確原型種族卡應為 61 張');
+    // 新七派涵蓋 14 張卡（含 4 張牙寶衍生物）
+    const new7 = new Set(['野性派', '權謀派', '磐石派', '雷霆派', '蟲群派', '烈火派', '飛羽派']);
+    const new7Cards = ids.filter(i => new7.has(FW.D[i].type));
+    assert.strictEqual(new7Cards.length, 14, '新七派應涵蓋 14 張卡');
+  });
+
+  await test('27. v2.1 派系校正：007 宣言智謀派、082 宣言蟲群派、021 檢索行動派', async () => {
+    // 1) 007 宣言智謀派：影響 005、088；不影響 045、050、086
+    const { d: d1 } = mkDuel(FW.AI_DECKS[0], FW.AI_DECKS[0], (p, req) => {
+      if (req.kind === 'choice' && req.tag === 'tivtype') return '智謀派';
+    }, 2701);
+    const tiv = d1.mk(7, 0); d1.place(tiv, 0, 'mz', 0); tiv.fu = true;
+    const costC = d1.mk(22, 0); d1.moveTo(costC, 'hand');
+    const c005 = d1.mk(5, 1); d1.place(c005, 1, 'mz', 0); c005.fu = true;
+    const c088 = d1.mk(88, 1); d1.place(c088, 1, 'mz', 1); c088.fu = true;
+    const c045 = d1.mk(45, 1); d1.place(c045, 1, 'mz', 2); c045.fu = true;
+    const c050 = d1.mk(50, 1); d1.place(c050, 1, 'mz', 3); c050.fu = true;
+    const c086 = d1.mk(86, 1); d1.place(c086, 1, 'mz', 4); c086.fu = true;
+    const oTiv = d1.idleOpts(0, false).find(o => o.k === 'ign' && o.u === tiv.uid);
+    assert.ok(oTiv, '007 應可發動宣言效果');
+    await d1.doAction(0, oTiv, tiv);
+    assert.strictEqual(c005.loc, 'gy', '005（智謀派）應被破壞');
+    assert.strictEqual(c088.loc, 'gy', '088（智謀派）應被破壞');
+    assert.strictEqual(c045.loc, 'mz', '045（權謀派）不應受智謀派影響');
+    assert.strictEqual(c050.loc, 'mz', '050（蟲群派）不應受智謀派影響');
+    assert.strictEqual(c086.loc, 'mz', '086（蟲群派）不應受智謀派影響');
+
+    // 2) 082 宣言蟲群派：候選必為 050、081、086，不含 045
+    let councilPickImgs = [];
+    let councilChoices = [];
+    const { d: d2 } = mkDuel(FW.AI_DECKS[0], FW.AI_DECKS[0], (p, req) => {
+      if (req.kind === 'choice' && req.tag === 'council') {
+        councilChoices = req.opts.map(o => o.id);
+        return '蟲群派';
+      }
+      if (req.kind === 'pick' && req.tag === 'search') {
+        councilPickImgs = req.opts.map(o => o.i).sort((a, b) => a - b);
+        return req.multi ? [req.opts[0].id] : req.opts[0].id;
+      }
+    }, 2702);
+    // 清空原牌組並放進 050、081、086、045 與 001、006、012、017
+    d2.P[0].deck = [];
+    [50, 81, 86, 45, 1, 6, 12, 17].forEach(id => { const x = d2.mk(id, 0); d2.P[0].deck.push(x); });
+    const c82 = d2.mk(82, 0); d2.moveTo(c82, 'hand');
+    const o82 = d2.idleOpts(0, false).find(o => o.k === 'act' && o.u === c82.uid);
+    assert.ok(o82, '082 應可發動');
+    await d2.doAction(0, o82, c82);
+    assert.ok(councilChoices.includes('蟲群派') && councilChoices.includes('權謀派'), '082 選單應含新增派系');
+    assert.deepStrictEqual(councilPickImgs, [50, 81, 86], '082 宣言蟲群派應只可選 050、081、086，不可選 045');
+
+    // 3) 021 仍只檢索等級 4 以下行動派（排除 Lv8 的 001）
+    let rotaPickImgs = [];
+    const { d: d3 } = mkDuel(FW.AI_DECKS[0], FW.AI_DECKS[0], (p, req) => {
+      if (req.kind === 'pick' && req.tag === 'search') {
+        rotaPickImgs = req.opts.map(o => o.i).sort((a, b) => a - b);
+        return req.multi ? [req.opts[0].id] : req.opts[0].id;
+      }
+    }, 2703);
+    d3.P[0].deck = [];
+    [50, 81, 86, 45, 1, 6, 12, 17].forEach(id => { const x = d3.mk(id, 0); d3.P[0].deck.push(x); });
+    const c21 = d3.mk(21, 0); d3.moveTo(c21, 'hand');
+    const o21 = d3.idleOpts(0, false).find(o => o.k === 'act' && o.u === c21.uid);
+    assert.ok(o21, '021 應可發動');
+    await d3.doAction(0, o21, c21);
+    assert.deepStrictEqual(rotaPickImgs, [6, 12, 17], '021 應只檢索等級 4 以下行動派');
+  });
+
+  await test('28. v2.1 派系校正：119／083 分流、126(137) 衍生物與 032／071 衍生物不混用', async () => {
+    let equipPool = [];
+    const { d } = mkDuel(FW.AI_DECKS[4], FW.AI_DECKS[0], (p, req) => {
+      if (req.kind === 'pick' && req.tag === 'equipMine') {
+        equipPool = req.opts.map(o => o.i).sort((a, b) => a - b);
+        return req.multi ? [req.opts[0].id] : req.opts[0].id;
+      }
+    }, 2801);
+    const m002 = d.mk(2, 0); d.place(m002, 0, 'mz', 0); m002.fu = true;
+    const m066 = d.mk(66, 0); d.place(m066, 0, 'mz', 1); m066.fu = true;
+    const m003 = d.mk(3, 0); d.place(m003, 0, 'mz', 2); m003.fu = true;
+    // 083 蒸汽動力・全開：只強化 003（蒸汽派），不強化 066（技術派）
+    const s083 = d.mk(83, 0); d.place(s083, 0, 'sz', 0); s083.fu = true;
+    assert.strictEqual(d.atk(m003), 2400, '083 應強化 003 蒸汽派 +500');
+    assert.strictEqual(d.atk(m066), 2100, '083 不應強化 066 技術派');
+    assert.strictEqual(d.atk(m002), 2400, '083 不應強化 002 技術派');
+    // 119 祖傳扳手：可裝備 002、066，不能裝備 003
+    const s119 = d.mk(119, 0); d.moveTo(s119, 'hand');
+    const o119 = d.idleOpts(0, false).find(o => o.k === 'act' && o.u === s119.uid);
+    assert.ok(o119, '119 應可發動');
+    await d.doAction(0, o119, s119);
+    assert.deepStrictEqual(equipPool, [2, 66], '119 僅可裝備 002 與 066，不可裝備 003');
+    // 032 牙寶衍生物為野性派、071 西趴衍生物為西趴派，互不混用
+    const { d: dTok } = mkDuel(FW.AI_DECKS[0], FW.AI_DECKS[0], null, 2802);
+    const s032 = dTok.mk(32, 0); dTok.moveTo(s032, 'hand');
+    const o032 = dTok.idleOpts(0, false).find(o => o.k === 'act' && o.u === s032.uid);
+    await dTok.doAction(0, o032, s032);
+    const sheep = dTok.mon(0).filter(m => m.img >= 41 && m.img <= 44);
+    assert.strictEqual(sheep.length, 4, '032 應產生 4 體牙寶衍生物');
+    assert.ok(sheep.every(m => m.d.type === '野性派'), '041～044 牙寶衍生物均應為野性派');
+    // 071 產生 105 西趴衍生物為西趴派
+    const m071 = dTok.mk(71, 1); dTok.moveTo(m071, 'hand');
+    dTok.turn = 3; dTok.tp = 1; dTok.phase = 'main1';
+    await dTok.doNormal(1, m071, false);
+    const partyTok = dTok.mon(1).find(m => m.img === 105);
+    assert.ok(partyTok && partyTok.d.type === '西趴派', '071 產生的 105 衍生物應維持西趴派');
+  });
+
+  await test('29. v2.1 派系校正：111 老機台・搬運工與 133 流程亂改大師三情境驗證', async () => {
+    // 1) 111：技術派＋老機台，可裝備 119，不受 083 強化
+    let equipPool = [];
+    const d1 = new FW.Duel({
+      notify() {},
+      async ask(p, req) {
+        if (req.kind === 'pick' && req.tag === 'equipMine') {
+          equipPool = req.opts.map(o => o.i);
+          return [req.opts[0].id];
+        }
+        if (req.kind === 'zone') return req.opts[0].id;
+        return 'pass';
+      }
+    }, { decks: [FW.AI_DECKS[3], FW.AI_DECKS[0]], rng: mulberry32(2901) });
+    d1.turn = 2; d1.tp = 0; d1.phase = 'main1';
+    const m111 = d1.mk(111, 0); d1.place(m111, 0, 'mz', 0); m111.fu = true;
+    const s083 = d1.mk(83, 0); d1.place(s083, 0, 'sz', 0); s083.fu = true;
+    assert.strictEqual(m111.d.type, '技術派', '111 應為技術派');
+    assert.ok(m111.d.name.includes('老機台'), '111 應保留老機台系列身分');
+    assert.strictEqual(d1.atk(m111), 1400, '111 不應受 083 蒸汽動力・全開強化');
+    const s119 = d1.mk(119, 0); d1.moveTo(s119, 'hand');
+    const o119 = d1.idleOpts(0, false).find(o => o.k === 'act' && o.u === s119.uid);
+    assert.ok(o119, '119 應可對 111 發動');
+    await d1.doAction(0, o119, s119);
+    assert.deepStrictEqual(equipPool, [111], '111 應可裝備 119');
+    assert.strictEqual(d1.atk(m111), 2000, '111 裝備 119 後攻擊力應上升 600');
+
+    // 2) 133：本身為技術派；三種場上情境（Lv7 技術派可、Lv6 技術派不可、Lv7 蒸汽派不可），特召後變 Lv1，每場決鬥僅一次
+    assert.strictEqual(FW.D[133].type, '技術派', '133 本身應為技術派');
+    const mk133Duel = () => {
+      const d = new FW.Duel({
+        notify() {},
+        async ask(p, req) {
+          if (req.kind === 'pos') return 'atk';
+          if (req.kind === 'zone') return req.opts[0].id;
+          return 'pass';
+        }
+      }, { decks: [FW.AI_DECKS[4], FW.AI_DECKS[0]], rng: mulberry32(2902) });
+      d.turn = 2; d.tp = 0; d.phase = 'main1';
+      const rev = d.P[0].deck.find(x => x.img === 133);
+      d.sendGY(rev);
+      return { d, rev };
+    };
+    // 情境 A：僅 Lv6 技術派（002）→ 不可發動
+    {
+      const { d, rev } = mk133Duel();
+      const lv6Tech = d.mk(2, 0); d.place(lv6Tech, 0, 'mz', 0); lv6Tech.fu = true;
+      assert.strictEqual(d.lvl(lv6Tech), 6);
+      assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'gyign' && o.u === rev.uid), false, '僅 Lv6 技術派時 133 不可發動');
+    }
+    // 情境 B：僅 Lv7 蒸汽派（003 等級覆寫為 7）→ 不可發動
+    {
+      const { d, rev } = mk133Duel();
+      const lv7Steam = d.mk(3, 0); d.place(lv7Steam, 0, 'mz', 0); lv7Steam.fu = true; lv7Steam.lvlOv = 7;
+      assert.strictEqual(lv7Steam.d.type, '蒸汽派');
+      assert.strictEqual(d.lvl(lv7Steam), 7);
+      assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'gyign' && o.u === rev.uid), false, '僅 Lv7 蒸汽派時 133 不可發動');
+    }
+    // 情境 C：僅 Lv7 技術派（107）→ 可發動，特召後變 Lv1，且一場決鬥僅限一次
+    {
+      const { d, rev } = mk133Duel();
+      const lv7Tech = d.mk(107, 0); d.place(lv7Tech, 0, 'mz', 0); lv7Tech.fu = true;
+      assert.strictEqual(lv7Tech.d.type, '技術派');
+      assert.strictEqual(d.lvl(lv7Tech), 7);
+      const oRev = d.idleOpts(0, false).find(o => o.k === 'gyign' && o.u === rev.uid);
+      assert.ok(oRev, '僅 Lv7 技術派時 133 應可發動');
+      await d.doAction(0, oRev, rev);
+      assert.strictEqual(rev.loc, 'mz', '133 應特召上場');
+      assert.strictEqual(d.lvl(rev), 1, '133 特殊出勤後等級應變成 1');
+      d.sendGY(rev);
+      d.turn++;
+      assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'gyign' && o.u === rev.uid), false, '133 每場決鬥僅限一次');
+    }
   });
 
   console.log(`\n結果：${passed} 通過 / ${failed} 失敗`);
