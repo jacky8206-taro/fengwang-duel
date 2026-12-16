@@ -157,12 +157,28 @@ function show(id) {
 }
 document.body.classList.add('in-lobby');
 function skeleton() { if (V) return; const z = t => '<div class="zone ' + t + '"><i class="glyph"></i></div>'; for (let s = 0; s < 2; s++) { $('#m' + s).innerHTML = z('mz').repeat(5); $('#s' + s).innerHTML = z('sz').repeat(5); $('#p' + s).innerHTML = '<div class="pile deck"></div><div class="pile gy empty"></div><div class="pile rm empty"></div>'; } }
-function syncLobNick() { const t = $('#lobNickTxt'); if (t) t.textContent = ($('#nick').value || '').trim() || '決鬥者'; }
+function fitNameEl(el, basePx, minPx) {
+  if (!el || !el.clientWidth) return;
+  let sz = basePx;
+  el.style.fontSize = sz + 'px';
+  while (sz > minPx && el.scrollWidth > el.clientWidth + 0.5) {
+    sz = Math.round((sz - 0.5) * 10) / 10;
+    el.style.fontSize = sz + 'px';
+  }
+}
+function syncLobNick() {
+  const t = $('#lobNickTxt');
+  if (!t) return;
+  t.textContent = ($('#nick').value || '').trim() || '決鬥者';
+  requestAnimationFrame(() => fitNameEl(t, narrow() ? 11.5 : 13.5, 9.5));
+}
 function nick() { const n = ($('#nick').value || '').trim() || '決鬥者'; try { localStorage.setItem('fwduel-nick', n); } catch (e) { } syncLobNick(); return n; }
 try { $('#nick').value = localStorage.getItem('fwduel-nick') || ''; } catch (e) { }
 syncLobNick();
 if ($('#nick')) { $('#nick').addEventListener('input', syncLobNick); $('#nick').addEventListener('change', nick); }
 const narrow = () => document.body.classList.contains('narrow');
+const isG2Theme = () => document.body.classList.contains('theme-gears') || document.body.classList.contains('theme-xmas');
+const isG2Port = () => document.body.classList.contains('port') && isG2Theme();
 function setVar(k, v) { document.documentElement.style.setProperty(k, v); }
 
 /* ---------- 版面 ---------- */
@@ -171,11 +187,19 @@ function layout() {
   if (W < 160 || H < 160) return; // 切到背景時的暫時尺寸，不要拿來排版
   const nar = !(W >= 1000 && H >= 600), land = nar && W > H;
   document.body.classList.toggle('narrow', nar); document.body.classList.toggle('land', land); document.body.classList.toggle('port', nar && !land);
+  const g2 = nar && !land && isG2Theme();
   let aL, aR, aT, aB, hh, tilt;
   if (land) { hh = Math.round(Math.max(66, Math.min(130, H * .25))); aL = 150; aR = 104; aT = Math.round(hh * .36 + 4); aB = Math.round(hh * .62 + 6); tilt = 26; }
+  else if (g2) {
+    hh = Math.round(Math.max(104, Math.min(176, H * .20, W / 2.25)));
+    aL = 4; aR = 4;
+    aT = Math.round(Math.max(82, Math.min(106, H * .12)));
+    aB = Math.round(hh * .58 + 70);
+    tilt = 15;
+  }
   else if (nar) { hh = Math.round(Math.max(92, Math.min(150, H * .16, W / 4.2))); aL = 4; aR = 4; aT = 98; aB = Math.round(hh * .66 + 66); tilt = 18; }
   else { hh = Math.round(Math.max(118, Math.min(215, H * .22))); aL = Math.round(Math.max(250, Math.min(320, W * .21))); aR = 150; aT = Math.round(hh * .44 + 8); aB = Math.round(hh * .66 + 30); tilt = 32; }
-  setVar('--ohh', Math.round(land ? hh * .62 : nar ? hh * .58 : hh * .56) + 'px');
+  setVar('--ohh', Math.round(land ? hh * .62 : g2 ? hh * .54 : nar ? hh * .58 : hh * .56) + 'px');
   setVar('--aL', aL + 'px'); setVar('--aR', aR + 'px'); setVar('--aT', aT + 'px'); setVar('--aB', aB + 'px'); setVar('--hh', hh + 'px'); setVar('--tilt', tilt + 'deg');
   const ar = $('#arena'), pl = $('#plane'); if (!ar || !$('#game').classList.contains('on')) return;
   let cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw')) || 70;
@@ -190,14 +214,22 @@ function layout() {
     setVar('--cw', cw.toFixed(2) + 'px');
   };
   fit();
-  /* 手機直式：戰場往上靠，多出來的高度讓給手牌（手牌放大，我方名牌跟著貼近戰場底部） */
-  const TOPGAP = 24;
-  if (nar && !land) {
+  /* 手機直式：g2 主題（gears/xmas）保留加高戰場與下移手牌；其餘主題維持原版配置 */
+  const TOPGAP = g2 ? 14 : 24;
+  if (g2) {
+    st.style.transform = '';
+    const r = pl.getBoundingClientRect(), free = ar.clientHeight - r.height - TOPGAP;
+    if (free > 12) {
+      const hh2 = Math.round(Math.min(Math.max(hh, (aB + free - 70) / .64), W / 2.15, H * .24));
+      const hv = Math.min(.68, Math.max(.56, (aB + free * .45 - 70) / hh2));
+      HIDE = Math.round((1 - hv) * 100); setVar('--hv', hv.toFixed(3));
+      if (hh2 !== hh || Math.abs(hv - .58) > .01) { hh = hh2; aB = Math.round(hh * hv + 70); setVar('--hh', hh + 'px'); setVar('--aB', aB + 'px'); fit(); }
+    } else { HIDE = 42; setVar('--hv', '.58'); }
+  } else if (nar && !land) {
     st.style.transform = '';
     const r = pl.getBoundingClientRect(), free = ar.clientHeight - r.height - TOPGAP;
     if (free > 6) {
       const hh2 = Math.round(Math.min(Math.max(hh, (aB + free - 66) / .66), W / 2.15, H * .3));
-      // 手牌放大到上限後，剩下的高度改成讓手牌多露出一些
       const hv = Math.min(1, Math.max(.66, (aB + free - 66) / hh2));
       HIDE = Math.round((1 - hv) * 100); setVar('--hv', hv.toFixed(3));
       if (hh2 > hh || hv > .66) { hh = hh2; aB = Math.round(hh * hv + 66); setVar('--hh', hh + 'px'); setVar('--aB', aB + 'px'); fit(); }
@@ -208,6 +240,9 @@ function layout() {
   const ty = (nar && !land) ? (ra.top + Math.min(TOPGAP, Math.max(0, ra.height - r.height))) - r.top : (ra.top + ra.height / 2) - (r.top + r.height / 2);
   st.style.transform = 'translate(' + ((ra.left + ra.width / 2) - (r.left + r.width / 2)).toFixed(1) + 'px,' + ty.toFixed(1) + 'px)';
   fitHand(); placeBubble(); placeEmoPanel(); placeEmote(0); placeEmote(1);
+  const os = $('#oppSay'); if (os && !os.hidden) dockSay(os);
+  syncLobNick();
+  for (let s = 0; s < 2; s++) { const ns = $('#n' + s + ' .pn-name'); if (ns) fitNameEl(ns, narrow() ? 11.5 : 13, 9.5); }
 }
 /* 重新量畫面：平板／手機切到背景再回來時，瀏覽器可能用暫時的小尺寸排版、回來後卻不再通知，所以多種時機都重新量一次 */
 let relT1 = 0, relT2 = 0, relRaf = 0;
@@ -334,10 +369,10 @@ function syncStands() {
       const zr = z ? z.getBoundingClientRect() : el.getBoundingClientRect();
       const cx = zr.left + zr.width / 2 - br.left - so.dx;
       const cy = zr.top + zr.height / 2 - br.top - so.dy;
-      const isPort = document.body.classList.contains('port');
-      const baseW = z ? zr.width / (isPort ? 1.5 : 1.14) : zr.width;
+      const g2p = isG2Port();
+      const baseW = z ? zr.width / (g2p ? 1.5 : 1.14) : zr.width;
       const baseH = z ? zr.height / 1.04 : zr.height;
-      const ds = isPort ? 1 : .8;
+      const ds = g2p ? 1 : .8;
       const rw = def ? baseH * ds : baseW;
       const rh = def ? baseW * ds : baseH;
       const L = def ? rw : rh;
@@ -382,7 +417,10 @@ function render() {
   const field = new Set();
   for (let s = 0; s < 2; s++) {
     const p = s === 0 ? me : 1 - me, pl = V.pl[p];
-    $('#n' + s).textContent = V.names[p] + '　手牌 ' + pl.hand.length; $('#av' + s).textContent = (V.names[p] || '?').slice(0, 1);
+    const nEl = $('#n' + s);
+    nEl.innerHTML = '<span class="pn-name">' + escHtml(V.names[p]) + '</span><span class="pn-hc">手牌 ' + pl.hand.length + '</span>';
+    fitNameEl(nEl.querySelector('.pn-name'), narrow() ? 11.5 : 13, 9.5);
+    $('#av' + s).textContent = (V.names[p] || '?').slice(0, 1);
     $('#lp' + s).textContent = pl.lp; $('#lb' + s).style.width = Math.max(0, Math.min(100, pl.lp / 80)) + '%';
     $('#plate' + s).classList.toggle('turn', V.tp === p && !V.over);
     for (const zt of ['mz', 'sz']) {
@@ -1128,14 +1166,29 @@ function sayable(m) {
   return V.tp !== V.me || m.indexOf(on) >= 0;
 }
 let sayT = 0;
-/* 手機直式：對手動作提示縮小，放在我方辭退區左邊的空白處，不擋場上 */
+/* 手機直式：對手動作提示停駐在棋盤底部左側文字框（齒輪街對齊 g2_board 座標 40–830, 1234–1384） */
 function dockSay(b) {
-  b.classList.remove('dock'); b.style.left = b.style.top = b.style.width = '';
+  b.classList.remove('dock', 'g2-dock'); b.style.left = b.style.top = b.style.width = b.style.height = '';
   if (!document.body.classList.contains('port')) return;
-  const rm = document.querySelector('#p0 .pile'), bd = document.querySelector('#plane') || document.querySelector('#arena'), par = b.offsetParent;
-  if (!rm || !bd || !par) return;
-  const r = rm.getBoundingClientRect(), B = bd.getBoundingClientRect(), P = par.getBoundingClientRect();
-  const L = Math.max(B.left, 0) + 10, W = r.left - 10 - L;
+  const bd = document.querySelector('#plane') || document.querySelector('#arena'), par = b.offsetParent;
+  if (!bd || !par) return;
+  const B = bd.getBoundingClientRect(), P = par.getBoundingClientRect();
+  if (isG2Port() && B.width > 120 && B.height > 120) {
+    const L = B.left + B.width * (40 / 1200);
+    const W = B.width * (790 / 1200);
+    const T = B.top + B.height * (1234 / 1440);
+    const H = Math.max(50, B.height * (150 / 1440));
+    b.classList.add('dock', 'g2-dock');
+    b.style.left = (L - P.left).toFixed(1) + 'px';
+    b.style.top = (T - P.top).toFixed(1) + 'px';
+    b.style.width = W.toFixed(1) + 'px';
+    b.style.height = H.toFixed(1) + 'px';
+    return;
+  }
+  const rm = document.querySelector('#p0 .pile');
+  if (!rm) return;
+  const r = rm.getBoundingClientRect();
+  const L = Math.max(B.left, 0) + 8, W = Math.min(230, r.left - 8 - L);
   if (W < 140 || !r.height) return;
   b.classList.add('dock');
   b.style.left = (L - P.left) + 'px'; b.style.width = W + 'px';
@@ -1571,7 +1624,7 @@ function updateRplBar(step, total) {
   $('#rplPause').textContent = RPL.paused ? '繼續' : '暫停';
   $('#rplSpd').textContent = '速度 ' + RPL_SPDS[RPL.spdIdx][1];
 }
-function resetGame() { stopSpecClient(); emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; const sh = $('#specHostBadge'); if (sh) sh.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null; SKIP_ENTER_U = 0; curMyDeck = null; curMyDeckName = ''; curOppDeck = null; try { FWFX.clearChain(); if (FWFX.clearCracks) FWFX.clearCracks(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'modalPill', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { const el = $('#' + i); if (el) el.hidden = true; }); modalMin = false; modalBgDown = false; const mp = $('#modalPill'); if (mp) mp.classList.remove('nudge'); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
+function resetGame() { if (window.FWCOLLAPSE) FWCOLLAPSE.clear(); stopSpecClient(); emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; const sh = $('#specHostBadge'); if (sh) sh.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null; SKIP_ENTER_U = 0; curMyDeck = null; curMyDeckName = ''; curOppDeck = null; try { FWFX.clearChain(); if (FWFX.clearCracks) FWFX.clearCracks(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'modalPill', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { const el = $('#' + i); if (el) el.hidden = true; }); modalMin = false; modalBgDown = false; const mp = $('#modalPill'); if (mp) mp.classList.remove('nudge'); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
 function showResult() {
   const fv = FINAL_V || V;
   if (!fv) return;
@@ -1612,6 +1665,9 @@ function showResult() {
       const target = rplRec || savedRec || (window.FWREPLAY && FWREPLAY.last);
       if (target) startReplay(target);
     };
+  }
+  if (w >= 0 && window.FWCOLLAPSE && fv.pl && (fv.pl[1 - w].lp <= 0 || /歸零|LP/.test(fv.reason || ''))) {
+    FWCOLLAPSE.play(w === me ? 1 : 0, { low: FXQ !== 'high' || FAST || !BIGON() || RMQ.matches });
   }
   setTimeout(() => { if (isDuelOver()) $('#result').hidden = false; }, 700);
   if (wasSpec) { $('#resNote').textContent = '觀戰結束'; return; }
@@ -2422,6 +2478,7 @@ function onMyLookChange() {
 document.addEventListener('fwtheme', () => {
   if (window.FWSND && $('#game').classList.contains('on')) FWSND.music(duelTrack());
   onMyLookChange();
+  if ($('#game').classList.contains('on')) { layout(); requestAnimationFrame(() => { layout(); syncStands(); }); }
 });
 document.addEventListener('fwsleeve', () => {
   if (V) render();

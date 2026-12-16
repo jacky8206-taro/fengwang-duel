@@ -36,9 +36,15 @@ const SLEEVES = [
 ];
 const PARTS = ['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'medal', 'banner'];
 const GEARS_ASSETS = [
-  'gears_bg.webp', 'gears_board.webp', 'g2_board.webp', 'g2_pad_m.webp', 'g2_pad_s.webp', 'g2_pad_p.webp',
+  'gears_bg.webp', 'gears_board.webp', 'g2_board.webp', 'g2_pad_m.webp', 'g2_pad_s.webp', 'g2_pad_p.webp', 'g2_textbox.webp',
+  'g2_pit.webp', 'g2_pit_gear_a.webp', 'g2_pit_gear_b.webp', 'g2_shards_half.webp',
   'gg_medal.webp', 'gg_banner.webp', 'gg_banner_myturn.webp', 'gg_banner_oppturn.webp', 'gg_banner_start.webp',
   'gg_coin_head.webp', 'gg_coin_tail.webp', 'lob_bg.webp', 'lob_bg_p.webp'
+];
+const XMAS_ASSETS = [
+  'xmas_bg.webp', 'xmas_board.webp', 'xmas_medal.webp', 'xmas_banner.webp',
+  'xmas_g2_board.webp', 'xmas_g2_pad_m.webp', 'xmas_g2_pad_s.webp', 'xmas_g2_pad_p.webp', 'xmas_g2_textbox.webp',
+  'xmas_g2_pit.webp', 'xmas_g2_pit_gear_a.webp', 'xmas_g2_pit_gear_b.webp', 'xmas_g2_shards_half.webp'
 ];
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
@@ -70,6 +76,10 @@ const themeAsset = (t, part) => {
     if (part === 'banner') return 'gg_banner.webp';
     if (part === 'pad_m' || part === 'pad_s' || part === 'pad_p') return 'g2_' + part + '.webp';
   }
+  if (t === 'xmas') {
+    if (part === 'board') return 'xmas_g2_board.webp';
+    if (part === 'pad_m' || part === 'pad_s' || part === 'pad_p') return 'xmas_g2_' + part + '.webp';
+  }
   return (t === 'classic' ? 'ui_' : t + '_') + part + '.webp';
 };
 const sleeveObj = s => SLEEVES.find(x => x[0] === s) || SLEEVES[0];
@@ -81,7 +91,7 @@ function preload(t) {
   t = validTheme(t);
   if (t === 'classic') return Promise.resolve();
   if (loaded[t]) return loaded[t];
-  const files = t === 'gears' ? GEARS_ASSETS : PARTS.map(n => t + '_' + n + '.webp');
+  const files = t === 'gears' ? GEARS_ASSETS : t === 'xmas' ? XMAS_ASSETS : PARTS.map(n => t + '_' + n + '.webp');
   loaded[t] = Promise.all(files.map(src => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = src; })));
   return loaded[t];
 }

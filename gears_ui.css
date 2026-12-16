@@ -105,6 +105,9 @@
 .modalin {
   padding: 20px 10px 10px;
 }
+#gearMenu {
+  z-index: 26 !important;
+}
 #gearMenu,
 .lset,
 #emoPanel {
@@ -194,6 +197,7 @@
   background: url(gg_plate.webp) center/100% 100% no-repeat;
   padding: 13px 44px 13px 28px;
   min-width: 244px;
+  max-width: 280px;
 }
 .plate.opp .pbody {
   background: none;
@@ -202,6 +206,30 @@
 .plate.opp .pbody::before {
   background: url(gg_plate.webp) center/100% 100% no-repeat;
   transform: scaleX(-1);
+}
+.pn {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 100% !important;
+  width: 100%;
+  overflow: visible;
+}
+.pn-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.pn-hc {
+  flex: none;
+  white-space: nowrap;
+  font-size: 10px;
+  letter-spacing: .04em;
+  opacity: .92;
 }
 .hex,
 .plate.opp .hex {
@@ -215,11 +243,136 @@ body.narrow .plate.opp .hex {
   height: 64px;
 }
 body.narrow .pbody {
-  min-width: 158px;
-  padding: 10px 32px 10px 22px;
+  width: 196px;
+  min-width: 176px;
+  max-width: 204px;
+  padding: 10px 30px 10px 20px;
 }
 body.narrow .plate.opp .pbody {
-  padding: 10px 22px 10px 32px;
+  padding: 10px 20px 10px 30px;
+}
+body.narrow .pn-hc {
+  font-size: 9px;
+}
+
+/* 設定選單：對手展示列、音量滑桿列、音效開關列、外觀捷徑列（統一黑鐵黃銅風，第 1 項） */
+.oprow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 48px;
+  padding: 2px 4px;
+  box-sizing: border-box;
+  border: 0 solid transparent;
+  border-width: 8px 16px;
+  border-image: url(gg_btn_secondary.webp) 30 60 30 60 fill / 8px 16px stretch;
+  background: none !important;
+  border-radius: 0 !important;
+  color: #f3e4bc;
+  font-size: 13.5px;
+  font-weight: 700;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .55));
+}
+.oprow span {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  color: #e9d9b4;
+}
+.oprow b {
+  min-width: 44px;
+  text-align: center;
+  color: #fff3cf;
+  font-variant-numeric: tabular-nums;
+}
+.oprow .opb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border: 0 !important;
+  border-radius: 50%;
+  padding: 0;
+  font-size: 0 !important;
+  color: transparent !important;
+  background: center/contain no-repeat !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .7));
+  transition: transform .1s, filter .12s;
+}
+.oprow #bOppM { background-image: url(gg_ic_minus.webp) !important; }
+.oprow #bOppP { background-image: url(gg_ic_plus.webp) !important; }
+.oprow .opb:hover:not(:disabled) { filter: brightness(1.15) drop-shadow(0 2px 5px rgba(0, 0, 0, .75)); }
+.oprow .opb:active:not(:disabled) { transform: scale(.93); }
+.oprow .opb:disabled { opacity: .45; cursor: default; }
+
+.sndrow,
+.volbox,
+.lookrow {
+  background: none !important;
+  border: 12px solid transparent !important;
+  border-image: url(gg_box.webp) 56 fill / 12px stretch !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 2px 4px !important;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .55));
+}
+.sndrow span { color: #f0dfb6; }
+.sndrow button {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: url(pg_chip.webp) center/100% 100% no-repeat !important;
+  color: #d6ceb8 !important;
+  box-shadow: none !important;
+  min-height: 36px;
+}
+.sndrow button.on {
+  background-image: url(pg_chip_on.webp) !important;
+  color: #fff5d2 !important;
+}
+.volbox label { color: #e8dab5; }
+.volbox em { color: #fff3cf; }
+.volbox input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  background: transparent;
+}
+.volbox input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5e3d16, #c99238 55%, #f0ca72);
+  border: 1px solid rgba(255, 224, 150, .45);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .75);
+}
+.volbox input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #fff5d6, #d9a13b 62%, #6e4512 100%);
+  border: 1.5px solid #3c2208;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .75);
+  cursor: pointer;
+}
+.volbox input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5e3d16, #c99238 55%, #f0ca72);
+  border: 1px solid rgba(255, 224, 150, .45);
+}
+.volbox input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #fff5d6, #d9a13b 62%, #6e4512 100%);
+  border: 1.5px solid #3c2208;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .75);
+  cursor: pointer;
 }
 
 .rbtn,
@@ -284,7 +437,22 @@ body.narrow .plate.opp .pbody {
   padding: 5px 10px;
 }
 
-/* 階段選單取消鈕與連接條 */
+/* 階段選單取消鈕與連接條（第 2 項：六顆等分欄、36pt 圓鈕、欄距 >= 10pt） */
+#phaseMenu.phtrack {
+  width: min(94vw, 560px) !important;
+}
+.pht-rail {
+  gap: 10px !important;
+  padding: 6px 2px !important;
+}
+.pht-node {
+  gap: 6px !important;
+}
+.pht-node i {
+  width: 38px !important;
+  height: 38px !important;
+  font-size: 11px !important;
+}
 .pht-cancel {
   border: 0;
   border-image: none;
@@ -300,20 +468,85 @@ body.narrow .plate.opp .pbody {
 .pht-node:not(:last-child)::after {
   content: "";
   position: absolute;
-  left: calc(50% + 22px);
-  right: calc(-50% + 22px);
-  top: 20px;
-  height: 7px;
+  left: calc(50% + 18px);
+  right: calc(-50% + 8px);
+  top: 16px;
+  height: 6px;
   background: url(gg_bar.webp) center/100% 100% no-repeat;
   pointer-events: none;
   z-index: -1;
 }
 @media (max-width: 440px) {
+  .pht-rail {
+    gap: 10px !important;
+  }
+  .pht-node i {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 10.5px !important;
+  }
   .pht-node:not(:last-child)::after {
     left: calc(50% + 18px);
-    right: calc(-50% + 18px);
-    top: 17px;
-    height: 6px;
+    right: calc(-50% + 8px);
+    top: 15px;
+    height: 5px;
+  }
+  .pht-node span {
+    font-size: 10.5px !important;
+  }
+}
+
+/* ---------- 4b. 第 6 項：徹底根治發光蓋放卡抖動（移除 box-shadow/filter 動畫，改用純 GPU opacity 疊層） ---------- */
+@keyframes glowOp {
+  0%, 100% { opacity: .45; }
+  50% { opacity: 1; }
+}
+.zone.can .card,
+.zone.can-atk .card,
+.zone .card.sel,
+.hand .card.can {
+  animation: none !important;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.zone.can .card {
+  box-shadow: 0 0 0 1.5px rgba(255, 236, 170, .92), 0 0 10px 2px rgba(233, 200, 119, .55) !important;
+}
+.zone.can-atk .card,
+.zone .card.sel {
+  box-shadow: 0 0 0 2px #58c8ff, 0 0 12px 3px rgba(56, 182, 255, .65) !important;
+}
+.zone.can::before {
+  filter: none !important;
+}
+.zone.can:not(.picked)::after,
+.zone.can-atk:not(.picked)::after {
+  content: "";
+  display: block !important;
+  position: absolute;
+  inset: 3%;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 3;
+  border: 2px solid #fff3c4;
+  box-shadow: 0 0 14px 3px rgba(255, 218, 120, .88), inset 0 0 10px rgba(255, 236, 168, .4);
+  clip-path: none !important;
+  background: none !important;
+  will-change: opacity;
+  animation: glowOp 1.4s ease-in-out infinite;
+}
+.zone.can-atk:not(.picked)::after {
+  border-color: #9ce2ff;
+  box-shadow: 0 0 14px 3px rgba(56, 182, 255, .9), inset 0 0 10px rgba(120, 215, 255, .45);
+}
+.hand .card.can {
+  box-shadow: 0 0 0 1.5px rgba(255, 236, 170, .95), 0 0 14px 2px rgba(255, 214, 110, .62), 0 8px 20px rgba(0, 0, 0, .75) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zone.can:not(.picked)::after,
+  .zone.can-atk:not(.picked)::after {
+    animation: none !important;
+    opacity: .85;
   }
 }
 
@@ -939,8 +1172,9 @@ body.port .lob-crest {
 }
 body.port .lob-np {
   margin-left: -10px;
+  width: 122px;
   min-width: 108px;
-  max-width: 142px;
+  max-width: 130px;
   height: 32px;
   padding: 2px 12px 2px 16px;
   border-width: 0 12px 0 18px;
@@ -948,11 +1182,13 @@ body.port .lob-np {
 }
 body.port .lob-np b {
   font-size: 11.5px;
-  max-width: 96px;
+  max-width: 100%;
+  width: 100%;
 }
 body.port .lob-np small {
   font-size: 9px;
-  max-width: 96px;
+  max-width: 100%;
+  width: 100%;
 }
 
 body.port #lobby > .ltools:not(#orbit) {
@@ -1022,38 +1258,61 @@ body.port .lob-hero-slot {
   z-index: 2;
 }
 
-/* 58–99%：四主按鈕（58–91%）＋牌組列（92–99%） */
+/* 58–99%：四主按鈕整體上移緊貼人偶底座下緣（+8~12pt，第 7 項），牌組欄維持貼底 */
 body.port #menuMain.lob-main {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 58.6vh;
-  bottom: max(10px, env(safe-area-inset-bottom));
+  position: fixed;
+  inset: 0;
   width: 100%;
-  padding: 0 5vw;
-  justify-content: space-between;
-  gap: 0;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  pointer-events: none;
   z-index: 5;
 }
 body.port .lob-menu {
-  flex: 1 1 auto;
-  justify-content: space-evenly;
-  gap: 6px;
-  padding: 2px 0 8px;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 57.8vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 5vw;
+  pointer-events: auto;
 }
 body.port .lob-btn {
-  width: min(72vw, 304px, calc(7.6vh * 6));
-  font-size: clamp(15px, 4.2vw, 19px);
+  width: min(70vw, 290px, calc(6.5vh * 6));
+  font-size: clamp(15px, 4.1vw, 18.5px);
   letter-spacing: .26em;
   text-indent: .26em;
 }
 body.port #lobDeckBar.deckrow {
+  position: fixed;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
   width: min(88vw, 370px);
   min-height: 46px;
-  height: clamp(46px, 6.4vh, 56px);
+  height: clamp(46px, 6.2vh, 54px);
   aspect-ratio: auto;
   padding: 0 3.5% 0 13.5%;
-  flex: none;
+  pointer-events: auto;
+}
+@media (max-height: 700px) {
+  body.port .lob-menu {
+    top: 57.2vh;
+    gap: 5px;
+  }
+  body.port .lob-btn {
+    width: min(64vw, 240px, calc(5.8vh * 6));
+    font-size: 13.5px;
+  }
+  body.port #lobDeckBar.deckrow {
+    bottom: 8px;
+    min-height: 38px;
+    height: 40px;
+  }
 }
 body.port #lobDeckBar .dkinfo small {
   font-size: 9.5px;
@@ -1222,27 +1481,50 @@ body.theme-gears #banner[data-t="決鬥開始"] b {
 }
 
 /* =====================================================================
-   第九批：2D 直向新格位 v2（7_新格位：g2_board / g2_pad_m / g2_pad_s / g2_pad_p）
+   第九／十／十二批：2D 直向加高戰場（1200×1440）、直向牌堆槽、3 行文字框、立繪層級與崩落特效
+   僅套用於 gears（齒輪街）與 xmas（聖誕雪夜）兩套主題，其餘 10 套主題維持舊版不跑版
    ===================================================================== */
 
-/* 直向近方形格位幾何（全主題直向受惠，橫向與桌機不受影響） */
-body.port #arena {
+/* 第 8.5 項：我方前排立繪永不被對手卡或對手數值標籤遮住 */
+#stands .sd:not(.opp) { z-index: 20; }
+#stands .sd.opp { z-index: 10; }
+
+/* 第 8.2 項：直向我方名牌、回合圓鈕與手牌下移讓出戰場高度（僅 gears / xmas） */
+body.port.theme-gears .plate.me,
+body.port.theme-xmas .plate.me {
+  bottom: calc(var(--hh) * var(--hv, .58) + 4px);
+}
+body.port.theme-gears #phaseBtn,
+body.port.theme-xmas #phaseBtn {
+  bottom: calc(var(--hh) * var(--hv, .58) + 4px);
+}
+body.port.theme-gears #phaseMenu,
+body.port.theme-xmas #phaseMenu {
+  bottom: calc(var(--hh) * var(--hv, .58) + 4px);
+}
+body.port.theme-gears #pickBar #pkBtns,
+body.port.theme-xmas #pickBar #pkBtns {
+  bottom: calc(var(--hh) * var(--hv, .58) + 86px + env(safe-area-inset-bottom));
+}
+body.port.theme-gears #modalPill,
+body.port.theme-xmas #modalPill,
+body.port.theme-gears #chainSheet.col .cs-box,
+body.port.theme-xmas #chainSheet.col .cs-box {
+  bottom: calc(var(--hh) * var(--hv, .58) + 92px + env(safe-area-inset-bottom));
+}
+
+/* 直向近方形格位幾何（僅 gears / xmas；橫向、桌機與其他 10 主題不受影響） */
+body.port.theme-gears #arena,
+body.port.theme-xmas #arena {
   left: 2px !important;
   right: 2px !important;
 }
-body.port #plane {
-  padding: calc(var(--cw) * .2) calc(var(--cw) * .08);
-}
-body.port .zrow {
-  gap: calc(var(--cw) * .03);
-}
-body.port .zone {
-  width: calc(var(--cw) * 1.5);
-}
-body.port .zone .card.def {
+body.port.theme-gears .zone .card.def,
+body.port.theme-xmas .zone .card.def {
   transform: rotate(90deg) scale(1);
 }
-body.port .zone .card.def.enter {
+body.port.theme-gears .zone .card.def.enter,
+body.port.theme-xmas .zone .card.def.enter {
   animation: enterd2 .6s both;
 }
 @keyframes enterd2 {
@@ -1255,7 +1537,7 @@ body.port .zone .card.def.enter {
   }
 }
 
-/* 齒輪街格位底圖（g2_pad_m / g2_pad_s / g2_pad_p）與直向棋盤底圖（g2_board） */
+/* 齒輪街與聖誕雪夜格位底圖（g2_pad_* / xmas_g2_pad_*） */
 body.theme-gears .zone.mz::before,
 .half.opp.otheme-gears .zone.mz::before {
   background-image: url(g2_pad_m.webp);
@@ -1264,36 +1546,89 @@ body.theme-gears .zone.sz::before,
 .half.opp.otheme-gears .zone.sz::before {
   background-image: url(g2_pad_s.webp);
 }
-body.theme-gears:not(.port) .zone::before,
-body:not(.port) .half.opp.otheme-gears .zone::before {
-  left: -2%;
-  right: -2%;
-}
 body.theme-gears .pile.empty,
 .half.opp.otheme-gears .pile.empty {
   background-image: url(g2_pad_p.webp) !important;
 }
+body.theme-xmas .zone.mz::before,
+.half.opp.otheme-xmas .zone.mz::before {
+  background-image: url(xmas_g2_pad_m.webp);
+}
+body.theme-xmas .zone.sz::before,
+.half.opp.otheme-xmas .zone.sz::before {
+  background-image: url(xmas_g2_pad_s.webp);
+}
+body.theme-xmas .pile.empty,
+.half.opp.otheme-xmas .pile.empty {
+  background-image: url(xmas_g2_pad_p.webp) !important;
+}
+body.theme-gears:not(.port) .zone::before,
+body.theme-xmas:not(.port) .zone::before,
+body:not(.port) .half.opp.otheme-gears .zone::before,
+body:not(.port) .half.opp.otheme-xmas .zone::before {
+  left: -2%;
+  right: -2%;
+}
 
-/* 直向齒輪街棋盤 g2_board.webp（1200×1280）精準對齊格位與牌堆 */
-body.port.theme-gears #plane {
+/* 直向加高棋盤（1200×1440，1 cw = 148 設計像素，座標完全對齊 §10，僅 gears / xmas） */
+body.port.theme-gears #plane,
+body.port.theme-xmas #plane {
   background: #17120e url(g2_board.webp) center/100% 100% no-repeat;
   box-shadow: 0 28px 60px rgba(0, 0, 0, .78);
   border-radius: calc(var(--cw) * .2);
-  padding: calc(var(--cw) * .28) calc(var(--cw) * .22);
+  padding: calc(var(--cw) * .338) calc(var(--cw) * .284) calc(var(--cw) * .432);
+}
+body.port.theme-xmas #plane {
+  background-color: #0b1628;
+  background-image: url(xmas_g2_board.webp);
 }
 body.port.theme-gears #plane::before,
-body.port.theme-gears #plane::after {
+body.port.theme-gears #plane::after,
+body.port.theme-xmas #plane::before,
+body.port.theme-xmas #plane::after {
   display: none;
 }
-body.port #plane[data-otheme="gears"] .oboard {
+body.port.theme-gears #plane[data-otheme="gears"] .oboard,
+body.port.theme-xmas #plane[data-otheme="gears"] .oboard {
   background-image: url(g2_board.webp);
   background-size: 100% 100%;
 }
+body.port.theme-gears #plane[data-otheme="xmas"] .oboard,
+body.port.theme-xmas #plane[data-otheme="xmas"] .oboard {
+  background-image: url(xmas_g2_board.webp);
+  background-size: 100% 100%;
+}
+body.port.theme-gears .half.opp,
+body.port.theme-xmas .half.opp {
+  gap: calc(var(--cw) * .108);
+}
+body.port.theme-gears .half.me,
+body.port.theme-xmas .half.me {
+  gap: calc(var(--cw) * .162);
+}
+body.port.theme-gears .rows,
+body.port.theme-xmas .rows {
+  gap: calc(var(--cw) * .068);
+}
+body.port.theme-gears .zrow,
+body.port.theme-xmas .zrow {
+  gap: calc(var(--cw) * .01);
+}
+body.port.theme-gears .zone,
+body.port.theme-xmas .zone {
+  width: calc(var(--cw) * 1.5);
+  height: calc(var(--cw) * 1.5);
+}
+/* 格位底圖（g2_pad_m/s 與 xmas_g2_pad_m/s 疊在棋盤上，100% 貼齊近方形格） */
 body.port.theme-gears .zone::before,
 body.port.theme-gears .zone.mz::before,
 body.port.theme-gears .zone.sz::before,
-body.port .half.opp.otheme-gears .zone.mz::before,
-body.port .half.opp.otheme-gears .zone.sz::before {
+body.port.theme-xmas .zone::before,
+body.port.theme-xmas .zone.mz::before,
+body.port.theme-xmas .zone.sz::before,
+body.port.theme-gears .half.opp[class*="otheme-"] .zone::before,
+body.port.theme-xmas .half.opp[class*="otheme-"] .zone::before {
+  opacity: 1;
   left: 0;
   right: 0;
   top: 0;
@@ -1305,23 +1640,180 @@ body.port .half.opp.otheme-gears .zone.sz::before {
   z-index: 0;
   filter: none;
 }
-body.port.theme-gears .piles {
-  gap: calc(var(--cw) * .04);
-  height: calc(var(--cw) * .84);
-}
-body.port.theme-gears .pile {
-  width: calc(var(--cw) * 1.44);
-  background-size: contain;
-  background-color: rgba(14, 11, 8, .55);
-}
-body.port.theme-gears .pile.empty {
-  background-size: 100% 100% !important;
-  background-color: transparent;
-}
-body.port.theme-gears .divider {
-  height: calc(var(--cw) * .16);
+/* 中央 110px 緩衝帶（764 - 654 = 110px = 0.743 cw） */
+body.port.theme-gears .divider,
+body.port.theme-xmas .divider {
+  height: calc(var(--cw) * .743);
+  padding: 0 calc(var(--cw) * .4);
 }
 body.port.theme-gears .divider i,
-body.port.theme-gears .divider b {
-  opacity: .55;
+body.port.theme-gears .divider b,
+body.port.theme-xmas .divider i,
+body.port.theme-xmas .divider b {
+  opacity: 0;
+}
+
+/* 第 3 項：直向牌堆三槽對齊棋盤（92×134 px = 0.622×0.905 cw，槽距 12 px = 0.081 cw） */
+body.port.theme-gears .piles,
+body.port.theme-xmas .piles {
+  gap: calc(var(--cw) * .081);
+  height: calc(var(--cw) * .905);
+}
+body.port.theme-gears .pile,
+body.port.theme-xmas .pile {
+  width: calc(var(--cw) * .622);
+  height: calc(var(--cw) * .905);
+  border-radius: 3px;
+  background-size: cover;
+  background-color: transparent;
+  box-shadow: none;
+}
+body.port.theme-gears .pile.empty,
+body.port.theme-xmas .pile.empty {
+  background-image: none !important;
+  opacity: 1;
+}
+body.port.theme-gears .pile i,
+body.port.theme-xmas .pile i {
+  left: 50%;
+  top: 1px;
+  transform: translateX(-50%);
+  font-size: 8.5px;
+  line-height: 1.1;
+  white-space: nowrap;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgba(8, 6, 4, .72);
+  color: #f6dc98;
+}
+body.port.theme-gears .pile b,
+body.port.theme-xmas .pile b {
+  right: 1px;
+  bottom: 1px;
+  font-size: 9.5px;
+  line-height: 1;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: rgba(12, 8, 4, .82);
+  border: 1px solid rgba(233, 200, 119, .55);
+  color: #fff3cf;
+}
+
+/* 第 3 & 8.3 項：棋盤底部左側 3 行文字框（gears 用 g2_textbox.webp，xmas 用 xmas_g2_textbox.webp） */
+body.port #oppSay.dock.g2-dock {
+  border: 0 solid transparent !important;
+  border-width: 7px 10px !important;
+  border-image: url(g2_textbox.webp) 36 fill / 7px 10px stretch !important;
+  background: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 1px 4px !important;
+  gap: 6px !important;
+  align-items: center !important;
+  box-sizing: border-box;
+  min-height: 54px;
+  height: auto !important;
+  overflow: hidden;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .6));
+}
+body.port.theme-xmas #oppSay.dock.g2-dock {
+  border-image: url(xmas_g2_textbox.webp) 36 fill / 7px 10px stretch !important;
+}
+body.port #oppSay.dock.g2-dock .osav {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+  border-width: 1.5px;
+}
+body.port #oppSay.dock.g2-dock .osbody {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  flex: 1;
+}
+body.port #oppSay.dock.g2-dock .osname {
+  display: none;
+}
+body.port #oppSay.dock.g2-dock .ostext {
+  font-size: 10.5px !important;
+  line-height: 13.5px !important;
+  color: #fff4d6;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.port #oppSay.dock:not(.g2-dock) .ostext {
+  font-size: 11px;
+  line-height: 14px;
+  -webkit-line-clamp: 3;
+}
+
+/* 第 9 項：最後一擊・半場崩落（純 transform + opacity，無 box-shadow / filter） */
+.col-layer {
+  position: absolute;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+#plane.col-opp .half.opp .rows,
+#plane.col-me .half.me .rows {
+  opacity: 0;
+  transition: opacity .15s ease-out;
+}
+.col-layer.low {
+  opacity: 0;
+  transition: opacity .45s ease-out;
+}
+.col-layer.low.fade-in {
+  opacity: 1;
+}
+.col-pit {
+  position: absolute;
+  background: url(g2_pit.webp) center/100% 100% no-repeat;
+}
+.col-gears,
+.col-shards {
+  position: absolute;
+  inset: 0;
+}
+.col-gear {
+  position: absolute;
+  height: auto;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(0deg);
+  will-change: transform;
+}
+.col-gear.cw {
+  animation: colGearCW var(--gd, 10s) linear infinite;
+}
+.col-gear.ccw {
+  animation: colGearCCW var(--gd, 8s) linear infinite;
+}
+.col-layer.settled .col-gear {
+  animation-play-state: paused;
+}
+@keyframes colGearCW {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+@keyframes colGearCCW {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(-360deg); }
+}
+.col-shard-w {
+  position: absolute;
+  will-change: transform, opacity;
+}
+.col-shard-i {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+}
+@media (prefers-reduced-motion: reduce) {
+  .col-gear {
+    animation: none !important;
+  }
 }
