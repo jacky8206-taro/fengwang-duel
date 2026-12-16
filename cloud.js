@@ -6,9 +6,12 @@
 const SB_URL = 'https://sfwohbbeczkvqqczohes.supabase.co';
 const SB_KEY = 'sb_publishable_iVM23D9PRGE7Esso6_X4aQ_3SaUk-9j';
 const PRE = 'fwduel-';
-const META_TS = 'fwcloud-ts', META_UID = 'fwcloud-uid';   // 本機最後修改時間、上次同步的帳號（不同步）
+const DECK_KEY = 'fwduel-decks';
+const CLOUD_DECK_TS_KEY = 'fwduel-decks-ts';
+const META_TS = 'fwcloud-ts', META_UID = 'fwcloud-uid', META_DECK_TS = 'fwcloud-decks-ts', META_GUEST = 'fwcloud-guest'; // 本機同步中繼資料（不同步）
+const LOCAL_ONLY = new Set(['fwduel-replays', 'fwduel-match-decks', 'fwduel-a2hs-later']); // 僅存本機、不進雲端也不動時間戳
 const LS = window.localStorage;
-let sb = null, user = null, pushT = 0, applying = false, googleOn = null;
+let sb = null, user = null, syncedUid = null, pushT = 0, pushPromise = null, pushAgain = false, applying = false, googleOn = null;
 const VER = (() => { try { const m = /[?&]v=([\w.-]+)/.exec(document.currentScript.src); return m ? m[1] : ''; } catch (e) { return ''; } })();
 
 /* ---------- 線上錯誤回報：玩家遇到程式錯誤時，自動記一筆到雲端（每次開啟最多 5 筆、同樣的錯誤只記一次） ---------- */
@@ -28,39 +31,154 @@ function flushErr() { if (!sb || !errQ.length) return; const rows = errQ; errQ =
 window.addEventListener('error', e => { if (e && (e.error || e.message)) reportError(e.error || e.message, e.filename ? { src: String(e.filename).split('/').pop().slice(0, 40) + ':' + e.lineno } : null); });
 window.addEventListener('unhandledrejection', e => { const r = e && e.reason; if (r && r.name === 'AbortError') return; reportError(r || 'unhandledrejection', { src: 'promise' }); });
 
-function snapshot() {
+function isSyncKey(k) { return typeof k === 'string' && k.indexOf(PRE) === 0 && !LOCAL_ONLY.has(k) && k !== CLOUD_DECK_TS_KEY; }
+function localTs() { try { return Number(LS.getItem(META_TS)) || 0; } catch (e) { return 0; } }
+function localDeckTs() { try { return Number(LS.getItem(META_DECK_TS)) || 0; } catch (e) { return 0; } }
+const rawGet = Storage.prototype.getItem || function (k) { return this.getItem ? this.getItem(k) : null; };
+const rawSet = Storage.prototype.setItem || function (k, v) { if (this.setItem) this.setItem(k, v); };
+const rawDel = Storage.prototype.removeItem || function (k) { if (this.removeItem) this.removeItem(k); };
+function setMeta(k, v) { try { rawSet.call(LS, k, String(v)); } catch (e) { } }
+function delMeta(k) { try { rawDel.call(LS, k); } catch (e) { } }
+function snapshotRaw() {
   const o = {};
-  try { for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.indexOf(PRE) === 0) o[k] = LS.getItem(k); } } catch (e) { }
+  try { for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (isSyncKey(k)) o[k] = LS.getItem(k); } } catch (e) { }
   return o;
 }
-function localTs() { try { return Number(LS.getItem(META_TS)) || 0; } catch (e) { return 0; } }
-function setMeta(k, v) { try { Storage.prototype.setItem.call(LS, k, String(v)); } catch (e) { } }
+function snapshot() {
+  const o = snapshotRaw();
+  if (o[DECK_KEY]) o[CLOUD_DECK_TS_KEY] = String(localDeckTs() || localTs() || Date.now());
+  return o;
+}
+function canonical(o) {
+  return JSON.stringify(Object.keys(o).filter(isSyncKey).sort().map(k => [k, o[k]]));
+}
 
-/* 攔截本機存檔：有改動就記時間，登入中就排程上傳 */
-const rawSet = Storage.prototype.setItem, rawDel = Storage.prototype.removeItem;
+/* 攔截本機存檔：只對實際變動且屬雲端同步的 key 記時間，牌組獨立記時間戳 */
+function writeSilent(k, v) { try { rawSet.call(LS, k, String(v)); } catch (e) { } }
 Storage.prototype.setItem = function (k, v) {
+  const s = String(v);
+  let prev = null;
+  if (this === LS && !applying && isSyncKey(k)) { try { prev = rawGet.call(this, k); } catch (e) { } }
   rawSet.call(this, k, v);
-  if (this === LS && !applying && typeof k === 'string' && k.indexOf(PRE) === 0) { setMeta(META_TS, Date.now()); schedulePush(); }
+  if (this === LS && !applying && isSyncKey(k) && prev !== s) {
+    const now = Date.now();
+    setMeta(META_TS, now);
+    if (k === DECK_KEY) setMeta(META_DECK_TS, now);
+    schedulePush(k === DECK_KEY ? 250 : 1200);
+  }
 };
 Storage.prototype.removeItem = function (k) {
+  let prev = null;
+  if (this === LS && !applying && isSyncKey(k)) { try { prev = rawGet.call(this, k); } catch (e) { } }
   rawDel.call(this, k);
-  if (this === LS && !applying && typeof k === 'string' && k.indexOf(PRE) === 0) { setMeta(META_TS, Date.now()); schedulePush(); }
+  if (this === LS && !applying && isSyncKey(k) && prev !== null) {
+    const now = Date.now();
+    setMeta(META_TS, now);
+    if (k === DECK_KEY) setMeta(META_DECK_TS, now);
+    schedulePush(k === DECK_KEY ? 250 : 1200);
+  }
 };
-function schedulePush() { if (!user) return; clearTimeout(pushT); pushT = setTimeout(push, 1500); setState('儲存中…'); }
-async function push() {
-  if (!user || !sb) return;
-  const data = snapshot(); const ts = localTs() || Date.now();
-  const { error } = await sb.from('fw_players').upsert({ id: user.id, nick: (data['fwduel-nick'] || '').slice(0, 20) || null, data, updated_at: new Date(ts).toISOString() });
-  setState(error ? '雲端存檔失敗，稍後再試' : '已同步到雲端');
-  if (error) { console.warn('[cloud] push', error); clearTimeout(pushT); pushT = setTimeout(push, 15000); }
+function schedulePush(delay) {
+  if (!user) return;
+  if (syncedUid !== user.id) { setState('同步中…'); return; }
+  clearTimeout(pushT);
+  pushT = setTimeout(() => { pushT = 0; push(); }, delay == null ? 1200 : delay);
+  setState('儲存中…');
 }
-/* 登入後：比對雲端與本機，較新的一方為準；所有用戶首次登入新版時先切換到齒輪街主題 */
+async function push(opt) {
+  if (!user || !sb || syncedUid !== user.id) return false;
+  if (pushPromise) {
+    pushAgain = true;
+    await pushPromise;
+    if (!pushAgain) return true;
+  }
+  const run = (async () => {
+    pushAgain = false;
+    const uid = user.id;
+    const data = snapshot();
+    const ts = Math.max(localTs(), localDeckTs()) || Date.now();
+    let error = null;
+    try {
+      const res = await sb.from('fw_players').upsert({ id: uid, nick: (data['fwduel-nick'] || '').slice(0, 20) || null, data, updated_at: new Date(ts).toISOString() });
+      error = res && res.error || null;
+    } catch (e) { error = e; }
+    if (!user || user.id !== uid) return !error;
+    setState(error ? '雲端存檔失敗，稍後再試' : '已同步到雲端');
+    if (error) {
+      console.warn('[cloud] push', error);
+      if (opt && opt.notify && window.FWUI && FWUI.toast) FWUI.toast('牌組雲端同步失敗，目前僅暫存本機，請檢查網路');
+      clearTimeout(pushT); pushT = setTimeout(() => { pushT = 0; push(); }, 15000);
+      return false;
+    }
+    return true;
+  })();
+  pushPromise = run;
+  const ok = await run;
+  if (pushPromise === run) pushPromise = null;
+  if (ok && pushAgain && user && syncedUid === user.id) { pushAgain = false; return push(); }
+  return ok;
+}
+async function pushNow(opt) {
+  clearTimeout(pushT); pushT = 0;
+  if (!user || !sb) return false;
+  if (syncedUid !== user.id) { await syncDown(); if (!user || syncedUid !== user.id) return false; }
+  return push(opt);
+}
+function saveGuestBackup(cur) {
+  try { rawSet.call(LS, META_GUEST, JSON.stringify(cur)); } catch (e) { }
+}
+function loadGuestBackup() {
+  try {
+    const o = JSON.parse(rawGet.call(LS, META_GUEST) || 'null');
+    return o && typeof o === 'object' ? o : null;
+  } catch (e) { return null; }
+}
+function applySyncedData(next) {
+  const cur = snapshotRaw();
+  applying = true;
+  try {
+    Object.keys(cur).forEach(k => { if (!(k in next)) rawDel.call(LS, k); });
+    Object.keys(next).forEach(k => { if (isSyncKey(k) && typeof next[k] === 'string') rawSet.call(LS, k, next[k]); });
+  } catch (e) { }
+  applying = false;
+}
+function refreshLocalUI() {
+  try {
+    const nickEl = document.getElementById('nick');
+    if (nickEl) {
+      nickEl.value = LS.getItem('fwduel-nick') || '';
+      const ln = document.getElementById('lobNick');
+      if (ln) ln.textContent = nickEl.value.trim() || '決鬥者';
+    }
+    if (window.FWDECK && FWDECK.refresh) FWDECK.refresh();
+    if (window.FWTHEME && FWTHEME.apply) FWTHEME.apply(LS.getItem('fwduel-theme') || 'gears');
+  } catch (e) { }
+}
+function canSafelyReload() {
+  try {
+    const g = document.getElementById('game');
+    if (g && g.classList.contains('on')) return false;
+    const dk = document.getElementById('deck');
+    if (dk && dk.classList.contains('on')) return false;
+    return typeof location !== 'undefined' && typeof location.reload === 'function';
+  } catch (e) { return false; }
+}
+/* 登入後：牌組獨立比對時間戳，不與主題遷移或雜項設定互相覆蓋；不同帳號嚴格隔離 */
 const THEME_MIG_VER = 'gears2d_v1';
 async function syncDown() {
-  const { data: row, error } = await sb.from('fw_players').select('data,updated_at').eq('id', user.id).maybeSingle();
+  if (!user || !sb) return;
+  const uid = user.id;
+  const { data: row, error } = await sb.from('fw_players').select('data,updated_at').eq('id', uid).maybeSingle();
   if (error) { console.warn('[cloud] pull', error); setState('讀取雲端存檔失敗'); return; }
-  const sameUser = (() => { try { return LS.getItem(META_UID) === user.id; } catch (e) { return false; } })();
+  if (!user || user.id !== uid) return;
+  const prevUid = (() => { try { return rawGet.call(LS, META_UID) || ''; } catch (e) { return ''; } })();
+  const sameUser = prevUid === uid;
+  const switchedFromOther = !!prevUid && prevUid !== uid;
   if (!row) {
+    if (switchedFromOther) {
+      applySyncedData({});
+      delMeta(META_TS); delMeta(META_DECK_TS);
+    }
     try {
       if (LS.getItem('fwduel-theme-ver') !== THEME_MIG_VER) {
         rawSet.call(LS, 'fwduel-theme', 'gears');
@@ -68,41 +186,76 @@ async function syncDown() {
         if (window.FWTHEME) FWTHEME.apply('gears');
       }
     } catch (e) { }
-    setMeta(META_UID, user.id); if (!localTs()) setMeta(META_TS, Date.now()); await push(); return;
+    const now = Date.now();
+    setMeta(META_UID, uid);
+    if (!localTs()) setMeta(META_TS, now);
+    if (LS.getItem(DECK_KEY) && !localDeckTs()) setMeta(META_DECK_TS, localTs() || now);
+    syncedUid = uid;
+    await push();
+    if (switchedFromOther) refreshLocalUI();
+    return;
   }
+  const cloudRaw = row.data || {};
+  const cloud = {};
+  Object.keys(cloudRaw).forEach(k => { if (isSyncKey(k) && typeof cloudRaw[k] === 'string') cloud[k] = cloudRaw[k]; });
   const cloudTs = Date.parse(row.updated_at) || 0;
-  if (!sameUser || cloudTs > localTs()) {
-    const cur = snapshot(), next = Object.assign({}, row.data || {});
-    let migrated = false;
+  const cloudHasDeck = typeof cloud[DECK_KEY] === 'string' && cloud[DECK_KEY].length > 0;
+  const cloudDeckTs = Number(cloudRaw[CLOUD_DECK_TS_KEY]) || (cloudHasDeck ? cloudTs : 0);
+  const cur = snapshotRaw();
+  const curHasDeck = typeof cur[DECK_KEY] === 'string' && cur[DECK_KEY].length > 0;
+  const rawCurDeckTs = localDeckTs();
+  const curDeckTs = rawCurDeckTs || (!curHasDeck ? 0 : (cloudRaw[CLOUD_DECK_TS_KEY] ? 0 : localTs()));
+
+  let next = null;
+  let needPush = false;
+  let finalDeckTs = cloudDeckTs;
+  let finalTs = cloudTs;
+
+  if (!sameUser) {
+    if (!prevUid) saveGuestBackup(cur);
+    next = Object.assign({}, cloud);
     if (next['fwduel-theme-ver'] !== THEME_MIG_VER) {
       next['fwduel-theme'] = 'gears';
       next['fwduel-theme-ver'] = THEME_MIG_VER;
-      migrated = true;
-    }
-    const changed = JSON.stringify(Object.keys(cur).sort().map(k => [k, cur[k]])) !== JSON.stringify(Object.keys(next).sort().map(k => [k, next[k]]));
-    setMeta(META_UID, user.id); setMeta(META_TS, migrated ? Date.now() : cloudTs);
-    if (changed) {
-      applying = true;
-      try { Object.keys(cur).forEach(k => { if (!(k in next)) rawDel.call(LS, k); }); Object.keys(next).forEach(k => { if (k.indexOf(PRE) === 0) rawSet.call(LS, k, next[k]); }); } catch (e) { }
-      applying = false;
-      if (migrated) await push();
-      setState('已載入雲端存檔'); location.reload(); return;
-    }
-    if (migrated) await push();
-    setState('已同步到雲端'); return;
-  }
-  setMeta(META_UID, user.id);
-  let needPush = localTs() > cloudTs;
-  try {
-    if (LS.getItem('fwduel-theme-ver') !== THEME_MIG_VER) {
-      rawSet.call(LS, 'fwduel-theme', 'gears');
-      rawSet.call(LS, 'fwduel-theme-ver', THEME_MIG_VER);
-      setMeta(META_TS, Date.now());
-      if (window.FWTHEME) FWTHEME.apply('gears');
       needPush = true;
     }
-  } catch (e) { }
-  if (needPush) await push(); else setState('已同步到雲端');
+    finalDeckTs = cloudDeckTs;
+    finalTs = needPush ? Math.max(cloudTs, Date.now()) : cloudTs;
+  } else {
+    const locTs = localTs();
+    next = cloudTs > locTs ? Object.assign({}, cloud) : Object.assign({}, cur);
+    if (locTs > cloudTs) needPush = true;
+    // 牌組獨立依牌組時間戳判定，不受其他設定時間戳牽連
+    if (cloudHasDeck && (!curHasDeck || cloudDeckTs >= curDeckTs)) {
+      next[DECK_KEY] = cloud[DECK_KEY];
+      finalDeckTs = cloudDeckTs;
+    } else if (curHasDeck && (!cloudHasDeck || curDeckTs > cloudDeckTs)) {
+      next[DECK_KEY] = cur[DECK_KEY];
+      finalDeckTs = curDeckTs;
+      needPush = true;
+    } else {
+      finalDeckTs = Math.max(cloudDeckTs, curDeckTs);
+    }
+    if (next['fwduel-theme-ver'] !== THEME_MIG_VER) {
+      next['fwduel-theme'] = 'gears';
+      next['fwduel-theme-ver'] = THEME_MIG_VER;
+      needPush = true;
+    }
+    finalTs = needPush ? Math.max(locTs, cloudTs, finalDeckTs, Date.now()) : Math.max(cloudTs, locTs);
+  }
+
+  const changed = canonical(cur) !== canonical(next);
+  setMeta(META_UID, uid);
+  setMeta(META_TS, finalTs);
+  if (finalDeckTs) setMeta(META_DECK_TS, finalDeckTs); else delMeta(META_DECK_TS);
+  if (changed) applySyncedData(next);
+  syncedUid = uid;
+  if (needPush) await push();
+  else setState(changed ? '已載入雲端存檔' : '已同步到雲端');
+  if (changed) {
+    refreshLocalUI();
+    if (canSafelyReload()) { location.reload(); return; }
+  }
 }
 
 /* ---------- 大廳的登入列 ---------- */
@@ -145,8 +298,22 @@ async function login() {
   if (error) { if (btn) btn.disabled = false; alertMsg('Google 登入失敗：' + (error.message || error)); }
 }
 async function logout() {
-  clearTimeout(pushT); if (user) await push();
-  await sb.auth.signOut(); user = null; setState(''); render();
+  clearTimeout(pushT); pushT = 0;
+  if (user && syncedUid === user.id) await push();
+  await sb.auth.signOut();
+  user = null; syncedUid = null;
+  const guest = loadGuestBackup() || {};
+  applySyncedData(guest);
+  delMeta(META_UID); delMeta(META_TS); delMeta(META_DECK_TS);
+  try {
+    if (LS.getItem('fwduel-theme-ver') !== THEME_MIG_VER) {
+      rawSet.call(LS, 'fwduel-theme', 'gears');
+      rawSet.call(LS, 'fwduel-theme-ver', THEME_MIG_VER);
+    }
+  } catch (e) { }
+  refreshLocalUI();
+  setState(''); render();
+  if (window.FWUI && FWUI.toast) FWUI.toast('已登出，已切換回訪客牌組');
 }
 function alertMsg(t) { const n = document.querySelector('.acct-note'); if (n) n.textContent = t; else console.warn(t); }
 
@@ -771,18 +938,23 @@ function start() {
   let first = true;
   sb.auth.onAuthStateChange((ev, session) => {
     const u = session ? session.user : null; const was = user && user.id;
-    user = u; render();
+    user = u;
+    if (!u) syncedUid = null;
+    else if (u.id !== was) syncedUid = null;
+    render();
     if (u && (first || u.id !== was)) { setState('同步中…'); setTimeout(() => { syncDown().then(render, e => { console.warn(e); setState('讀取雲端存檔失敗'); }); }, 0); }
     first = false;
     if (ev === 'SIGNED_IN' && /[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname);
   });
-  window.addEventListener('pagehide', () => { if (user && pushT) { clearTimeout(pushT); push(); } if (pubCode) unpublishRoom(pubCode); });
+  const flushNow = () => { if (user && syncedUid === user.id && pushT) { clearTimeout(pushT); pushT = 0; push(); } };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
+  window.addEventListener('pagehide', () => { flushNow(); if (pubCode) unpublishRoom(pubCode); });
 }
 window.FWCloud = {
   get user() { return user; },
   get specSupported() { return hasSpecCols !== false; },
   SPEC_MAX,
-  push: () => push(), recordMatch, patchLastOppDeck, reportError, openRank,
+  push: () => push(), pushNow, writeSilent, logout, syncDown, recordMatch, patchLastOppDeck, reportError, openRank,
   publishRoom, updateRoomState, unpublishRoom, listPublicRooms, openPublicLobby,
   createSpectateHost, joinSpectate,
   ver: VER

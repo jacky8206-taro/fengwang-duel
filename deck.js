@@ -23,7 +23,10 @@ function load() {
   if (!(st.active >= 0 && st.active < st.list.length)) st.active = 0;
   return st;
 }
-function save(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
+function save(st) {
+  try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { }
+  if (window.FWCloud && FWCloud.pushNow) FWCloud.pushNow({ notify: true });
+}
 function countBy(cards) { const c = {}; cards.forEach(i => { const r = repOf(i); c[r] = (c[r] || 0) + 1; }); return c; }
 function problem(cards) {
   if (cards.length < MIN) return '牌組至少要 ' + MIN + ' 張（還差 ' + (MIN - cards.length) + ' 張）';
@@ -95,6 +98,14 @@ window.FWDECK = {
   parseCode,
   importFromCode,
   previewCode,
+  refresh() {
+    lobbyDeck();
+    if ($d('#deck') && $d('#deck').classList.contains('on') && !dirty) {
+      ST = load();
+      pickDeck(ST.active);
+      draw();
+    }
+  },
   valid(cards) { return Array.isArray(cards) && cards.every(i => FW.isCardId(i)) && !problem(cards); }
 };
 

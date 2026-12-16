@@ -53,8 +53,13 @@ try {
   const ver = localStorage.getItem(VER_KEY);
   if (ver !== THEME_VER) {
     cur = 'gears';
-    localStorage.setItem(KEY, 'gears');
-    localStorage.setItem(VER_KEY, THEME_VER);
+    if (window.FWCloud && FWCloud.writeSilent) {
+      FWCloud.writeSilent(KEY, 'gears');
+      FWCloud.writeSilent(VER_KEY, THEME_VER);
+    } else {
+      localStorage.setItem(KEY, 'gears');
+      localStorage.setItem(VER_KEY, THEME_VER);
+    }
   } else {
     const v = localStorage.getItem(KEY);
     if (THEMES.some(t => t[0] === v)) cur = v;

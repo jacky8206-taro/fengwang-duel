@@ -1426,6 +1426,152 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'ign' && o.u === ch1.uid), true, '重新翻開後應可再度發動');
   });
 
+  await test('38. 雲端帳號與牌組綁定：主題遷移／雜項設定不覆蓋雲端牌組、登出隔離訪客牌組、換新帳號不汙染', async () => {
+    const fs = require('fs'), path = require('path'), vm = require('vm');
+    const ROOT = path.resolve(__dirname, '..');
+    const cloudSrc = fs.readFileSync(path.join(ROOT, 'cloud.js'), 'utf8');
+    // 模擬完整 localStorage + Supabase fw_players 資料庫
+    function makeLS(init) {
+      const store = new Map(Object.entries(init || {}));
+      function StorageCtor() {}
+      StorageCtor.prototype.getItem = function (k) { return store.has(k) ? store.get(k) : null; };
+      StorageCtor.prototype.setItem = function (k, v) { store.set(String(k), String(v)); };
+      StorageCtor.prototype.removeItem = function (k) { store.delete(String(k)); };
+      StorageCtor.prototype.key = function (i) { return [...store.keys()][i] ?? null; };
+      const ls = Object.create(StorageCtor.prototype);
+      Object.defineProperty(ls, 'length', { get: () => store.size });
+      return { StorageCtor, ls, store };
+    }
+    const db = new Map();
+    const deckA_old = JSON.stringify({ active: 0, list: [{ name: '舊牌組A', cards: FW.AI_DECKS[0] }] });
+    const deckA_new = JSON.stringify({ active: 0, list: [{ name: '雲端最新牌組A', cards: FW.AI_DECKS[5] }] });
+    const deckGuest = JSON.stringify({ active: 0, list: [{ name: '訪客自訂牌組', cards: FW.AI_DECKS[1] }] });
+    const deckB = JSON.stringify({ active: 0, list: [{ name: '帳號B專屬牌組', cards: FW.AI_DECKS[3] }] });
+    db.set('uid-A', {
+      id: 'uid-A',
+      data: { 'fwduel-decks': deckA_new, 'fwduel-decks-ts': '2000', 'fwduel-theme': 'classic', 'fwduel-nick': '玩家A' },
+      updated_at: new Date(2000).toISOString()
+    });
+    db.set('uid-B', {
+      id: 'uid-B',
+      data: { 'fwduel-decks': deckB, 'fwduel-decks-ts': '3000', 'fwduel-theme': 'gears', 'fwduel-theme-ver': 'gears2d_v1', 'fwduel-nick': '玩家B' },
+      updated_at: new Date(3000).toISOString()
+    });
+
+    // 情境 1：裝置 B 曾登入 uid-A，本機留有舊牌組，且在登入同步前先觸發 theme.js writeSilent 與雜項設定（如改音量／存回放）
+    const { StorageCtor, ls, store } = makeLS({
+      'fwcloud-uid': 'uid-A',
+      'fwcloud-ts': '1000',
+      'fwcloud-decks-ts': '1000',
+      'fwduel-decks': deckA_old,
+      'fwduel-replays': '[{"v":1}]'
+    });
+    let authCb = null;
+    let reloads = 0, deckRefreshes = 0;
+    const fakeSb = {
+      auth: {
+        onAuthStateChange(cb) { authCb = cb; },
+        signOut() { return Promise.resolve({ error: null }); }
+      },
+      from(tbl) {
+        return {
+          select() {
+            return {
+              eq(col, val) {
+                return {
+                  maybeSingle() {
+                    const row = db.get(val) || null;
+                    return Promise.resolve({ data: row ? { data: Object.assign({}, row.data), updated_at: row.updated_at } : null, error: null });
+                  }
+                };
+              }
+            };
+          },
+          upsert(row) {
+            if (tbl === 'fw_players') db.set(row.id, { id: row.id, nick: row.nick, data: Object.assign({}, row.data), updated_at: row.updated_at });
+            return Promise.resolve({ error: null });
+          },
+          insert() { return Promise.resolve({ error: null }); }
+        };
+      }
+    };
+    const sandbox = {
+      window: null,
+      location: { origin: 'https://example.test', pathname: '/', search: '', reload() { reloads++; } },
+      navigator: { userAgent: 'node-test' },
+      localStorage: ls,
+      Storage: StorageCtor,
+      document: {
+        readyState: 'complete',
+        visibilityState: 'visible',
+        currentScript: { src: 'cloud.js?v=test' },
+        getElementById() { return null; },
+        querySelector() { return null; },
+        querySelectorAll() { return []; },
+        addEventListener() {}
+      },
+      supabase: { createClient: () => fakeSb },
+      FWDECK: { refresh() { deckRefreshes++; } },
+      FWTHEME: { apply() {} },
+      FWUI: { toast() {} },
+      fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
+      setTimeout, clearTimeout, setInterval, clearInterval, console,
+      addEventListener() {}
+    };
+    sandbox.window = sandbox;
+    vm.runInNewContext(cloudSrc, sandbox);
+    const C = sandbox.window.FWCloud;
+
+    // 模擬 theme.js 靜默寫入主題版本，不得刷新 fwcloud-ts／fwcloud-decks-ts
+    C.writeSilent('fwduel-theme', 'gears');
+    C.writeSilent('fwduel-theme-ver', 'gears2d_v1');
+    assert.strictEqual(store.get('fwcloud-ts'), '1000', 'writeSilent 不得改動 fwcloud-ts');
+    assert.strictEqual(store.get('fwcloud-decks-ts'), '1000', 'writeSilent 不得改動 fwcloud-decks-ts');
+
+    // 模擬本機改了音量與回放（雜項比雲端新，但牌組沒改）
+    ls.setItem('fwduel-sfx', 'off');
+    ls.setItem('fwduel-replays', '[{"v":1,"extra":true}]');
+    assert.strictEqual(store.get('fwcloud-decks-ts'), '1000', '改音量與回放不得刷新牌組時間戳');
+
+    // 觸發 uid-A 登入同步
+    authCb('SIGNED_IN', { user: { id: 'uid-A', email: 'a@test' } });
+    await C.syncDown();
+    assert.strictEqual(store.get('fwduel-decks'), deckA_new, '雲端較新的牌組不得被舊本機雜項設定蓋掉');
+    assert.strictEqual(db.get('uid-A').data['fwduel-decks'], deckA_new, '雲端 uid-A 牌組須保持最新');
+    assert.strictEqual('fwduel-replays' in db.get('uid-A').data, false, '本機回放不得塞進雲端 fw_players.data');
+    assert.strictEqual(store.get('fwduel-replays'), '[{"v":1,"extra":true}]', '同步不得清掉本機回放');
+
+    // 情境 2：uid-A 修改牌組並立即 pushNow，接著登出
+    const deckA_v3 = JSON.stringify({ active: 0, list: [{ name: '剛存的牌組A3', cards: FW.AI_DECKS[4] }] });
+    ls.setItem('fwduel-decks', deckA_v3);
+    const okPush = await C.pushNow();
+    assert.strictEqual(okPush, true, 'pushNow 應立即同步成功');
+    assert.strictEqual(db.get('uid-A').data['fwduel-decks'], deckA_v3, '雲端應立即收到最新牌組 A3');
+
+    // 登出後必須清除 uid-A 的牌組（不得殘留在畫面上）
+    await C.logout();
+    assert.strictEqual(store.has('fwduel-decks'), false, '登出後不得殘留原帳號的牌組');
+    assert.strictEqual(store.has('fwcloud-uid'), false, '登出後須清除 fwcloud-uid');
+    assert.ok(deckRefreshes >= 1, '登出後應刷新牌組 UI');
+
+    // 情境 3：登出後以訪客建立牌組，再登入已有資料的 uid-B → 顯示 B 牌組；再登出 → 還原訪客牌組
+    ls.setItem('fwduel-decks', deckGuest);
+    authCb('SIGNED_IN', { user: { id: 'uid-B', email: 'b@test' } });
+    await C.syncDown();
+    assert.strictEqual(store.get('fwduel-decks'), deckB, '登入 uid-B 後須載入 uid-B 專屬牌組');
+    await C.logout();
+    assert.strictEqual(store.get('fwduel-decks'), deckGuest, '登出 uid-B 後須還原原先訪客牌組');
+
+    // 情境 4：若瀏覽器留有 uid-B 資料（未登出直接切換至全新無資料的 uid-C），不得把 uid-B 牌組寫進 uid-C
+    authCb('SIGNED_IN', { user: { id: 'uid-B', email: 'b@test' } });
+    await C.syncDown();
+    assert.strictEqual(store.get('fwduel-decks'), deckB);
+    authCb('SIGNED_IN', { user: { id: 'uid-C-new', email: 'c@test' } });
+    await C.syncDown();
+    assert.strictEqual(store.has('fwduel-decks'), false, '切換至全新帳號時不得繼承上一位帳號的本機牌組');
+    assert.strictEqual('fwduel-decks' in (db.get('uid-C-new').data || {}), false, '全新帳號雲端不得被上一位帳號牌組汙染');
+  });
+
   console.log(`\n結果：${passed} 通過 / ${failed} 失敗`);
   process.exit(failed ? 1 : 0);
 })();
