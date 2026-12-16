@@ -207,9 +207,9 @@ function populateGallery() {
     tBox.innerHTML = THEMES.map(([k, label]) =>
       '<button type="button" class="lkcard tcard" data-t="' + k + '">' +
         '<div class="lkthumb">' +
-          '<img class="lkbg" src="' + themeAsset(k, 'bg') + '" alt="" loading="lazy" decoding="async">' +
-          '<img class="lkboard" src="' + themeAsset(k, 'board') + '" alt="" loading="lazy" decoding="async">' +
-          '<img class="lkmedal" src="' + themeAsset(k, 'medal') + '" alt="" loading="lazy" decoding="async">' +
+          '<img class="lkbg" src="' + themeAsset(k, 'bg') + '" alt="" decoding="async">' +
+          '<img class="lkboard" src="' + themeAsset(k, 'board') + '" alt="" decoding="async">' +
+          '<img class="lkmedal" src="' + themeAsset(k, 'medal') + '" alt="" decoding="async">' +
           '<em class="lkbadge">使用中</em>' +
         '</div>' +
         '<span class="lkname">' + label + '</span>' +
@@ -220,7 +220,7 @@ function populateGallery() {
     sBox.innerHTML = SLEEVES.map(([k, label, file]) =>
       '<button type="button" class="lkcard scard" data-s="' + k + '">' +
         '<div class="lksthumb">' +
-          '<img src="' + file + '" alt="" loading="lazy" decoding="async">' +
+          '<img src="' + file + '" alt="" decoding="async">' +
           '<em class="lkbadge">使用中</em>' +
         '</div>' +
         '<span class="lkname">' + label + '</span>' +
@@ -287,28 +287,23 @@ function sleeveLabels() {
 
 function apply(t, save) {
   cur = THEMES.some(x => x[0] === t) ? t : 'gears';
-  const go = () => {
-    THEMES.forEach(([k]) => document.body.classList.toggle('theme-' + k, k === cur));
-    document.body.classList.add('g2');
-    snow(cur);
-    labels();
-    document.dispatchEvent(new CustomEvent('fwtheme', { detail: cur }));
-  };
   if (save) try { localStorage.setItem(KEY, cur); localStorage.setItem(VER_KEY, THEME_VER); } catch (e) { }
-  // 先把新主題的核心圖載好再切換，避免畫面閃一下空白（崩落素材進對戰後才懶載）
-  preload(cur).then(go);
+  THEMES.forEach(([k]) => document.body.classList.toggle('theme-' + k, k === cur));
+  document.body.classList.add('g2');
+  snow(cur);
+  labels();
+  document.dispatchEvent(new CustomEvent('fwtheme', { detail: cur }));
+  preload(cur);
 }
 
 function applySleeve(s, save) {
   curSleeve = SLEEVES.some(x => x[0] === s) ? s : 'default';
-  const u = 'url(' + sleeveFile(curSleeve) + ')';
-  const go = () => {
-    document.documentElement.style.setProperty('--back', u);
-    sleeveLabels();
-    document.dispatchEvent(new CustomEvent('fwsleeve', { detail: curSleeve }));
-  };
   if (save) try { localStorage.setItem(SKEY, curSleeve); } catch (e) { }
-  preloadSleeve(curSleeve).then(go);
+  const u = 'url(' + sleeveFile(curSleeve) + ')';
+  document.documentElement.style.setProperty('--back', u);
+  sleeveLabels();
+  document.dispatchEvent(new CustomEvent('fwsleeve', { detail: curSleeve }));
+  preloadSleeve(curSleeve);
 }
 
 function ui() {

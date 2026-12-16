@@ -27,10 +27,23 @@ window.FWSW = new Promise(function (done) {
 <link rel="stylesheet" href="style.css?v=1216allg2">
 <link rel="stylesheet" href="duelfx.css?v=1214nofx">
 <link rel="stylesheet" href="theme.css?v=1216allg2">
-<link rel="stylesheet" href="gears_ui.css?v=1216allg2">
+<link rel="stylesheet" href="gears_ui.css?v=1216boot1">
 </head>
 <body class="in-lobby g2">
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
+<div id="bootGate" role="dialog" aria-modal="true" aria-label="下載遊戲素材">
+  <div class="boot-box">
+    <img class="boot-logo" src="ui_logo.webp" alt="封王決鬥">
+    <div class="boot-title" id="bootTitle">正在下載遊戲素材…</div>
+    <div class="boot-bar"><span id="bootBar"></span></div>
+    <div class="boot-meta"><b id="bootPct">0%</b><span id="bootTxt">準備連線檢查快取…</span></div>
+    <p class="boot-tip" id="bootTip">首次進入將下載全部場地、卡背與牌卡素材，完成後即可進入遊戲且下次無須重下。</p>
+    <div class="boot-btns" id="bootBtns" hidden>
+      <button type="button" class="btn sm" id="bootRetry">重新下載</button>
+      <button type="button" class="btn dark xs" id="bootSkip">暫時略過進入</button>
+    </div>
+  </div>
+</div>
 
 <!-- 大廳 -->
 <section id="lobby" class="screen on">
@@ -222,9 +235,9 @@ window.FWSW = new Promise(function (done) {
 <script src="ai.js?v=1216bal"></script>
 <script src="duelfx.js?v=1214nofx"></script>
 <script src="audio.js?v=1207ux2"></script>
-<script src="app.js?v=1216allg2"></script>
+<script src="app.js?v=1216boot1"></script>
 <script src="collapse.js?v=1216allg2"></script>
-<script src="theme.js?v=1216allg2"></script>
+<script src="theme.js?v=1216boot1"></script>
 <script src="deck.js?v=1216deckbind"></script>
 <script src="gallery.js?v=1211dec1"></script>
 <script src="replay.js?v=1211sp1"></script>

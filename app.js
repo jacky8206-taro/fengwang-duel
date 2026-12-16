@@ -2455,18 +2455,146 @@ const ASSETS = []; for (let i = 0; i <= 40; i++) ASSETS.push('c' + String(i).pad
 ['lob_bg', 'lob_bg_p', 'lob_chibi', 'lob_chibi_shadow', 'lob_ver', 'gg_plate', 'gg_hex', 'gg_medal', 'gg_panel_frame', 'gg_cardinfo_frame', 'gg_banner_myturn', 'gg_banner_oppturn', 'gg_banner_start'].forEach(n => ASSETS.push(n + '.webp'));
 ['bg', 'plate', 'hex', 'medal', 'btn', 'banner', 'panel', 'panel_frame'].forEach(n => ASSETS.push('ui_' + n + '.webp'));
 const VFX = ['magic', 'trap', 'pillar', 'slash', 'burst', 'shield', 'heal', 'chain', 'rays']; VFX.forEach(n => ASSETS.push('vfx_' + n + '.webp'));
-[1, 2, 3, 4].forEach(n => ASSETS.push('tok' + n + '.webp'));
+[1, 2, 3, 4, 5].forEach(n => ASSETS.push('tok' + n + '.webp'));
 [...new Set(Object.values(STAND))].forEach(f => ASSETS.push(f + '.webp' + CV));
 ['king', 'queen'].forEach(n => ASSETS.push('ch_' + n + '.webp'));
-let loaded = 0; const KEEP = [];
-const READY = (window.FWSW || Promise.resolve()).then(() => Promise.all(ASSETS.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { loaded++; const p = $('#loadBar'); if (p) { p.style.width = (loaded / ASSETS.length * 100) + '%'; $('#loadTxt').textContent = loaded >= ASSETS.length ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + ASSETS.length; } res(); }; im.src = u; KEEP.push(im); if (im.decode) im.decode().catch(() => { }); }))));
-READY.then(() => { setTimeout(() => { const l = $('#loading'); if (l) l.classList.add('done'); }, 400);
-  /* 擴充卡（45–136 號、衍生物）在背景慢慢預載，不拖慢開場 */
-  const more = FW.CARD_IDS.filter(i => i > 44).map(IMG).concat(['tok5.webp', 'c137.webp' + CV]).concat(EMOTES.map(e => 'emo_' + e.id + '.webp' + CV)); let k = 0;
-  let warmed = false; const warm = () => { if (warmed) return; warmed = true; try { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage({ t: 'warm' }); } catch (e) { } };
-  const next = () => { if (k >= more.length) return warm(); const im = new Image(); im.onload = im.onerror = () => setTimeout(next, 30); im.src = more[k++]; KEEP.push(im); };
-  for (let j = 0; j < 4; j++) next(); });
-async function whenReady(fn) { if (loaded < ASSETS.length) { toast('素材載入中，請稍候…'); await READY; } fn(); }
+let loaded = 0, bootTotal = 1, bootDone = false; const KEEP = [];
+
+function buildFallbackAssetList() {
+  const set = new Set(ASSETS.map(u => u.split('?')[0]));
+  FW.CARD_IDS.forEach(i => set.add(IMG(i).split('?')[0]));
+  set.add('c137.webp');
+  EMOTES.forEach(e => set.add('emo_' + e.id + '.webp'));
+  const tIds = ['gears', 'classic', 'xmas', 'grave', 'glacier', 'volcano', 'forest', 'lab', 'library', 'ruins', 'demon', 'island'];
+  const g2Parts = ['board', 'pad_m', 'pad_s', 'pad_p', 'textbox', 'pit', 'pit_gear_a', 'pit_gear_b', 'shards_half'];
+  tIds.forEach(t => {
+    const pre = t === 'gears' ? 'g2' : t + '_g2';
+    g2Parts.forEach(p => set.add(pre + '_' + p + '.webp'));
+    const bp = t === 'classic' ? 'ui' : t;
+    ['bg', 'medal', 'banner'].forEach(p => set.add(bp + '_' + p + '.webp'));
+  });
+  set.add('gg_sleeve.webp');
+  for (let i = 1; i <= 10; i++) set.add('sleeve_' + String(i).padStart(2, '0') + '.webp');
+  return [...set];
+}
+
+function setBootUI(done, total, title, tip) {
+  bootTotal = Math.max(1, total | 0);
+  loaded = Math.min(bootTotal, done | 0);
+  const pct = Math.min(100, Math.round(loaded / bootTotal * 100));
+  const bar = $('#bootBar'), pEl = $('#bootPct'), tEl = $('#bootTxt'), ti = $('#bootTitle'), tp = $('#bootTip');
+  if (bar) bar.style.width = pct + '%';
+  if (pEl) pEl.textContent = pct + '%';
+  if (tEl) tEl.textContent = '已下載 ' + loaded + ' / ' + bootTotal + ' 個檔案';
+  if (ti && title) ti.textContent = title;
+  if (tp && tip) tp.textContent = tip;
+  const lb = $('#loadBar'), lt = $('#loadTxt');
+  if (lb) lb.style.width = pct + '%';
+  if (lt) lt.textContent = loaded >= bootTotal ? '素材載入完成' : '載入素材 ' + loaded + ' / ' + bootTotal;
+}
+
+function finishBootGate() {
+  bootDone = true;
+  loaded = bootTotal;
+  const g = $('#bootGate');
+  if (g) g.classList.add('done');
+  const l = $('#loading');
+  if (l) l.classList.add('done');
+}
+
+function preloadViaSW() {
+  return new Promise(async resolve => {
+    if (!('serviceWorker' in navigator)) return resolve(null);
+    let sw = navigator.serviceWorker.controller;
+    if (!sw) {
+      try {
+        const reg = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise(r => setTimeout(() => r(null), 2500))
+        ]);
+        sw = (reg && reg.active) || navigator.serviceWorker.controller;
+      } catch (e) { sw = null; }
+    }
+    if (!sw) return resolve(null);
+    const mc = new MessageChannel();
+    let settled = false;
+    // 新版 sw.js 收到 preloadAll 會在數十毫秒內回第一包 preloadProg；若 2.5 秒無回應代表尚在舊版 SW，立即退回直抓全素材
+    const stall = setTimeout(() => { if (!settled) { settled = true; resolve(null); } }, 2500);
+    mc.port1.onmessage = ev => {
+      const m = ev.data;
+      if (!m) return;
+      clearTimeout(stall);
+      if (m.t === 'preloadProg') {
+        const title = m.cached === m.total ? '快取驗證完成，即將進入…' : '正在下載完整遊戲素材…';
+        setBootUI(m.done, m.total, title);
+      } else if (m.t === 'preloadDone') {
+        if (!settled) {
+          settled = true;
+          setBootUI(m.done, m.total, m.failed ? '部分素材下載失敗' : '所有素材下載完成！');
+          resolve(m);
+        }
+      }
+    };
+    try { sw.postMessage({ t: 'preloadAll' }, [mc.port2]); }
+    catch (e) { clearTimeout(stall); resolve(null); }
+  });
+}
+
+async function preloadFallbackDirect() {
+  const list = buildFallbackAssetList();
+  const total = list.length;
+  let done = 0, failed = 0, idx = 0;
+  setBootUI(0, total, '正在下載完整遊戲素材…');
+  const fetchOne = async u => {
+    for (let a = 0; a < 2; a++) {
+      try {
+        const res = await fetch(u);
+        if (res.ok) { await res.arrayBuffer(); return true; }
+      } catch (e) { }
+    }
+    return false;
+  };
+  const worker = async () => {
+    while (idx < total) {
+      const u = list[idx++];
+      const ok = await fetchOne(u);
+      if (ok) done++; else failed++;
+      setBootUI(done, total);
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, worker));
+  return { done, total, failed };
+}
+
+let bootResolve = null;
+const READY = new Promise(r => { bootResolve = r; });
+
+async function startBootPreload() {
+  const btns = $('#bootBtns');
+  if (btns) btns.hidden = true;
+  setBootUI(0, 1, '正在檢查並下載全部遊戲素材…', '首次進入將下載全部 12 套場地、卡背與牌卡素材，完成後即可流暢切換且下次無須重下。');
+  await (window.FWSW || Promise.resolve());
+  let res = await preloadViaSW();
+  if (!res) res = await preloadFallbackDirect();
+  if (res.failed > 0) {
+    setBootUI(res.done, res.total, '尚有 ' + res.failed + ' 個素材下載失敗', '請確認網路連線後點擊「重新下載」，確保所有場地與卡背皆能正常顯示。');
+    if (btns) btns.hidden = false;
+    return;
+  }
+  setBootUI(res.total, res.total, '所有素材下載完成！');
+  setTimeout(() => {
+    finishBootGate();
+    if (bootResolve) { const r = bootResolve; bootResolve = null; r(); }
+  }, 150);
+}
+
+if ($('#bootRetry')) $('#bootRetry').onclick = () => startBootPreload();
+if ($('#bootSkip')) $('#bootSkip').onclick = () => {
+  finishBootGate();
+  if (bootResolve) { const r = bootResolve; bootResolve = null; r(); }
+};
+startBootPreload();
+async function whenReady(fn) { if (!bootDone) { toast('素材下載中，請稍候…'); await READY; } fn(); }
 if (window.FWSND) FWSND.music('lobby');
 function onMyLookChange() {
   applyOppLook(true);
@@ -2490,5 +2618,5 @@ try { if (window.self !== window.top) document.body.classList.add('embedded'); }
 layout();
 setTimeout(refreshAiDeckSel, 0);
 window.FWUI = { BG, IMG, STAND, CV, toast, typeLine, show, zoom, whenReady, syncStands, showEmote, EMOTES, joinRoom: code => whenReady(() => join(code)), hostRoom: opt => whenReady(() => host(opt)), spectateRoom: code => whenReady(() => startSpectate(code)), startReplay, refreshAiDeckSel };
-window.__FW = { get V() { return V; }, get PROMPT() { return PROMPT; }, answer, get duel() { return duel; }, set fast(x) { FAST = x; }, get ready() { return loaded >= ASSETS.length; }, get mode() { return MODE; }, get oppLook() { return oppLook; } };
+window.__FW = { get V() { return V; }, get PROMPT() { return PROMPT; }, answer, get duel() { return duel; }, set fast(x) { FAST = x; }, get ready() { return bootDone; }, get mode() { return MODE; }, get oppLook() { return oppLook; } };
 })();
