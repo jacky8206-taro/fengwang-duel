@@ -54,34 +54,76 @@ async function push() {
   setState(error ? '雲端存檔失敗，稍後再試' : '已同步到雲端');
   if (error) { console.warn('[cloud] push', error); clearTimeout(pushT); pushT = setTimeout(push, 15000); }
 }
-/* 登入後：比對雲端與本機，較新的一方為準 */
+/* 登入後：比對雲端與本機，較新的一方為準；所有用戶首次登入新版時先切換到齒輪街主題 */
+const THEME_MIG_VER = 'gears2d_v1';
 async function syncDown() {
   const { data: row, error } = await sb.from('fw_players').select('data,updated_at').eq('id', user.id).maybeSingle();
   if (error) { console.warn('[cloud] pull', error); setState('讀取雲端存檔失敗'); return; }
   const sameUser = (() => { try { return LS.getItem(META_UID) === user.id; } catch (e) { return false; } })();
-  if (!row) { setMeta(META_UID, user.id); if (!localTs()) setMeta(META_TS, Date.now()); await push(); return; }
+  if (!row) {
+    try {
+      if (LS.getItem('fwduel-theme-ver') !== THEME_MIG_VER) {
+        rawSet.call(LS, 'fwduel-theme', 'gears');
+        rawSet.call(LS, 'fwduel-theme-ver', THEME_MIG_VER);
+        if (window.FWTHEME) FWTHEME.apply('gears');
+      }
+    } catch (e) { }
+    setMeta(META_UID, user.id); if (!localTs()) setMeta(META_TS, Date.now()); await push(); return;
+  }
   const cloudTs = Date.parse(row.updated_at) || 0;
   if (!sameUser || cloudTs > localTs()) {
-    const cur = snapshot(), next = row.data || {};
+    const cur = snapshot(), next = Object.assign({}, row.data || {});
+    let migrated = false;
+    if (next['fwduel-theme-ver'] !== THEME_MIG_VER) {
+      next['fwduel-theme'] = 'gears';
+      next['fwduel-theme-ver'] = THEME_MIG_VER;
+      migrated = true;
+    }
     const changed = JSON.stringify(Object.keys(cur).sort().map(k => [k, cur[k]])) !== JSON.stringify(Object.keys(next).sort().map(k => [k, next[k]]));
-    setMeta(META_UID, user.id); setMeta(META_TS, cloudTs);
+    setMeta(META_UID, user.id); setMeta(META_TS, migrated ? Date.now() : cloudTs);
     if (changed) {
       applying = true;
       try { Object.keys(cur).forEach(k => { if (!(k in next)) rawDel.call(LS, k); }); Object.keys(next).forEach(k => { if (k.indexOf(PRE) === 0) rawSet.call(LS, k, next[k]); }); } catch (e) { }
       applying = false;
+      if (migrated) await push();
       setState('已載入雲端存檔'); location.reload(); return;
     }
+    if (migrated) await push();
     setState('已同步到雲端'); return;
   }
   setMeta(META_UID, user.id);
-  if (localTs() > cloudTs) await push(); else setState('已同步到雲端');
+  let needPush = localTs() > cloudTs;
+  try {
+    if (LS.getItem('fwduel-theme-ver') !== THEME_MIG_VER) {
+      rawSet.call(LS, 'fwduel-theme', 'gears');
+      rawSet.call(LS, 'fwduel-theme-ver', THEME_MIG_VER);
+      setMeta(META_TS, Date.now());
+      if (window.FWTHEME) FWTHEME.apply('gears');
+      needPush = true;
+    }
+  } catch (e) { }
+  if (needPush) await push(); else setState('已同步到雲端');
 }
 
 /* ---------- 大廳的登入列 ---------- */
 let stateTxt = '';
 function setState(t) { stateTxt = t; const s = document.getElementById('acctState'); if (s) s.textContent = t; }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function syncLobbyProfile() {
+  const st = document.getElementById('lobAcctStatus');
+  if (st) {
+    if (!sb) st.textContent = '本機遊玩';
+    else if (!user) st.textContent = '登入帳號';
+    else {
+      const m = user.user_metadata || {};
+      st.textContent = m.full_name || m.name || user.email || '已登入';
+    }
+  }
+  const prof = document.getElementById('lobProfile');
+  if (prof) prof.classList.toggle('logged', !!user);
+}
 function render() {
+  syncLobbyProfile();
   const box = document.getElementById('acct'); if (!box) return;
   if (!sb) { box.innerHTML = '<span class="acct-note">雲端存檔暫時無法使用</span>'; return; }
   if (!user && googleOn === false) { box.innerHTML = '<span class="acct-note">Google 登入設定中，暫時只存在這台裝置</span>'; return; }
@@ -383,7 +425,7 @@ async function publishRoom(code, hostNick, theme, opt) {
     playing: !!(opt && opt.playing),
     viewers: Math.max(0, (opt && opt.viewers) | 0)
   };
-  const baseRow = { code, host_nick: String(hostNick || '決鬥者').slice(0, 20), host_uid: user ? user.id : null, theme: String(theme || 'classic').slice(0, 20), updated_at: new Date().toISOString() };
+  const baseRow = { code, host_nick: String(hostNick || '決鬥者').slice(0, 20), host_uid: user ? user.id : null, theme: String(theme || 'gears').slice(0, 20), updated_at: new Date().toISOString() };
   const row = hasSpecCols === false ? baseRow : Object.assign({}, baseRow, pubState);
   let { error } = await sb.from('fw_rooms').upsert(row, { onConflict: 'code' });
   if (error && hasSpecCols !== false && isMissingSpecCol(error)) {
@@ -693,7 +735,7 @@ async function refreshPubList() {
   }
   const themeName = t => {
     const f = window.FWTHEME && FWTHEME.list && FWTHEME.list.find(x => x[0] === t);
-    return f ? f[1] : '經典遺跡';
+    return f ? f[1] : '齒輪街';
   };
   box.innerHTML = r.rows.map(rm => {
     const sec = Math.max(1, Math.round((Date.now() - Date.parse(rm.updated_at)) / 1000));

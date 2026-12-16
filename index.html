@@ -23,32 +23,55 @@ window.FWSW = new Promise(function (done) {
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="ui_bg.webp"><link rel="preload" as="image" href="ui_board.webp">
-<link rel="stylesheet" href="style.css?v=1211sp1">
+<link rel="preload" as="image" href="ui_logo.webp"><link rel="preload" as="image" href="lob_bg.webp"><link rel="preload" as="image" href="lob_chibi.webp"><link rel="preload" as="image" href="g2_board.webp">
+<link rel="stylesheet" href="style.css?v=1216g1">
 <link rel="stylesheet" href="duelfx.css?v=1214nofx">
-<link rel="stylesheet" href="theme.css?v=1206th1">
+<link rel="stylesheet" href="theme.css?v=1216g1">
+<link rel="stylesheet" href="gears_ui.css?v=1216g1">
 </head>
-<body>
+<body class="in-lobby">
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
 
 <!-- 大廳 -->
 <section id="lobby" class="screen on">
-  <div class="ltools"><button class="btn dark sm" id="bRank">排行榜</button><button class="btn dark sm" id="bLook">外觀</button><button class="btn dark sm" id="bLSet" aria-expanded="false" aria-controls="lobbySet">設定</button><button class="btn dark sm" id="bHelp">規則說明</button><div class="lset" id="lobbySet" hidden></div></div>
-  <div class="crest">
-    
-    <h1 class="logo"><img src="ui_logo.webp" alt="封王決鬥"></h1>
-    <div class="rule"></div>
-    <p class="tag">三分鐘一局，巨爽巨解壓。</p>
+  <button type="button" id="lobProfile" class="lob-profile" aria-label="決鬥者資料與登入">
+    <span class="lob-crest" aria-hidden="true"></span>
+    <span class="lob-np"><b id="lobNickTxt">決鬥者</b><small id="lobAcctStatus">登入帳號</small></span>
+  </button>
+  <div class="ltools">
+    <button type="button" class="btn dark sm" id="bRank" title="排行榜"><span>排行</span></button>
+    <button type="button" class="btn dark sm" id="bReplay" title="對戰回放"><span>回放</span></button>
+    <button type="button" class="btn dark sm" id="bGallery" title="全卡圖鑑"><span>圖鑑</span></button>
+    <button type="button" class="btn dark sm" id="bLook" title="場地與卡套外觀"><span>外觀</span></button>
+    <button type="button" class="btn dark sm" id="bHelp" title="規則說明"><span>規則</span></button>
+    <button type="button" class="btn dark sm" id="bLSet" aria-expanded="false" aria-controls="lobbySet" title="遊戲設定"><span>設定</span></button>
+    <div class="lset" id="lobbySet" hidden></div>
   </div>
-  <div class="panel" id="menuMain">
-    <div class="acct" id="acct"></div>
-    <label class="fld"><span>暱稱</span><input id="nick" maxlength="8" placeholder="決鬥者"></label>
-    <div class="deckrow"><i class="ico ic-deck"></i><div class="dkinfo"><small>使用牌組</small><b id="deckName">封王預設牌組</b><em id="deckN">40 張</em></div><button class="btn blue" id="bDeck">編輯牌組</button><button class="btn dark" id="bDeckCode">代碼</button></div>
-    <div class="lsec"><div class="lsec-h"><span>單人練習</span></div><div class="airow"><button class="btn big" id="bAI">電腦練習</button><button class="btn big teal" id="bTutor">新手教學</button></div>
-    <div class="aidiffrow" id="aiDiffRow" role="group" aria-label="選擇電腦難度"><span>電腦難度</span><div class="aidiffbtns"><button type="button" data-diff="easy" title="出牌較寬鬆、較少連鎖打斷，適合新手練習">輕鬆</button><button type="button" data-diff="normal" class="on" title="均衡攻防與連鎖反應，適合日常練習">標準</button><button type="button" data-diff="hard" title="優先清後台、精準斬殺與嚴密手坑反制">困難</button></div></div>
-    <label class="aideckrow"><span>電腦牌組</span><select id="aiDeckSel" aria-label="選擇電腦對手牌組"></select></label></div>
-    <div class="lsec"><div class="lsec-h"><span>連線對戰</span></div><div class="hostrow"><button class="btn big" id="bHost">建立房間</button><button class="btn big blue" id="bPublic">公開大廳</button></div>
-    <div class="joinrow"><input id="code" maxlength="4" placeholder="房號" autocomplete="off" autocapitalize="characters"><button class="btn" id="bJoin">加入房間</button></div></div>
+  <div class="lob-stage">
+    <div class="lob-left">
+      <div class="crest">
+        <h1 class="logo"><img src="ui_logo.webp" alt="封王決鬥"></h1>
+        <img class="lob-ver" src="lob_ver.webp" alt="老機台全面啟動・齒輪街決戰">
+      </div>
+      <div class="lob-hero-slot" id="lobChibi" aria-hidden="true">
+        <img class="lob-chibi-sh" src="lob_chibi_shadow.webp" alt="">
+        <img class="lob-chibi-im" src="lob_chibi.webp" alt="">
+      </div>
+      <div class="panel lob-main" id="menuMain">
+        <div class="lob-menu">
+          <button type="button" class="lob-btn lob-solo" id="bSoloMenu"><span>電腦練習</span></button>
+          <button type="button" class="lob-btn lob-online" id="bOnlineMenu"><span>連線對戰</span></button>
+          <button type="button" class="lob-btn lob-deck" id="bDeck"><span>編輯牌組</span></button>
+          <button type="button" class="lob-btn lob-tutor" id="bTutor"><span>新手教學</span></button>
+        </div>
+        <div class="deckrow" id="lobDeckBar">
+          <i class="ico ic-deck" aria-hidden="true"></i>
+          <div class="dkinfo"><small>使用牌組</small><b id="deckName">封王預設牌組</b></div>
+          <em id="deckN" class="dkcnt">40 張</em>
+          <button type="button" class="btn dark xs" id="bDeckCode">代碼</button>
+        </div>
+      </div>
+    </div>
   </div>
   <div class="panel" id="menuRoom" hidden>
     <div class="roomlbl">房號</div>
@@ -133,7 +156,7 @@ window.FWSW = new Promise(function (done) {
     <button class="btn ghost" id="bBigFx">大型演出：開</button>
     <button class="btn ghost" id="bManualZone">手動選位置：關</button>
     <div class="oprow"><span>對手展示</span><button class="opb" id="bOppM" aria-label="減少秒數">−</button><b id="oppSec">2.5 秒</b><button class="opb" id="bOppP" aria-label="增加秒數">＋</button></div>
-    <button class="btn ghost" id="bTheme">場景：經典遺跡</button>
+    <button class="btn ghost" id="bTheme">場景：齒輪街</button>
     <button class="btn ghost" id="bSleeve">卡套：原版</button>
     <button class="btn ghost" data-snd="music">音樂：開</button>
     <button class="btn ghost" data-snd="sfx">音效：開</button>
@@ -185,19 +208,22 @@ window.FWSW = new Promise(function (done) {
 <div id="dkTestModal" class="ov" hidden><div class="modalin dktestin"><div class="ribbon">牌組統計與起手試抽</div><div id="dkStatBox" class="dkstatbox"></div><div class="dkhandhead"><b>模擬起手</b><span id="dkRem"></span><div class="dkhandacts"><button type="button" class="btn blue xs" id="dkDraw1">再抽 1 張</button><button type="button" class="btn teal xs" id="dkRedraw">重洗抽 5 張</button></div></div><div id="dkTestHand" class="dktesth"></div><div class="mbtns"><button type="button" class="btn" id="dkTestClose">關閉</button></div></div></div>
 <div id="rpsModal" class="ov" hidden><div class="modalin rpsin"><div class="ribbon">擲硬幣決定先攻・後攻</div><p id="rpsMsg" class="rpsmsg">請選擇「封」或「王」，由硬幣決定誰選擇先攻・後攻</p><div id="rpsStage" class="rpsstage" hidden><div class="coinwrap"><div class="coin" id="coin"><i class="cf front"><b>封</b></i><i class="cf back"><b>王</b></i></div></div></div><div id="rpsPick" class="rpsbtns"><button type="button" class="btn rpsbtn" data-rps="0"><i>封</i></button><button type="button" class="btn rpsbtn" data-rps="1"><i>王</i></button></div><div id="rpsOrder" class="mbtns" hidden><button type="button" class="btn" data-first="1">我先攻</button><button type="button" class="btn blue" data-first="0">我後攻</button></div><div class="mbtns rpsfoot"><button type="button" class="btn dark sm" id="rpsRand" hidden>直接隨機決定</button><button type="button" class="btn ghost sm" id="rpsCancel">取消</button></div></div></div>
 <div id="coach" hidden><div class="coav">教</div><div class="cobody"><div class="cotitle" id="coTitle">新手教學</div><div class="cotext" id="coText"></div><div class="cobtns"><span id="coN"></span><button class="btn sm" id="coOk">知道了</button><button class="btn dark xs" id="coOff">關閉教學提示</button></div></div></div>
+<div id="acctModal" class="ov" hidden><div class="modalin lobmodal"><div class="ribbon">決鬥者帳號</div><div class="acct" id="acct"></div><label class="fld"><span>暱稱</span><input id="nick" maxlength="8" placeholder="決鬥者"></label><div class="mbtns"><button type="button" class="btn" id="acctClose">完成</button></div></div></div>
+<div id="soloModal" class="ov" hidden><div class="modalin lobmodal"><div class="ribbon">電腦練習</div><div class="aidiffrow" id="aiDiffRow" role="group" aria-label="選擇電腦難度"><span>電腦難度</span><div class="aidiffbtns"><button type="button" data-diff="easy" title="出牌較寬鬆、較少連鎖打斷，適合新手練習">輕鬆</button><button type="button" data-diff="normal" class="on" title="均衡攻防與連鎖反應，適合日常練習">標準</button><button type="button" data-diff="hard" title="優先清後台、精準斬殺與嚴密手坑反制">困難</button></div></div><label class="aideckrow"><span>電腦牌組</span><select id="aiDeckSel" aria-label="選擇電腦對手牌組"></select></label><div class="mbtns"><button type="button" class="btn big" id="bAI">開始對戰</button><button type="button" class="btn dark" id="soloClose">取消</button></div></div></div>
+<div id="onlineModal" class="ov" hidden><div class="modalin lobmodal"><div class="ribbon">連線對戰</div><div class="hostrow"><button type="button" class="btn big" id="bHost">建立房間</button><button type="button" class="btn big blue" id="bPublic">公開大廳</button></div><div class="joinrow"><input id="code" maxlength="4" placeholder="輸入4碼房號" autocomplete="off" autocapitalize="characters"><button type="button" class="btn" id="bJoin">加入房間</button></div><div class="mbtns"><button type="button" class="btn dark" id="onlineClose">取消</button></div></div></div>
 <div id="toast"></div>
 <div id="skipHint">點一下畫面略過</div>
 
 <script src="supabase.min.js"></script>
-<script src="cloud.js?v=1211sp1"></script>
+<script src="cloud.js?v=1216g1"></script>
 <script src="peerjs.min.js"></script>
 <script src="engine.js?v=1216bal"></script>
 <script src="cards.js?v=1216bal"></script>
 <script src="ai.js?v=1216bal"></script>
 <script src="duelfx.js?v=1214nofx"></script>
 <script src="audio.js?v=1207ux2"></script>
-<script src="app.js?v=1216alch"></script>
-<script src="theme.js?v=1206sl1"></script>
+<script src="app.js?v=1216g1"></script>
+<script src="theme.js?v=1216g1"></script>
 <script src="deck.js?v=1216bal"></script>
 <script src="gallery.js?v=1211dec1"></script>
 <script src="replay.js?v=1211sp1"></script>

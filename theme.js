@@ -2,9 +2,12 @@
 (function () {
 'use strict';
 const KEY = 'fwduel-theme';
+const VER_KEY = 'fwduel-theme-ver';
+const THEME_VER = 'gears2d_v1';
 const SKEY = 'fwduel-sleeve';
 const OKEY = 'fwduel-show-opp-look';
 const THEMES = [
+  ['gears', '齒輪街'],
   ['classic', '經典遺跡'],
   ['xmas', '聖誕雪夜'],
   ['grave', '幽靜墓園'],
@@ -13,13 +16,13 @@ const THEMES = [
   ['forest', '毒花森林'],
   ['lab', '異形實驗室'],
   ['library', '魔法書廊'],
-  ['gears', '齒輪城鎮'],
   ['ruins', '古代遺跡'],
   ['demon', '暗黑魔殿'],
   ['island', '秘境海島']
 ];
 const SLEEVES = [
   ['default', '原版', 'c00.webp'],
+  ['gears_new', '齒輪街', 'gg_sleeve.webp'],
   ['sleeve_01', '幽魂墓碑', 'sleeve_01.webp'],
   ['sleeve_02', '冰晶雪原', 'sleeve_02.webp'],
   ['sleeve_03', '熔岩火山', 'sleeve_03.webp'],
@@ -32,19 +35,43 @@ const SLEEVES = [
   ['sleeve_10', '秘境獸牙', 'sleeve_10.webp']
 ];
 const PARTS = ['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'medal', 'banner'];
+const GEARS_ASSETS = [
+  'gears_bg.webp', 'gears_board.webp', 'g2_board.webp', 'g2_pad_m.webp', 'g2_pad_s.webp', 'g2_pad_p.webp',
+  'gg_medal.webp', 'gg_banner.webp', 'gg_banner_myturn.webp', 'gg_banner_oppturn.webp', 'gg_banner_start.webp',
+  'gg_coin_head.webp', 'gg_coin_tail.webp', 'lob_bg.webp', 'lob_bg_p.webp'
+];
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
-let cur = 'classic';
-try { const v = localStorage.getItem(KEY); if (THEMES.some(t => t[0] === v)) cur = v; } catch (e) { }
+let cur = 'gears';
+try {
+  const ver = localStorage.getItem(VER_KEY);
+  if (ver !== THEME_VER) {
+    cur = 'gears';
+    localStorage.setItem(KEY, 'gears');
+    localStorage.setItem(VER_KEY, THEME_VER);
+  } else {
+    const v = localStorage.getItem(KEY);
+    if (THEMES.some(t => t[0] === v)) cur = v;
+  }
+} catch (e) { }
 let curSleeve = 'default';
 try { const v = localStorage.getItem(SKEY); if (SLEEVES.some(s => s[0] === v)) curSleeve = v; } catch (e) { }
 let showOppLook = true;
 try { showOppLook = localStorage.getItem(OKEY) !== '0'; } catch (e) { }
 
-const validTheme = t => THEMES.some(x => x[0] === t) ? t : 'classic';
+const validTheme = t => THEMES.some(x => x[0] === t) ? t : 'gears';
 const validSleeve = s => SLEEVES.some(x => x[0] === s) ? s : 'default';
 const name = t => (THEMES.find(x => x[0] === t) || THEMES[0])[1];
-const themeAsset = (t, part) => (t === 'classic' ? 'ui_' : t + '_') + part + '.webp';
+const themeAsset = (t, part) => {
+  if (t === 'gears') {
+    if (part === 'bg') return 'lob_bg.webp';
+    if (part === 'board') return 'g2_board.webp';
+    if (part === 'medal') return 'gg_medal.webp';
+    if (part === 'banner') return 'gg_banner.webp';
+    if (part === 'pad_m' || part === 'pad_s' || part === 'pad_p') return 'g2_' + part + '.webp';
+  }
+  return (t === 'classic' ? 'ui_' : t + '_') + part + '.webp';
+};
 const sleeveObj = s => SLEEVES.find(x => x[0] === s) || SLEEVES[0];
 const sleeveFile = s => sleeveObj(s)[2];
 const sleeveName = s => sleeveObj(s)[1];
@@ -54,7 +81,8 @@ function preload(t) {
   t = validTheme(t);
   if (t === 'classic') return Promise.resolve();
   if (loaded[t]) return loaded[t];
-  loaded[t] = Promise.all(PARTS.map(n => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = t + '_' + n + '.webp'; })));
+  const files = t === 'gears' ? GEARS_ASSETS : PARTS.map(n => t + '_' + n + '.webp');
+  loaded[t] = Promise.all(files.map(src => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = src; })));
   return loaded[t];
 }
 const sleeveLoaded = {};
@@ -252,14 +280,14 @@ function sleeveLabels() {
 }
 
 function apply(t, save) {
-  cur = THEMES.some(x => x[0] === t) ? t : 'classic';
+  cur = THEMES.some(x => x[0] === t) ? t : 'gears';
   const go = () => {
     THEMES.forEach(([k]) => document.body.classList.toggle('theme-' + k, k === cur));
     snow(cur);
     labels();
     document.dispatchEvent(new CustomEvent('fwtheme', { detail: cur }));
   };
-  if (save) try { localStorage.setItem(KEY, cur); } catch (e) { }
+  if (save) try { localStorage.setItem(KEY, cur); localStorage.setItem(VER_KEY, THEME_VER); } catch (e) { }
   // 先把新主題的圖載好再切換，避免畫面閃一下空白
   preload(cur).then(go);
 }
@@ -336,6 +364,7 @@ window.FWTHEME = {
   showOpp: () => showOppLook,
   setShowOpp,
   list: THEMES,
+  ver: THEME_VER,
   open: tab => openLook(tab || 'theme')
 };
 window.FWSLEEVE = {

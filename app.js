@@ -10,12 +10,12 @@ const BG = i => 'url(' + IMG(i) + ')';
 let oppLook = null, oppRoomLook = null, oppLookSeq = 0;
 function myLook() {
   return {
-    theme: window.FWTHEME ? FWTHEME.get() : 'classic',
+    theme: window.FWTHEME ? FWTHEME.get() : 'gears',
     sleeve: window.FWSLEEVE ? FWSLEEVE.get() : 'default'
   };
 }
 function sanitizeLook(raw) {
-  const t = raw && typeof raw.theme === 'string' && window.FWTHEME ? FWTHEME.valid(raw.theme) : 'classic';
+  const t = raw && typeof raw.theme === 'string' && window.FWTHEME ? FWTHEME.valid(raw.theme) : 'gears';
   const s = raw && typeof raw.sleeve === 'string' && window.FWSLEEVE ? FWSLEEVE.valid(raw.sleeve) : 'default';
   return { theme: t, sleeve: s };
 }
@@ -46,7 +46,7 @@ function clearOppLook() {
 function syncOppThemeDOM(t) {
   const opp = document.querySelector('.half.opp');
   const pl = $('#plane');
-  const myT = window.FWTHEME ? FWTHEME.get() : 'classic';
+  const myT = window.FWTHEME ? FWTHEME.get() : 'gears';
   if (opp) {
     [...opp.classList].forEach(c => { if (c.startsWith('otheme-')) opp.classList.remove(c); });
     opp.classList.add('otheme-' + t);
@@ -127,7 +127,7 @@ function skipNow() {
   [...WAITS].forEach(f => f());
   try { FWFX.clearChain(); } catch (e) { }
   const fx = document.getElementById('fx'); if (fx) fx.innerHTML = '';
-  const b = document.getElementById('banner'); if (b) { b.className = ''; b.innerHTML = ''; }
+  const b = document.getElementById('banner'); if (b) { b.className = ''; b.removeAttribute('data-t'); b.innerHTML = ''; }
   skipHint(false);
 }
 /* 音效：略過中或快速模式不播 */
@@ -146,10 +146,22 @@ document.addEventListener('pointerdown', e => {
 /* ---------- 基本 ---------- */
 function toast(t, ms) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms || 2600); }
 let needLayout = true;
-function show(id) { if (window.FWSND) FWSND.music(id === 'game' ? duelTrack() : 'lobby'); document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (id === 'lobby') refreshAiDeckSel(); if (id === 'game') { skeleton(); needLayout = true; layout(); requestAnimationFrame(layout); } }
+function show(id) {
+  if (window.FWSND) FWSND.music(id === 'game' ? duelTrack() : 'lobby');
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  document.body.classList.toggle('in-lobby', id === 'lobby');
+  document.body.classList.toggle('in-deck', id === 'deck');
+  document.body.classList.toggle('in-game', id === 'game');
+  if (id === 'lobby') refreshAiDeckSel();
+  if (id === 'game') { skeleton(); needLayout = true; layout(); requestAnimationFrame(layout); }
+}
+document.body.classList.add('in-lobby');
 function skeleton() { if (V) return; const z = t => '<div class="zone ' + t + '"><i class="glyph"></i></div>'; for (let s = 0; s < 2; s++) { $('#m' + s).innerHTML = z('mz').repeat(5); $('#s' + s).innerHTML = z('sz').repeat(5); $('#p' + s).innerHTML = '<div class="pile deck"></div><div class="pile gy empty"></div><div class="pile rm empty"></div>'; } }
-function nick() { const n = ($('#nick').value || '').trim() || '決鬥者'; try { localStorage.setItem('fwduel-nick', n); } catch (e) { } return n; }
+function syncLobNick() { const t = $('#lobNickTxt'); if (t) t.textContent = ($('#nick').value || '').trim() || '決鬥者'; }
+function nick() { const n = ($('#nick').value || '').trim() || '決鬥者'; try { localStorage.setItem('fwduel-nick', n); } catch (e) { } syncLobNick(); return n; }
 try { $('#nick').value = localStorage.getItem('fwduel-nick') || ''; } catch (e) { }
+syncLobNick();
+if ($('#nick')) { $('#nick').addEventListener('input', syncLobNick); $('#nick').addEventListener('change', nick); }
 const narrow = () => document.body.classList.contains('narrow');
 function setVar(k, v) { document.documentElement.style.setProperty(k, v); }
 
@@ -322,10 +334,12 @@ function syncStands() {
       const zr = z ? z.getBoundingClientRect() : el.getBoundingClientRect();
       const cx = zr.left + zr.width / 2 - br.left - so.dx;
       const cy = zr.top + zr.height / 2 - br.top - so.dy;
-      const baseW = z ? zr.width / 1.14 : zr.width;
+      const isPort = document.body.classList.contains('port');
+      const baseW = z ? zr.width / (isPort ? 1.5 : 1.14) : zr.width;
       const baseH = z ? zr.height / 1.04 : zr.height;
-      const rw = def ? baseH * .8 : baseW;
-      const rh = def ? baseW * .8 : baseH;
+      const ds = isPort ? 1 : .8;
+      const rw = def ? baseH * ds : baseW;
+      const rh = def ? baseW * ds : baseH;
       const L = def ? rw : rh;
       const half = rh / 2;
       // 腳底在卡片中段偏下，立繪高度約等於卡片長邊，頭部超出卡片上緣約兩成
@@ -558,7 +572,7 @@ function showTip(c) {
       const cls = atk > d.atk ? 'up' : atk < d.atk ? 'dn' : '';
       const lv = c.lvl != null ? c.lvl : d.lvl;
       meta = '<span>★' + lv + '</span><em class="ct-attr">' + escHtml(d.attr) + '</em>';
-      stats = '<div class="ct-stats"><span>⚔ <b class="' + cls + '">' + atk + '</b></span><span>🛡 ' + d.def + '</span>' + (c.cnt ? '<span>◆ ' + c.cnt + '</span>' : '') + '</div>';
+      stats = '<div class="ct-stats"><span class="st-atk"><i></i><b class="' + cls + '">' + atk + '</b></span><span class="st-def"><i></i>' + d.def + '</span>' + (c.cnt ? '<span class="st-cnt">◆ ' + c.cnt + '</span>' : '') + '</div>';
     } else {
       meta = '<em class="ct-attr">' + (d.kind === 's' ? '魔' : '罠') + '</em>';
       if (c.sw != null) stats = '<div class="ct-stats"><span>剩餘 ' + c.sw + ' 回合</span></div>';
@@ -908,7 +922,7 @@ function showSource(e) {
   return el;
 }
 FWFX.init({ T: TT, big: BIGON, fxq: () => FXQ, haptic, BG, me: () => V ? V.me : 0, center: sideCenter, vfx, countLP, wait, track, skipping: () => SKIP, sfx: (n, o) => { if (!FAST && window.FWSND) FWSND.sfx(n, o); }, duck: (l, s) => window.FWSND && FWSND.duck(l, s) });
-function banner(cls, big, small, ms) { const b = $('#banner'); b.className = cls; b.innerHTML = '<span><b>' + big + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</span>'; void b.offsetWidth; b.classList.add('on'); return wait(ms); }
+function banner(cls, big, small, ms) { const b = $('#banner'); b.className = cls; b.dataset.t = big; b.innerHTML = '<span><b>' + big + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</span>'; void b.offsetWidth; b.classList.add('on'); return wait(ms); }
 /* 落位動效（移植自 Codex 版 Shift Duel 的 landing）：卡片從手牌浮起、邊飛邊翻面、前傾放大後收回落進格子；
    格子下方符文環旋轉、淡光柱，落地瞬間火花與衝擊環。翻面用 2D 壓扁換面，iPhone Safari 也穩定。 */
 function zoneNode(p, zt, i) {
@@ -2258,7 +2272,7 @@ async function togglePublishRoom(want) {
     $('#roomMsg').textContent = '已取消公開。把房號或邀請連結傳給朋友即可加入…';
     return;
   }
-  const r = await FWCloud.publishRoom(hostCode, nick(), window.FWTHEME ? FWTHEME.get() : 'classic', { spectate: hostSpectate, playing: false, viewers: 0 });
+  const r = await FWCloud.publishRoom(hostCode, nick(), window.FWTHEME ? FWTHEME.get() : 'gears', { spectate: hostSpectate, playing: false, viewers: 0 });
   if (r.ok) {
     hostPublic = true;
     if (r.specSupported === false) {
@@ -2320,12 +2334,32 @@ $('#bCopyRoom').onclick = async () => {
   }
   toast(ok ? '已複製邀請連結（房號 ' + hostCode + '）' : '邀請連結：' + link, 3500);
 };
+function closeLobModals() { ['#acctModal', '#soloModal', '#onlineModal'].forEach(s => { const el = $(s); if (el) el.hidden = true; }); }
+function wireLobModal(openId, modalId, closeId) {
+  const ov = $(modalId), ob = $(openId), cb = $(closeId);
+  if (!ov) return;
+  if (ob) ob.onclick = () => { closeLobModals(); ov.hidden = false; };
+  if (cb) cb.onclick = () => { ov.hidden = true; };
+  ov.addEventListener('pointerdown', e => e.stopPropagation());
+  ov.addEventListener('click', e => { if (e.target === ov) ov.hidden = true; });
+}
+wireLobModal('#lobProfile', '#acctModal', '#acctClose');
+wireLobModal('#bSoloMenu', '#soloModal', '#soloClose');
+wireLobModal('#bOnlineMenu', '#onlineModal', '#onlineClose');
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLobModals(); });
+if ($('#lobDeckBar')) {
+  $('#lobDeckBar').addEventListener('click', e => {
+    if (e.target.closest('#bDeckCode')) return;
+    const bd = $('#bDeck'); if (bd) bd.click();
+  });
+}
 /* URL ?room=XXXX 自動帶入房號 */
 (function checkRoomParam() {
   try {
     const rm = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (rm.length === 4) {
       $('#code').value = rm;
+      const om = $('#onlineModal'); if (om) om.hidden = false;
       if (history && history.replaceState) {
         const u = new URL(location.href); u.searchParams.delete('room');
         history.replaceState(null, '', u.pathname + u.search + u.hash);
@@ -2334,13 +2368,13 @@ $('#bCopyRoom').onclick = async () => {
     }
   } catch (e) { }
 })();
-$('#bAI').onclick = () => whenReady(() => openRps('ai', aiOppName()));
-$('#bTutor').onclick = () => whenReady(() => startLocal({ tutor: true }));
-$('#bHost').onclick = () => whenReady(() => host());
-if ($('#bPublic')) $('#bPublic').onclick = () => whenReady(() => { if (window.FWCloud && FWCloud.openPublicLobby) FWCloud.openPublicLobby(); });
+$('#bAI').onclick = () => { closeLobModals(); whenReady(() => openRps('ai', aiOppName())); };
+$('#bTutor').onclick = () => { closeLobModals(); whenReady(() => startLocal({ tutor: true })); };
+$('#bHost').onclick = () => { closeLobModals(); whenReady(() => host()); };
+if ($('#bPublic')) $('#bPublic').onclick = () => { closeLobModals(); whenReady(() => { if (window.FWCloud && FWCloud.openPublicLobby) FWCloud.openPublicLobby(); }); };
 if ($('#bPubRoom')) $('#bPubRoom').onclick = () => togglePublishRoom(!hostPublic);
-$('#bJoin').onclick = () => whenReady(() => join());
-$('#code').addEventListener('keydown', e => { if (e.key === 'Enter') whenReady(() => join()); });
+$('#bJoin').onclick = () => { closeLobModals(); whenReady(() => join()); };
+$('#code').addEventListener('keydown', e => { if (e.key === 'Enter') { closeLobModals(); whenReady(() => join()); } });
 $('#bCancel').onclick = () => toLobby();
 let quitT = 0;
 $('#bQuit').onclick = () => {
@@ -2362,6 +2396,7 @@ $('#bAgain').onclick = () => {
   again.me = true; send({ t: 'again', look: myLook(), deck: FWDECK.active() }); $('#bAgain').disabled = true; $('#bAgain').textContent = '等待對手…'; tryAgain();
 };
 const ASSETS = []; for (let i = 0; i <= 40; i++) ASSETS.push('c' + String(i).padStart(2, '0') + '.webp' + CV);
+['lob_bg', 'lob_bg_p', 'lob_chibi', 'lob_chibi_shadow', 'lob_ver', 'g2_board', 'g2_pad_m', 'g2_pad_s', 'g2_pad_p', 'gg_plate', 'gg_hex', 'gg_medal', 'gg_panel_frame', 'gg_cardinfo_frame', 'gg_banner_myturn', 'gg_banner_oppturn', 'gg_banner_start'].forEach(n => ASSETS.push(n + '.webp'));
 ['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'plate', 'hex', 'medal', 'btn', 'banner', 'panel', 'panel_frame'].forEach(n => ASSETS.push('ui_' + n + '.webp'));
 const VFX = ['magic', 'trap', 'pillar', 'slash', 'burst', 'shield', 'heal', 'chain', 'rays']; VFX.forEach(n => ASSETS.push('vfx_' + n + '.webp'));
 [1, 2, 3, 4].forEach(n => ASSETS.push('tok' + n + '.webp'));
