@@ -309,7 +309,7 @@ class Duel {
   ctlCount(p) { return this.mon(p).length + this.st(p).length; }
   setFD(m) {
     if (this.curLink && this.monUnaffected(m, this.curLink)) { this.log(nm(m) + ' 受「老機台・決鬥場」保護，不受對方同仁效果影響'); return; }
-    m.fu = false; m.pos = 'def'; m.posCh = true; m.cnt = 0; m.negT = -1; m.negPerm = false; m.half = -1; m.tmp = 0; m.lily = 0; m.pierce = false; m.lvlOv = null;
+    m.fu = false; m.pos = 'def'; m.posCh = true; m.cnt = 0; m.negT = -1; m.negPerm = false; m.half = -1; m.tmp = 0; m.lily = 0; m.pierce = false; m.lvlOv = null; m.blsUsed = false; m.blsNoAtk = false;
     this.fx({ t: 'set', u: m.uid }); this.log(nm(m) + ' 變成裏側守備表示');
   }
   shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rng() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } }
@@ -2366,10 +2366,10 @@ const HIGN = {
 };
 IGN.chaos = {
   label: '效果：辭退 1 位表側同仁',
-  cond: (G, p, c) => !c.attacked && G.allMon().some(m => m !== c && m.fu && G.canTargetMon(p, m)),
+  cond: (G, p, c) => !c.blsUsed && !c.attacked && G.allMon().some(m => m !== c && m.fu && G.canTargetMon(p, m)),
   act: async (G, p, c) => {
     const t = await G.pick(p, '選擇場上 1 位表側表示同仁辭退（此回合' + nm(c) + '不能攻擊）', G.allMon().filter(m => m !== c && m.fu && G.canTargetMon(p, m)), 1, 1, true, { tag: 'removeMon' }); if (!t) return null;
-    return { targets: t, async cost() { c.blsNoAtk = true; }, async resolve() { if (t[0].loc === 'mz' && t[0].fu) { if (G.banish(t[0])) { G.log(nm(t[0]) + ' 被辭退'); G.fx({ t: 'boom', u: t[0].uid }); } } } };
+    return { targets: t, async cost() { c.blsUsed = true; c.blsNoAtk = true; }, async resolve() { if (t[0].loc === 'mz' && t[0].fu) { if (G.banish(t[0])) { G.log(nm(t[0]) + ' 被辭退'); G.fx({ t: 'boom', u: t[0].uid }); } } } };
   }
 };
 IGN.astatue = {

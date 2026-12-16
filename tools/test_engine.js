@@ -1384,6 +1384,48 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     }
   });
 
+  await test('37. 混沌企劃總監（46）一回合一次軟限制（同卡同回合限發 1 次、發動回合不可攻擊、次張或下回合可再發）', async () => {
+    let pickTargetUid = 0;
+    const { d } = mkDuel(FW.AI_DECKS[0], FW.AI_DECKS[0], (p, req) => {
+      if (req.kind === 'pick' && req.tag === 'removeMon' && pickTargetUid) return pickTargetUid;
+    }, 3701);
+    const ch1 = d.mk(46, 0); d.place(ch1, 0, 'mz', 0); ch1.fu = true; ch1.pos = 'atk';
+    const opp1 = d.mk(6, 1); d.place(opp1, 1, 'mz', 0); opp1.fu = true;
+    const opp2 = d.mk(8, 1); d.place(opp2, 1, 'mz', 1); opp2.fu = true;
+    const opp3 = d.mk(12, 1); d.place(opp3, 1, 'mz', 2); opp3.fu = true;
+
+    // 第一次發動成功
+    pickTargetUid = opp1.uid;
+    const o1 = d.idleOpts(0, false).find(o => o.k === 'ign' && o.u === ch1.uid);
+    assert.ok(o1, '混沌企劃總監應可發動辭退效果');
+    await d.doAction(0, o1, ch1);
+    assert.strictEqual(opp1.loc, 'rm', '第 1 位表側同仁應被辭退');
+    assert.strictEqual(ch1.blsUsed, true, '發動後 blsUsed 應為 true');
+    assert.strictEqual(ch1.blsNoAtk, true, '發動後 blsNoAtk 應為 true');
+
+    // 同回合不可再發動第二次，且戰鬥階段不可攻擊
+    assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'ign' && o.u === ch1.uid), false, '同回合不可再次發動混沌企劃總監效果');
+    d.phase = 'bp';
+    assert.strictEqual(d.idleOpts(0, true).some(o => o.k === 'atk' && o.u === ch1.uid), false, '發動效果的回合此卡不可攻擊');
+    d.phase = 'mp1';
+
+    // 第 2 張同卡名可各自發動 1 次（軟一回合一次，比照原型混沌術士）
+    const ch2 = d.mk(46, 0); d.place(ch2, 0, 'mz', 1); ch2.fu = true; ch2.pos = 'atk';
+    pickTargetUid = opp2.uid;
+    const o2 = d.idleOpts(0, false).find(o => o.k === 'ign' && o.u === ch2.uid);
+    assert.ok(o2, '場上另一張混沌企劃總監應仍可發動 1 次');
+    await d.doAction(0, o2, ch2);
+    assert.strictEqual(opp2.loc, 'rm', '第 2 張混沌企劃總監應可辭退 opp2');
+    assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'ign' && o.u === ch2.uid), false, '第 2 張同回合亦不可再發動');
+
+    // 蓋覆後重置軟一回合一次（如月之書翻回再翻開）
+    d.setFD(ch1);
+    assert.strictEqual(ch1.blsUsed, false, '蓋覆應重置 blsUsed');
+    assert.strictEqual(ch1.blsNoAtk, false, '蓋覆應重置 blsNoAtk');
+    ch1.fu = true;
+    assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'ign' && o.u === ch1.uid), true, '重新翻開後應可再度發動');
+  });
+
   console.log(`\n結果：${passed} 通過 / ${failed} 失敗`);
   process.exit(failed ? 1 : 0);
 })();
