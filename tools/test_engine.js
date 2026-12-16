@@ -63,12 +63,14 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
   console.log('=== 封王決鬥引擎回歸測試 ===');
 
   await test('1. 基本資料完整性：CARD_IDS / TOKEN_IDS / AI_DECKS / HARD_DECKS / LIMIT', async () => {
-    assert.strictEqual(FW.CARD_IDS.length, 131, '應有 131 張可組牌卡片');
+    assert.strictEqual(FW.CARD_IDS.length, 157, '應有 157 張可組牌卡片');
     assert.strictEqual(FW.TOKEN_IDS.length, 6, '應有 6 張衍生物');
     assert.ok(FW.TOKEN_IDS.includes(137), 'TOKEN_IDS 應含 137 班次表衍生物');
     assert.strictEqual(FW.isCardId(136), true);
     assert.strictEqual(FW.isCardId(137), false, '137 衍生物不可進主牌組');
-    assert.strictEqual(FW.AI_DECKS.length, 5, 'AI_DECKS 應有 5 副');
+    assert.strictEqual(FW.isCardId(138), true);
+    assert.strictEqual(FW.isCardId(163), true);
+    assert.strictEqual(FW.AI_DECKS.length, 6, 'AI_DECKS 應有 6 副');
     assert.strictEqual(FW.AI_DECKS.length, FW.AI_DECK_NAMES.length, 'AI 牌組與名稱數需一致');
     assert.strictEqual(FWAI.HARD_DECKS.length, FW.AI_DECKS.length, 'HARD_DECKS 與 AI_DECKS 數需一致');
     for (let i = 0; i < FW.AI_DECKS.length; i++) {
@@ -77,8 +79,8 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     }
     for (const id of [123, 127, 129, 132, 134, 136]) assert.strictEqual(FW.maxCopies(id), 1, id + ' 應為限 1');
     for (const id of [128, 131, 133, 135]) assert.strictEqual(FW.maxCopies(id), 2, id + ' 應為限 2');
-    for (const id of [124, 125, 126, 130]) assert.strictEqual(FW.maxCopies(id), 3, id + ' 應為無限制');
-    assert.ok(Array.isArray(FW.HANDFX) && ['ash', 'fuwalos', 'purulia', 'belle'].every(k => FW.HANDFX.includes(k)), 'HANDFX 應匯出且含新手坑');
+    for (const id of [124, 125, 126, 130, 138, 142, 144, 155, 161]) assert.strictEqual(FW.maxCopies(id), 3, id + ' 應為無限制');
+    assert.ok(Array.isArray(FW.HANDFX) && ['ash', 'fuwalos', 'purulia', 'belle', 'dmmana', 'dmkuri', 'dmkuris'].every(k => FW.HANDFX.includes(k)), 'HANDFX 應匯出且含新手坑');
   });
 
   await test('2. 通常出勤一回合一次與 view.nsUsed 狀態同步', async () => {
@@ -664,7 +666,7 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     assert.strictEqual(dark.atkCnt, 2);
   });
 
-  await test('22. deck.js 牌組代碼 FW4 往返一致與舊版 FW／FW2／FW3 相容匯入', async () => {
+  await test('22. deck.js 牌組代碼 FW5 往返一致與舊版 FW／FW2／FW3／FW4 相容匯入', async () => {
     const fs = require('fs');
     const vm = require('vm');
     const cardsSrc = fs.readFileSync(path.join(ROOT, 'cards.js'), 'utf8');
@@ -682,15 +684,15 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     vm.runInNewContext(cardsSrc, sandbox);
     vm.runInNewContext(deckSrc, sandbox);
     const DK = sandbox.window.FWDECK;
-    // 1) FW4 匯出與還原（全部 5 副 AI 牌組）
+    // 1) FW5 匯出與還原（全部 6 副 AI 牌組，含鍊金術士牌組）
     for (let i = 0; i < FW.AI_DECKS.length; i++) {
       const orig = FW.AI_DECKS[i].slice().sort((a, b) => a - b);
       const code = DK.codeOf(orig);
-      assert.ok(code.startsWith('FW4-'), '匯出一律產生 FW4- 開頭：' + code);
+      assert.ok(code.startsWith('FW5-'), '匯出一律產生 FW5- 開頭：' + code);
       const back = Array.from(DK.parseCode(code));
-      assert.deepStrictEqual(back, orig, 'FW4 還原 AI_DECKS[' + i + '] 應完全一致');
+      assert.deepStrictEqual(back, orig, 'FW5 還原 AI_DECKS[' + i + '] 應完全一致');
     }
-    // 2) 舊版 FW / FW2 / FW3 手動編碼解碼驗證
+    // 2) 舊版 FW / FW2 / FW3 / FW4 手動編碼解碼驗證
     const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
     const encOld = (ids, cards, prefix, grp) => {
       const n = {}; cards.forEach(i => { n[i] = Math.min(3, (n[i] || 0) + 1); });
@@ -702,12 +704,15 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     const v1 = Array.from({ length: 40 }, (_, i) => i + 1);
     const v2 = FW.CARD_IDS.filter(i => i <= 104);
     const v3 = FW.CARD_IDS.filter(i => i <= 122);
+    const v4 = FW.CARD_IDS.filter(i => i <= 136);
     const c1 = encOld(v1, FW.AI_DECKS[0], 'FW-', 4);
     const c2 = encOld(v2, FW.AI_DECKS[1], 'FW2-', 5);
     const c3 = encOld(v3, [106,106,107,108,109,110,110,110,111,111,112,112,113,114,114,115,66,66,65,85,116,116,117,117,118,119,120,120,22,55,54,57,25,26,121,121,122,60,34,35], 'FW3-', 5);
+    const c4 = encOld(v4, FW.AI_DECKS[4], 'FW4-', 5);
     assert.deepStrictEqual(Array.from(DK.parseCode(c1)), FW.AI_DECKS[0].slice().sort((a, b) => a - b), '舊版 FW- 須能正確匯入');
     assert.deepStrictEqual(Array.from(DK.parseCode(c2)), FW.AI_DECKS[1].slice().sort((a, b) => a - b), '舊版 FW2- 須能正確匯入');
     assert.strictEqual(DK.parseCode(c3).length, 40, '舊版 FW3- 須能正確匯入 40 張');
+    assert.deepStrictEqual(Array.from(DK.parseCode(c4)), FW.AI_DECKS[4].slice().sort((a, b) => a - b), '舊版 FW4- 須能正確匯入');
   });
 
   await test('23. 觀戰串流：同一 seed／牌組／ans「分批餵入」與「一次全部餵入」結果完全一致', async () => {
@@ -885,9 +890,9 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     assert.ok(/if \(MODE === 'replay' \|\| MODE === 'spectate'\) return;/.test(appSrc), 'onDuelDecided 必須排除 spectate 模式');
   });
 
-  await test('26. v2.1 派系校正：137 卡池結構、初代鎖定、16 族對 16 派一對一與新七派 14 卡驗證', async () => {
-    const ids = Object.keys(FW.D).map(Number).sort((a, b) => a - b);
-    assert.strictEqual(ids.length, 137, '總卡數應為 137');
+  await test('26. v2.1 派系校正：001–137 卡池結構、初代鎖定、16 族對 16 派一對一與新七派 14 卡驗證', async () => {
+    const ids = Object.keys(FW.D).map(Number).filter(i => i <= 137).sort((a, b) => a - b);
+    assert.strictEqual(ids.length, 137, '001–137 總卡數應為 137');
     assert.strictEqual(FW.TYPES.length, 16, 'TYPES 應為 16 派');
     const expectedTypes = [
       '行動派', '技術派', '蒸汽派', '投資派', '智謀派', '鍊金派', '西趴派', '菜鳥派', '帝王派',
@@ -1104,6 +1109,274 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
       d.sendGY(rev);
       d.turn++;
       assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'gyign' && o.u === rev.uid), false, '133 每場決鬥僅限一次');
+    }
+  });
+
+  await test('30. 鍊金術士主題：138 通常同仁、139 鍊金術士女孩打點、142/145 卡名替代與原卡名區分', async () => {
+    const { d } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], null, 3001);
+    const dm = d.mk(138, 0), dmg = d.mk(139, 0), lin = d.mk(142, 0), illu = d.mk(145, 0);
+    assert.strictEqual(d.isEff(dm), false, '138 鍊金術士應為通常同仁，非效果同仁');
+    d.place(dmg, 0, 'mz', 0); dmg.fu = true;
+    assert.strictEqual(d.atk(dmg), 2000, '休假區無鍊金術士時女孩為 2000');
+    d.sendGY(dm);
+    d.sendGY(lin); // 142 在休假區當作「鍊金術士」
+    d.sendGY(illu); // 145 僅在工作區當作「鍊金術士」，休假區不算
+    assert.strictEqual(d.atk(dmg), 2600, '休假區 138＋142 計 2 體，女孩應為 2600');
+    // 142 在場上當作鍊金術士，但 153 需要「原卡名」為 138 與 139
+    d.place(lin, 0, 'mz', 1); lin.fu = true;
+    const combo = d.mk(153, 0); d.moveTo(combo, 'hand');
+    const oppM = d.mk(12, 1); d.place(oppM, 1, 'mz', 0); oppM.fu = true;
+    assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'act' && o.u === combo.uid), false, '142 非原卡名 138，不可發動 153');
+    d.place(dm, 0, 'mz', 2); dm.fu = true;
+    const oCombo = d.idleOpts(0, false).find(o => o.k === 'act' && o.u === combo.uid);
+    assert.ok(oCombo, '場上有原卡名 138＋139 時應可發動 153');
+    await d.doAction(0, oCombo, combo);
+    assert.strictEqual(oppM.loc, 'gy', '153 應破壞對方全場卡片');
+  });
+
+  await test('31. 鍊金術士主題：140 抽牌特召＆對闇雙倍打點＆破召、141 對象連鎖特召＆Lv7+ 效破抗性', async () => {
+    // 140 Ming鴻：抽牌特召＋對闇 5000 打點＋破壞拉 138
+    const { d } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], null, 3101);
+    const mahad = d.mk(140, 0); d.P[0].deck.push(mahad);
+    d.draw(0, 1);
+    await d.runTrigs();
+    assert.strictEqual(mahad.loc, 'mz', '抽到 140 時應可發動並從手牌特殊出勤');
+    const oppDark = d.mk(2, 1); d.place(oppDark, 1, 'mz', 0); oppDark.fu = true; oppDark.pos = 'atk'; // 2400 闇
+    await d.damageStep(0, mahad, oppDark);
+    assert.strictEqual(oppDark.loc, 'gy', '140 對闇屬性攻擊力加倍為 5000，應擊破 2400 葉');
+    assert.strictEqual(d.P[1].lp, 8000 - (5000 - 2400), '對闇加倍後應造成 2600 戰鬥傷害');
+    // 140 被破壞 → 特召 138
+    d.destroy(mahad);
+    await d.runTrigs();
+    assert.ok(d.mon(0).some(m => m.img === 138), '140 被破壞應特殊出勤 138 鍊金術士');
+
+    // 141 Peggy：工作區保護 Lv7+ 智謀派不被效果破壞＋被破壞拉 139
+    const { d: d2 } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], null, 3102);
+    const mana = d2.mk(141, 0); d2.place(mana, 0, 'mz', 0); mana.fu = true;
+    const dm7 = d2.mk(138, 0); d2.place(dm7, 0, 'mz', 1); dm7.fu = true;
+    const raigeki = d2.mk(54, 1);
+    d2.curLink = { p: 1, card: raigeki };
+    assert.strictEqual(d2.destroy(dm7), false, '141 在場時 Lv7 智謀派 138 不應被效果破壞');
+    assert.strictEqual(d2.destroy(mana), true, '141 本身 Lv6 會被破壞');
+    d2.curLink = null;
+    await d2.runTrigs();
+    assert.ok(d2.mon(0).some(m => m.img === 139), '141 被破壞應特殊出勤 139 鍊金術士女孩');
+  });
+
+  await test('32. 鍊金術士主題：142 林十三、143 Sia 傷害計算 +2000、144 呂奇檢索與 157 儀式出勤（無視融合）', async () => {
+    const { d } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], null, 3201);
+    // 142 展示魔法卡特召＋覆蓋鍊金魔陷（②③同回合互斥）
+    const lin = d.mk(142, 0), sp = d.mk(22, 0);
+    d.moveTo(lin, 'hand'); d.moveTo(sp, 'hand');
+    const oLin = d.idleOpts(0, false).find(o => o.k === 'hign' && o.u === lin.uid);
+    assert.ok(oLin, '手牌有魔法卡時應可發動 142②');
+    await d.doAction(0, oLin, lin);
+    assert.strictEqual(lin.loc, 'mz', '142 應從手牌特召上場');
+    assert.strictEqual(d.st(0).length, 1, '142② 應從牌組覆蓋 1 張記述鍊金術士的魔陷');
+    assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'ign' && o.u === lin.uid), false, '同回合用過②後不可再用③');
+
+    // 144 呂奇：不可通常出勤、①展示檢索並回牌組頂、157 下午茶時間儀式出勤（融合無視）
+    const chaos = d.mk(144, 0), dm = d.mk(138, 0), tea = d.mk(157, 0);
+    d.moveTo(chaos, 'hand'); d.moveTo(dm, 'hand'); d.moveTo(tea, 'hand');
+    assert.strictEqual(d.idleOpts(0, false).some(o => (o.k === 'ts' || o.k === 'tset') && o.u === chaos.uid), false, '144 儀式同仁不可通常出勤');
+    const oCh1 = d.idleOpts(0, false).find(o => o.k === 'hign' && o.u === chaos.uid);
+    assert.ok(oCh1, '144① 應可在手牌發動');
+    const h0 = d.P[0].hand.length;
+    await d.doAction(0, oCh1, chaos);
+    assert.strictEqual(d.P[0].hand.length, h0, '144① 檢索 1 張後回 1 張到牌組頂，手牌數維持不變');
+    // 確保手牌仍有 144、138、157 後發動 157 儀式出勤 144
+    if (chaos.loc !== 'hand') d.moveTo(chaos, 'hand');
+    if (dm.loc !== 'hand') d.moveTo(dm, 'hand');
+    if (tea.loc !== 'hand') d.moveTo(tea, 'hand');
+    const oTea = d.idleOpts(0, false).find(o => o.k === 'act' && o.u === tea.uid);
+    assert.ok(oTea, '手牌有 144＋138 時應可發動 157 進行儀式出勤');
+    await d.doAction(0, oTea, tea);
+    assert.strictEqual(chaos.loc, 'mz', '157 應成功儀式出勤 144 呂奇');
+    assert.strictEqual(chaos.proper, true, '144 儀式出勤後應標記 proper=true');
+
+    // 143 Sia③：傷害計算時送去休假區讓闇智謀派攻守 +2000
+    const { d: d3 } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], null, 3203);
+    const dmA = d3.mk(138, 0), sia = d3.mk(143, 0), opp3k = d3.mk(1, 1);
+    d3.place(dmA, 0, 'mz', 0); dmA.fu = true; dmA.pos = 'atk';
+    d3.moveTo(sia, 'hand');
+    d3.place(opp3k, 1, 'mz', 0); opp3k.fu = true; opp3k.pos = 'atk';
+    await d3.damageStep(0, dmA, opp3k);
+    assert.strictEqual(sia.loc, 'gy', '143 應送去休假區');
+    assert.strictEqual(opp3k.loc, 'gy', '2500+2000=4500 應擊破 3000 封王之主');
+    assert.strictEqual(d3.P[1].lp, 8000 - 1500, '應造成 1500 戰鬥傷害');
+  });
+
+  await test('33. 鍊金術士主題：146 靈魂堆墓與抽牌、147 鍊金術之書、154 撿狗大便、155 私版膜鍊成陣', async () => {
+    const { d } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], (p, req) => {
+      if (req.kind === 'choice' && req.tag === 'dmsouls1') return 'ss';
+    }, 3301);
+    // 147 鍊金術之書通常出勤檢索記述鍊金術士的魔陷
+    const rod = d.mk(147, 0); d.moveTo(rod, 'hand');
+    const hBefore = d.P[0].hand.length;
+    await d.doNormal(0, rod, false);
+    assert.strictEqual(d.P[0].hand.length, hBefore, '147 出勤檢索 1 張魔陷（手牌 -1 +1）');
+    // 146 靈魂①堆 Lv6+ 智謀派並特召自己，②送 1 張魔陷抽 1
+    const souls = d.mk(146, 0); d.moveTo(souls, 'hand');
+    const oS1 = d.idleOpts(0, false).find(o => o.k === 'hign' && o.u === souls.uid);
+    assert.ok(oS1, '146① 應可發動');
+    await d.doAction(0, oS1, souls);
+    assert.strictEqual(souls.loc, 'mz', '146① 選特召應上場');
+    const fodderST = d.mk(150, 0); d.moveTo(fodderST, 'hand');
+    const oS2 = d.idleOpts(0, false).find(o => o.k === 'ign' && o.u === souls.uid);
+    assert.ok(oS2, '146② 應可發動');
+    const dkB = d.P[0].deck.length;
+    await d.doAction(0, oS2, souls);
+    assert.ok(d.P[0].deck.length < dkB, '146② 應抽牌');
+
+    // 154 撿狗大便①置頂＋②休假區依種類數抽牌
+    const serv = d.mk(154, 0), m138 = d.mk(138, 0), m139 = d.mk(139, 0), m140 = d.mk(140, 0);
+    d.sendGY(m138); d.sendGY(m139); d.sendGY(m140);
+    d.moveTo(serv, 'hand');
+    const oSv1 = d.idleOpts(0, false).find(o => o.k === 'act' && o.u === serv.uid);
+    await d.doAction(0, oSv1, serv);
+    assert.strictEqual(serv.loc, 'gy', '154 發動後進休假區');
+    const hBeforeDraw = d.P[0].hand.length;
+    const oSv2 = d.idleOpts(0, false).find(o => o.k === 'gyign' && o.u === serv.uid);
+    assert.ok(oSv2, '154② 應可在休假區發動');
+    await d.doAction(0, oSv2, serv);
+    assert.strictEqual(serv.loc, 'rm', '154② 應將自身辭退');
+    assert.ok(d.P[0].hand.length >= hBeforeDraw + 2, '154② 應依雙方場上／休假區種類數抽牌');
+
+    // 155 私版膜鍊成陣①翻 3 檢索＋②鍊金術士出勤辭退對方 1 卡
+    const { d: dC } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], null, 3302);
+    const cir = dC.mk(155, 0); dC.moveTo(cir, 'hand');
+    const oppTarget = dC.mk(1, 1); dC.place(oppTarget, 1, 'mz', 0); oppTarget.fu = true;
+    const oCir = dC.idleOpts(0, false).find(o => o.k === 'act' && o.u === cir.uid);
+    await dC.doAction(0, oCir, cir);
+    assert.strictEqual(cir.loc, 'sz', '155 永續魔法應留在場上');
+    const dmC = dC.mk(138, 0); dC.ssFromGY(dmC, 0, 'atk');
+    await dC.afterChain();
+    assert.strictEqual(oppTarget.loc, 'rm', '155② 應在 138 特殊出勤時辭退對方場上 1 張卡');
+  });
+
+  await test('34. 鍊金術士主題：161 易碎的醜小白（永遠之魂抗性＋離場自炸）、158 未接來電、162 歡迎光臨、163 至尊有夠罩', async () => {
+    const { d } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], null, 3401);
+    // 158 未接來電發動從牌組蓋放 161
+    const salv = d.mk(158, 0); d.moveTo(salv, 'hand');
+    const oSalv = d.idleOpts(0, false).find(o => o.k === 'act' && o.u === salv.uid);
+    await d.doAction(0, oSalv, salv);
+    const es = d.st(0).find(s => s.img === 161);
+    assert.ok(es && !es.fu, '158① 應從牌組蓋放 161 易碎的醜小白');
+    // 翻開 161：保護場上 138 不受對方雷擊、心變、強制脫出影響
+    es.fu = true; es.setTurn = 0;
+    const dm = d.mk(138, 0); d.place(dm, 0, 'mz', 0); dm.fu = true;
+    const ally = d.mk(147, 0); d.place(ally, 0, 'mz', 1); ally.fu = true;
+    const oppRai = d.mk(54, 1);
+    d.curLink = { p: 1, card: oppRai };
+    assert.strictEqual(d.destroy(dm), false, '161② 在場時 138 不受對方雷擊影響');
+    assert.strictEqual(d.destroy(ally), true, '161② 不保護非鍊金術士的 147');
+    d.curLink = null;
+    // 161 表側離場 → ③強制破壞我方場上全部同仁（包含 138）
+    d.destroy(es);
+    await d.runTrigs();
+    assert.strictEqual(dm.loc, 'gy', '161③ 離場應破壞我方場上所有同仁（含 138）');
+
+    // 163 至尊有夠罩：①手牌特召 138＋牌組特召闇智謀派；②下回合墓地辭退無效對方表側魔陷
+    const { d: dN } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], null, 3402);
+    const nav = dN.mk(163, 0), dmH = dN.mk(138, 0);
+    dN.place(nav, 0, 'sz', 0); nav.fu = false; nav.setTurn = 1;
+    dN.moveTo(dmH, 'hand');
+    const oNav = dN.idleOpts(0, false).find(o => o.k === 'act' && o.u === nav.uid);
+    assert.ok(oNav, '163 蓋放一回合後應可發動');
+    await dN.doAction(0, oNav, nav);
+    assert.strictEqual(dN.mon(0).length, 2, '163① 應特召手牌 138 與牌組 1 位 Lv≤7 闇智謀派');
+    const oppSw = dN.mk(29, 1); dN.place(oppSw, 1, 'sz', 0); oppSw.fu = true;
+    // 送進休假區當回合不可發②
+    assert.strictEqual(dN.idleOpts(0, false).some(o => o.k === 'gyign' && o.u === nav.uid), false, '163② 不可於送墓當回合發動');
+    dN.turn++;
+    const oNav2 = dN.idleOpts(0, false).find(o => o.k === 'gyign' && o.u === nav.uid);
+    assert.ok(oNav2, '163② 次回合應可發動');
+    await dN.doAction(0, oNav2, nav);
+    assert.strictEqual(nav.loc, 'rm', '163② 應將自身辭退');
+    assert.strictEqual(dN.stNegd(oppSw), true, '對方表側魔陷應直到回合結束無效');
+    assert.strictEqual(dN.swordsOn(0), false, '光之護封劍被無效後不應阻擋攻擊');
+  });
+
+  await test('35. 鍊金術士主題：148 醜小白、149 醜小白們出動!、156 鍊金失敗、159 鍊金術大決戰、160 現場演唱', async () => {
+    const { d } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], null, 3501);
+    // 148 醜小白：受傷回合手牌送墓特召 138/139
+    const kur = d.mk(148, 0); d.moveTo(kur, 'hand');
+    assert.strictEqual(d.idleOpts(0, false).some(o => o.k === 'hign' && o.u === kur.uid), false, '未受傷回合不可發動 148①');
+    d.dmg(0, 500, '戰鬥');
+    const oKur = d.idleOpts(0, false).find(o => o.k === 'hign' && o.u === kur.uid);
+    assert.ok(oKur, '受戰鬥傷害回合應可發動 148①');
+    await d.doAction(0, oKur, kur);
+    assert.ok(d.mon(0).some(m => m.img === 138 || m.img === 139), '148① 應特召 138 或 139');
+
+    // 156 鍊金失敗：場上有鍊金術士時特召女孩並蓋放丟大便／衛生紙系列
+    let wantPopUid = 0;
+    const { d: dB } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], (p, req) => {
+      if (req.kind === 'pick' && req.tag === 'removeMon' && wantPopUid) return wantPopUid;
+    }, 3502);
+    const dmB = dB.mk(138, 0); dB.place(dmB, 0, 'mz', 0); dmB.fu = true;
+    const bond = dB.mk(156, 0); dB.moveTo(bond, 'hand');
+    const oB = dB.idleOpts(0, false).find(o => o.k === 'act' && o.u === bond.uid);
+    await dB.doAction(0, oB, bond);
+    assert.ok(dB.mon(0).some(m => m.img === 139), '156 應特召 139 鍊金術士女孩');
+    assert.ok(dB.st(0).some(s => [151, 152, 153].includes(s.img) && !s.fu), '156 應從牌組蓋放 151/152/153 之一');
+
+    // 160 現場演唱：解放我方 1 怪，手牌特召智謀派並破壞對方 1 怪
+    const oppM = dB.mk(1, 1); dB.place(oppM, 1, 'mz', 0); oppM.fu = true;
+    wantPopUid = oppM.uid;
+    const handSC = dB.mk(142, 0), dim = dB.mk(160, 0);
+    dB.moveTo(handSC, 'hand'); dB.moveTo(dim, 'hand');
+    const oDim = dB.idleOpts(0, false).find(o => o.k === 'act' && o.u === dim.uid);
+    await dB.doAction(0, oDim, dim);
+    assert.strictEqual(handSC.loc, 'mz', '160 應從手牌特召智謀派同仁');
+    assert.strictEqual(oppM.loc, 'gy', '160 應可破壞對方場上 1 位同仁');
+
+    // 149 醜小白們出動!：對方攻擊傷害計算時②檢索／特召並將對方攻擊同仁攻擊力變 0
+    const { d: dK } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], null, 3504);
+    const kSwarm = dK.mk(149, 0); dK.place(kSwarm, 0, 'mz', 0); kSwarm.fu = true; kSwarm.pos = 'def';
+    const oppAtk = dK.mk(1, 1); dK.place(oppAtk, 1, 'mz', 0); oppAtk.fu = true; oppAtk.pos = 'atk';
+    await dK.damageStep(1, oppAtk, kSwarm);
+    assert.strictEqual(dK.atk(oppAtk), 0, '149② 應將對方攻擊同仁攻擊力變成 0');
+    assert.strictEqual(kSwarm.loc, 'mz', '對方攻擊力變 0 後 149 不應被戰破');
+
+    // 162 歡迎光臨鍊金工坊：①連鎖無效對方發動並解放替換 DM <-> DMG；②表側送休假區炸 1 張
+    const { d: dCmb } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], (p, req) => {
+      if (req.kind === 'response' && p === 0) {
+        const hit = req.opts.find(o => o.i === 162);
+        if (hit) return hit.id;
+      }
+    }, 3505);
+    const comb = dCmb.mk(162, 0); dCmb.place(comb, 0, 'sz', 0); comb.fu = true;
+    const dm0 = dCmb.mk(138, 0); dCmb.place(dm0, 0, 'mz', 0); dm0.fu = true;
+    const dmg0 = dCmb.mk(139, 0); dCmb.sendGY(dmg0);
+    const oppPot = dCmb.mk(22, 1); dCmb.moveTo(oppPot, 'hand');
+    dCmb.tp = 1;
+    const hOpp0 = dCmb.P[1].hand.length;
+    const lPot = await dCmb.activateCard(1, oppPot, { type: 'open' }, []);
+    await dCmb.chain(lPot, { type: 'open' });
+    assert.strictEqual(dm0.loc, 'gy', '162① 應解放場上 138');
+    assert.strictEqual(dmg0.loc, 'mz', '162① 應從休假區特召異名的 139');
+    assert.strictEqual(dCmb.P[1].hand.length, hOpp0 - 1, '162① 應無效對方強欲之壺，不抽牌');
+
+    // 159 鍊金術大決戰：特召闇智謀派，本回合不能發動效果
+    const { d: dD } = mkDuel(FW.AI_DECKS[5], FW.AI_DECKS[0], null, 3503);
+    const duelCard = dD.mk(159, 0); dD.moveTo(duelCard, 'hand');
+    const oD = dD.idleOpts(0, false).find(o => o.k === 'act' && o.u === duelCard.uid);
+    await dD.doAction(0, oD, duelCard);
+    const ssed = dD.mon(0)[0];
+    assert.ok(ssed && ssed.noActTurn === dD.turn, '159 特召的同仁本回合應標記不可發動效果');
+  });
+
+  await test('36. 鍊金術士主題：AI 鍊金術士牌組完整無頭壓力測試（含標準與困難宗師共 8 場無崩潰）', async () => {
+    for (let i = 0; i < 4; i++) {
+      const r1 = await runAIvsAI(FW.AI_DECKS[5], FW.AI_DECKS[i], 3600 + i, i % 2);
+      assert.strictEqual(r1.duel.over, true, '標準鍊金術士對局 ' + i + ' 應正常結束');
+    }
+    for (let i = 0; i < 4; i++) {
+      const ais = [FWAI.makeAI(FW.D, { level: 'hard', rng: mulberry32(3650 + i) }), FWAI.makeAI(FW.D, { level: 'hard', rng: mulberry32(3680 + i) })];
+      const vs = [null, null]; let steps = 0;
+      const d = new FW.Duel({ notify(v, m) { vs[v] = m.view; }, async ask(p, req) { if (++steps > 4000) throw new Error('hard stall'); return ais[p](req, vs[p]); } }, { decks: [FWAI.HARD_DECKS[5], FWAI.HARD_DECKS[i]], first: i % 2, rng: mulberry32(3690 + i) });
+      await d.run();
+      assert.strictEqual(d.over, true, '困難宗師鍊金術士對局 ' + i + ' 應正常結束');
     }
   });
 

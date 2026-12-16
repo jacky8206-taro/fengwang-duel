@@ -40,7 +40,9 @@ function problem(cards) {
      格式：FW3-XXXXX-…-XX-C
    第 4 版（含 123–136 號 12 月新卡）：依編號順序記 131 張卡、共 262 bit（補 3 bit），寫成 53 碼，再加 1 碼檢查碼。
      格式：FW4-XXXXX-…-XXX-C
-   不分大小寫，O 當 0、I/L 當 1，空白與 - 會忽略。匯出一律產生 FW4-；舊版 FW／FW2／FW3 皆可正常匯入。 */
+   第 5 版（含 138–163 號 12 月鍊金術士主題）：依編號順序記 157 張卡、共 314 bit（補 1 bit），寫成 63 碼，再加 1 碼檢查碼。
+     格式：FW5-XXXXX-…-XXX-C
+   不分大小寫，O 當 0、I/L 當 1，空白與 - 會忽略。匯出一律產生 FW5-；舊版 FW／FW2／FW3／FW4 皆可正常匯入。 */
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 function enc(ids, cards) {
   const n = {}; cards.forEach(i => { n[i] = Math.min(3, (n[i] || 0) + 1); });
@@ -60,10 +62,12 @@ function dec(ids, t) {
 const V1 = Array.from({ length: 40 }, (_, i) => i + 1);
 const V2 = FW.CARD_IDS.filter(i => i <= 104);
 const V3 = FW.CARD_IDS.filter(i => i <= 122);
-const V4 = FW.CARD_IDS;
-const DEC12 = new Set([123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136]);
+const V4 = FW.CARD_IDS.filter(i => i <= 136);
+const V5 = FW.CARD_IDS;
+const DEC12 = new Set([123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136,
+  138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163]);
 function deckCode(cards) {
-  const e = enc(V4, cards); return 'FW4-' + e.out.match(/.{1,5}/g).join('-') + '-' + e.chk;
+  const e = enc(V5, cards); return 'FW5-' + e.out.match(/.{1,5}/g).join('-') + '-' + e.chk;
 }
 function parseCode(txt) {
   let t = String(txt || '').toUpperCase().replace(/[\s\-_.，。]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
@@ -73,6 +77,7 @@ function parseCode(txt) {
   if (t.length === 42 && t[0] === '2') return dec(V2, t.slice(1));
   if (t.length === 49 && t[0] === '3') return dec(V3, t.slice(1));
   if (t.length === 55 && t[0] === '4') return dec(V4, t.slice(1));
+  if (t.length === 65 && t[0] === '5') return dec(V5, t.slice(1));
   return null;
 }
 /* 對戰使用中的牌組：不合規就退回預設 */
@@ -428,8 +433,15 @@ function wire() {
     ST.list.splice(cur, 1); if (ST.active >= ST.list.length || ST.active === cur) ST.active = 0; else if (ST.active > cur) ST.active--;
     save(ST); pickDeck(ST.active); draw(); lobbyDeck();
   };
-  /* 推薦牌組：現成的 5 副，一鍵帶入 */
-  const PRESETS = [['封王預設牌組', '初版 40 張，什麼都有一點，最適合剛開始玩'], ['蒸汽智謀牌組', '用陷阱與反制拖住對手，再讓蒸汽派收尾'], ['帝王技術牌組', '高星同仁與祭品出勤為主，打點高'], ['老機台牌組', '融合 12 月新卡的「老機台」核心，展開與爆發更猛'], ['12月新增牌組', '收錄 12 月全部新卡，體驗班表展開、手坑抽牌與 3 連擊暗黑巨型機台']];
+  /* 推薦牌組：現成的 6 副，一鍵帶入 */
+  const PRESETS = [
+    ['封王預設牌組', '初版 40 張，什麼都有一點，最適合剛開始玩'],
+    ['蒸汽智謀牌組', '用陷阱與反制拖住對手，再讓蒸汽派收尾'],
+    ['帝王技術牌組', '高星同仁與祭品出勤為主，打點高'],
+    ['老機台牌組', '融合 12 月新卡的「老機台」核心，展開與爆發更猛'],
+    ['12月新增牌組', '收錄 12 月列車與老機台新卡，體驗班表展開、手坑抽牌與 3 連擊暗黑巨型機台'],
+    ['鍊金術士牌組', '收錄 12 月鍊金術士全套 26 張主題卡，體驗鍊成陣辭退、永遠保護與儀式壓制']
+  ];
   $d('#dkPreBtn').onclick = () => {
     const box = $d('#dkPreList'); box.innerHTML = '';
     PRESETS.forEach((p, k) => { const cards = FW.AI_DECKS[k]; if (!cards || problem(cards)) return; const b = document.createElement('button'); b.className = 'btn ghost two'; b.innerHTML = '<b>' + p[0] + '</b><small>' + p[1] + '</small>'; b.onclick = () => { work = cards.slice(); dirty = true; sel = work[0]; draw(); $d('#dkPre').hidden = true; toast('已帶入「' + p[0] + '」，記得儲存'); }; box.appendChild(b); });

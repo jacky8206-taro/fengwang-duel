@@ -494,7 +494,7 @@ function findCard(u) { if (!V || !u) return null; for (const pl of V.pl) { for (
 /* ---------- 卡片詳情 ---------- */
 function typeLine(i) {
   const d = D[i]; if (!d) return '';
-  if (d.kind === 'm') return '【' + d.type + '／' + (d.token ? '衍生物' : (d.flip ? '反轉／' : '') + '效果') + '】';
+  if (d.kind === 'm') return '【' + d.type + '／' + (d.token ? '衍生物' : d.normal ? '通常' : (d.ritual ? '儀式／' : '') + (d.flip ? '反轉／' : '') + '效果') + '】';
   return '【' + (d.kind === 's' ? '魔法卡' : '陷阱卡') + (ICON[i] ? '・' + ICON[i] : '') + '】';
 }
 function statsHTML(c, compact) {

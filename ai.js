@@ -8,22 +8,24 @@ const VAL = { 1: 96, 2: 84, 3: 72, 4: 56, 5: 66, 6: 60, 7: 54, 8: 46, 9: 54, 10:
   65: 62, 66: 74, 67: 52, 68: 66, 69: 50, 70: 54, 71: 58, 72: 50, 73: 32, 74: 56, 75: 18, 76: 74, 77: 46, 78: 62, 79: 60, 80: 64, 81: 52, 82: 64, 83: 56, 84: 52,
   85: 82, 86: 78, 87: 74, 88: 68, 89: 58, 90: 76, 91: 74, 92: 72, 93: 78, 94: 84, 95: 86, 96: 76, 97: 78, 98: 78, 99: 78, 100: 84, 101: 76, 102: 50, 103: 68, 104: 76, 105: 0,
   106: 78, 107: 84, 108: 44, 109: 52, 110: 74, 111: 66, 112: 62, 113: 54, 114: 76, 115: 66, 116: 68, 117: 78, 118: 54, 119: 58, 120: 70, 121: 68, 122: 58,
-  123: 82, 124: 80, 125: 86, 126: 82, 127: 76, 128: 84, 129: 76, 130: 74, 131: 78, 132: 66, 133: 64, 134: 84, 135: 86, 136: 86, 137: 0 };
+  123: 82, 124: 80, 125: 86, 126: 82, 127: 76, 128: 84, 129: 76, 130: 74, 131: 78, 132: 66, 133: 64, 134: 84, 135: 86, 136: 86, 137: 0,
+  138: 66, 139: 68, 140: 76, 141: 72, 142: 92, 143: 80, 144: 90, 145: 76, 146: 92, 147: 84, 148: 64, 149: 78,
+  150: 72, 151: 78, 152: 78, 153: 88, 154: 86, 155: 92, 156: 80, 157: 74, 158: 86, 159: 84, 160: 76, 161: 90, 162: 86, 163: 84 };
 const LEVELS = [
   { id: 'easy',   name: '輕鬆', oppName: '封王實習生', desc: '出牌較寬鬆、較少連鎖打斷，適合新手練習' },
   { id: 'normal', name: '標準', oppName: '封王之主',   desc: '均衡攻防、懂得清後台與連鎖反制，適合日常練習' },
   { id: 'hard',   name: '困難', oppName: '封王宗師',   desc: '宗師強化牌組、全盤戰鬥窮舉斬殺、最省陷阱控場與手坑聯防' }
 ];
-/* 困難模式（封王宗師）5 副合法競技強化牌組（100% 符合 40 張與禁限表、零卡手高壓制配置） */
+/* 困難模式（封王宗師）6 副合法競技強化牌組（100% 符合 40 張與禁限表、零卡手高壓制配置） */
 const HARD_DECKS = [
   // 0: 封王混沌宗師（封王之主＋混沌總監＋三特快車＋雙不滅北帝＋高密度強陷阱與控手）
   [1, 46, 66, 66, 66, 18, 5, 5, 5, 78, 78, 12, 13, 16, 16, 45, 85, 85, 86,
    22, 55, 54, 53, 94, 95, 20, 57, 25, 26, 23, 24, 56,
    60, 34, 34, 35, 36, 37, 62, 62],
-  // 1: 蒸汽智謀宗師（純蒸汽免祭品巨龍＋特快車＋調度員工程師＋全體+500＋重陷阱）
-  [114, 114, 114, 66, 66, 66, 65, 65, 65, 110, 110, 110, 111, 111, 112, 112, 85, 86,
-   83, 83, 117, 22, 55, 54, 53, 94, 95, 57, 25, 26, 23, 24,
-   60, 34, 34, 35, 36, 37, 62, 62],
+  // 1: 技術重裝宗師（v2.1 技術派純軸：免祭品巨龍＋特快車＋調度員＋扳手要塞＋重陷阱）
+  [114, 114, 114, 66, 66, 66, 2, 110, 110, 110, 111, 111, 112, 112, 124, 124, 85, 86,
+   119, 119, 135, 117, 22, 55, 54, 53, 94, 95, 57, 25, 26, 23, 24,
+   60, 34, 34, 35, 36, 62, 62],
   // 2: 帝王反制宗師（混沌帝王＋葉／業務王牌＋不滅北帝祭品引擎＋雙拍我控手＋重陷阱）
   [1, 46, 2, 52, 66, 66, 66, 18, 5, 5, 78, 78, 12, 13, 16, 45, 85, 85, 86,
    22, 55, 54, 53, 94, 95, 57, 25, 26, 23, 23, 24, 56,
@@ -35,19 +37,23 @@ const HARD_DECKS = [
   // 4: 12月新增宗師牌組（收錄全 123–136 新卡＋競技泛用強卡）
   [106, 106, 107, 123, 110, 110, 110, 111, 112, 124, 124, 124, 134, 129, 130, 131, 131, 132, 133, 85,
    125, 125, 125, 126, 126, 127, 128, 128, 135, 135, 117, 22, 55, 54, 57,
-   136, 121, 60, 34, 35]
+   136, 121, 60, 34, 35],
+  // 5: 鍊金術士宗師牌組（高濃度林十三＋靈魂＋呂奇＋鍊成陣＋永遠保護＋強泛用）
+  [138, 138, 139, 140, 142, 142, 142, 143, 143, 144, 144, 144, 146, 146, 146, 147, 147, 147, 149, 85,
+   150, 151, 154, 154, 154, 155, 155, 155, 156, 157, 158, 158, 159, 22, 55,
+   161, 161, 162, 163, 60]
 ];
-const THREAT_FX = new Set(['jinzo', 'kycoo', 'bls', 'chaos', 'commander', 'breaker', 'agiant', 'adragon', 'adark', 'sangan', 'reaper', 'airknight', 'awyvern', 'atank', 'aengineer', 'abullet', 'astatue', 'acmd']);
+const THREAT_FX = new Set(['jinzo', 'kycoo', 'bls', 'chaos', 'commander', 'breaker', 'agiant', 'adragon', 'adark', 'sangan', 'reaper', 'airknight', 'awyvern', 'atank', 'aengineer', 'abullet', 'astatue', 'acmd', 'dmlin', 'dmchaos', 'dmillu', 'dmmana', 'dmmahad', 'dm', 'dmg']);
 const ALOCK_ST = new Set(['agiant', 'adark', 'asoldier', 'aengineer', 'abeast', 'ahound']);
 const PIERCE_FX = new Set(['airknight', 'agiant']);
 const ON_DMG_FX = new Set(['airknight', 'kycoo', 'don', 'reaper', 'daytrade', 'aengineer']);
-const CONT_EQUIP_IDS = new Set([26, 29, 33, 40, 83, 116, 119, 127, 135, 136]);
-const HAND_TRAP_IDS = new Set([85, 86, 87, 88, 89, 129, 130, 131]);
-const GY_TRIG_IDS = new Set([15, 45, 47, 75, 116, 123, 126, 132, 133, 134]);
-const REVIVE_IDS = new Set([33, 40, 57, 121, 126]);
-const SS_TRIG_IDS = new Set([32, 33, 40, 47, 57, 66, 71, 75, 90, 108, 111, 117, 121, 123, 124, 125, 126, 127, 132, 133, 134, 135, 136]);
-const JUDGMENT_HIGH_IDS = new Set([20, 22, 25, 26, 27, 35, 53, 54, 55, 57, 60, 61, 92, 94, 95, 100, 101, 104, 117, 120, 125, 126, 128, 135, 136]);
-const NEG_ON_FIELD_FX = new Set(['bls', 'chaos', 'tiv', 'exiled', 'breaker', 'mobius', 'zaborg', 'heir', 'adark', 'awyvern', 'atank', 'partyhost', 'steameng', 'alchapp', 'commander', 'jinzo', 'kycoo', 'adragon', 'airknight', 'lily', 'aengineer', 'astatue', 'acmd', 'abullet']);
+const CONT_EQUIP_IDS = new Set([26, 29, 33, 40, 83, 116, 119, 127, 135, 136, 155, 158, 161, 162]);
+const HAND_TRAP_IDS = new Set([85, 86, 87, 88, 89, 129, 130, 131, 141, 143, 148, 149]);
+const GY_TRIG_IDS = new Set([15, 45, 47, 75, 116, 123, 126, 132, 133, 134, 141, 147, 148, 154, 163]);
+const REVIVE_IDS = new Set([33, 40, 57, 121, 126, 146, 158, 161, 162]);
+const SS_TRIG_IDS = new Set([32, 33, 40, 47, 57, 66, 71, 75, 90, 108, 111, 117, 121, 123, 124, 125, 126, 127, 132, 133, 134, 135, 136, 142, 143, 145, 146, 148, 149, 156, 157, 158, 159, 160, 161, 162, 163]);
+const JUDGMENT_HIGH_IDS = new Set([20, 22, 25, 26, 27, 35, 53, 54, 55, 57, 60, 61, 92, 94, 95, 100, 101, 104, 117, 120, 125, 126, 128, 135, 136, 151, 152, 153, 155, 156, 159, 161, 162, 163]);
+const NEG_ON_FIELD_FX = new Set(['bls', 'chaos', 'tiv', 'exiled', 'breaker', 'mobius', 'zaborg', 'heir', 'adark', 'awyvern', 'atank', 'partyhost', 'steameng', 'alchapp', 'commander', 'jinzo', 'kycoo', 'adragon', 'airknight', 'lily', 'aengineer', 'astatue', 'acmd', 'abullet', 'dmlin', 'dmchaos', 'dmsouls', 'dmrod', 'dmapp', 'dmillu', 'dmkuris']);
 
 function makeAI(D, opt) {
   opt = opt || {};
@@ -93,6 +99,8 @@ function makeAI(D, opt) {
     const hasAduel = mST.some(s => s.fu && d(s.i).fx === 'aduel');
     const hasGiantOnField = mfu.some(m => d(m.i).fx === 'agiant');
     const hasOppContST = oST.some(s => s.fu && CONT_EQUIP_IDS.has(s.i));
+    const oppHasEternalSoul = !hasJinzo && oST.some(s => s.fu && s.i === 161);
+    const isOppDMUnaff = m => !!(oppHasEternalSoul && m && m.fu && (m.i === 138 || m.i === 142 || m.i === 145));
     const lethalOpen = !om.length && myDirectSum >= op.lp && v.turn > 1;
     // 預估我方本回合不含清場卡所能達到的最高打點（含手牌可通召／特召怪與蒸汽動力加成）
     const steamBoost = hand.some(h => h.i === 83) ? 500 : 0;
@@ -118,7 +126,7 @@ function makeAI(D, opt) {
       oMax, oAtkMax, mMax, projMax, mAtkMons, myAtkSum, myDirectSum,
       hasJinzo, hasMyFaceUp, myTotal, opTotal,
       gy, hand, hasLightGY, hasDarkGY, hasChaosHand, hasRevHand, hasFrogGY,
-      hasAstreet, hasAfortress, hasSwitchyard, hasAduel, hasGiantOnField, hasOppContST, lethalOpen,
+      hasAstreet, hasAfortress, hasSwitchyard, hasAduel, hasGiantOnField, hasOppContST, oppHasEternalSoul, isOppDMUnaff, lethalOpen,
       find: u => mm.concat(om).find(c => c.u === u)
     };
   }
@@ -128,6 +136,7 @@ function makeAI(D, opt) {
     if (!m) return 0;
     const cd = d(m.i || 0), f = cd.fx;
     if (!m.i || !m.fu) return 1550;
+    if (forTargetRemoval && c.isOppDMUnaff && c.isOppDMUnaff(m)) return -9000;
     if (f === 'token') return 180;
     let sc = m.atk != null ? m.atk : (cd.atk || 0);
     if (THREAT_FX.has(f)) sc += 520;
@@ -152,6 +161,8 @@ function makeAI(D, opt) {
     if (f === 'specialsch' && c.gy.concat(c.my.rm || []).some(i => d(i).type === '技術派' && d(i).lvl === 10)) sc -= 35;
     if (f === 'acmd' && hand.some(h => h.i === 136)) sc -= 28;
     if (f === 'abullet' && c.gy.some(i => d(i).type === '技術派')) sc -= 18;
+    if (f === 'dm' || f === 'dmg' || f === 'dmmana' || f === 'dmkuri' || f === 'dmservant') sc -= 24;
+    if (f === 'dmlin' && (c.mST.some(s => s.fu && s.i === 161) || hand.some(h => h.i === 161))) sc -= 18;
     if (cd.kind === 'm' && cd.atk >= 2100 && c.hasRevHand && cardI !== 1 && !cd.noSS) sc -= 32;
     if (cd.kind === 'm' && c.hasChaosHand) {
       if (cd.attr === '光' && !c.hasLightGY && cardI !== 1) sc -= 28;
@@ -582,6 +593,8 @@ function makeAI(D, opt) {
           else if (f === 'awyvern') s = 76;
           else if (f === 'steameng' || f === 'partyhost') s = 70;
           else if (f === 'ahound') s = 66;
+          else if (f === 'dmrod') s = 96;
+          else if (f === 'dmsouls' || f === 'dmkuri' || f === 'dmkuris') s = 0;
           else if (f === 'alchapp') s = gy.filter(i => d(i).kind === 'm').length >= 2 ? 62 : 20;
           else if (f === 'lily') s = c.my.lp > 4000 && !isT1 && isMP1 ? 66 : 0;
           else if (f === 'exiled') s = c.om.some(m => !m.fu || d(m.i).fx !== 'token') ? (isT1 ? 0 : 76) : (isT1 ? 0 : 24);
@@ -593,7 +606,7 @@ function makeAI(D, opt) {
           break;
         }
         case 'mset': {
-          if (['ash', 'maxx', 'veiler', 'droll', 'crow', 'fuwalos', 'purulia', 'belle'].includes(f)) s = 0;
+          if (['ash', 'maxx', 'veiler', 'droll', 'crow', 'fuwalos', 'purulia', 'belle', 'dmkuri', 'dmkuris', 'dmsouls'].includes(f)) s = 0;
           else if (f === 'bulb' || f === 'revsync') s = c.mm.length === 0 ? 38 : 10;
           else if (f === 'faith') s = 58;
           else if (f === 'fiber') s = behind >= 3 ? 62 : 8;
@@ -614,6 +627,8 @@ function makeAI(D, opt) {
             s = (hasNS && hasBigAnc) ? 85 : (c.mm.length < 3 ? 44 : 0);
           } else if (f === 'astatue') {
             s = hasMassBackrow ? 78 : 94;
+          } else if (f === 'dmapp') {
+            s = hand.length >= 2 ? 91 : 0;
           } else {
             s = hasMassBackrow ? 78 : 95;
           }
@@ -627,8 +642,12 @@ function makeAI(D, opt) {
         }
         case 'hign': {
           if (f === 'thunder') s = 94;
+          else if (f === 'dmchaos') s = 104;
+          else if (f === 'dmsouls') s = 100;
+          else if (f === 'dmlin') s = 99;
+          else if (f === 'dmkuri') s = 92;
           else if (f === 'abullet') s = hasMassBackrow ? 78 : 93;
-          else if (f === 'crow') s = (isHard && c.op.gy.some(i => [15, 75, 1, 46, 106, 123, 126, 132, 134].includes(i))) ? 56 : 0;
+          else if (f === 'crow') s = (isHard && c.op.gy.some(i => [15, 75, 1, 46, 106, 123, 126, 132, 134, 138, 142, 154, 163].includes(i))) ? 56 : 0;
           else s = 0; // fuwalos / purulia 留在對手回合連鎖發動
           break;
         }
@@ -659,6 +678,11 @@ function makeAI(D, opt) {
             s = 96;
           } else if (f === 'acmd') {
             s = 97;
+          } else if (f === 'dmlin') {
+            s = c.oST.length > 0 ? 94 : 0;
+          } else if (f === 'dmsouls') {
+            const safeST = hand.filter(h => d(h.i).kind !== 'm').length + c.mST.filter(x => !(x.fu && x.i === 161)).length;
+            s = safeST > 0 ? 95 : 0;
           } else if (f === 'exiled') {
             const realFoe = c.om.some(m => !m.fu || d(m.i).fx !== 'token');
             s = realFoe ? 86 : 0;
@@ -690,11 +714,15 @@ function makeAI(D, opt) {
           } else if (f === 'aduel') {
             const hasGyM = gy.some(i => d(i).kind === 'm');
             s = (!isT1 && isMP1 && c.om.length > 0 && hasGyM) ? 98 : 0;
+          } else if (f === 'dmesoul') {
+            s = 96;
           }
           break;
         }
         case 'gyign': {
           if (f === 'acmd') s = 95;
+          else if (f === 'dmservant') s = 103;
+          else if (f === 'dmnav') s = c.oST.some(x => x.fu && CONT_EQUIP_IDS.has(x.i)) ? 88 : 0;
           else if (f === 'specialsch') {
             const cheapField = c.mST.some(x => !x.fu && x.i === 125) || c.mm.some(m => (m.atk || 0) < 2200) || c.mST.some(x => x.fu && x.i === 127);
             s = (c.myTotal >= 1 && (cheapField || c.mm.length === 0)) ? 92 : 0;
@@ -707,8 +735,8 @@ function makeAI(D, opt) {
         }
         case 'sset': {
           if (isHard && c.hasFrogGY && !c.mST.length && c.mMax >= c.oMax && !['judgment', 'strike', 'mirror', 'ring'].includes(f)) { s = 0; break; }
-          const baseSet = cd.kind === 't' ? (f === 'aduel' ? 56 : f === 'evenly' ? 52 : 50)
-            : ['cbtg', 'moon', 'enemyctl', 'cosmic', 'twin', 'scapegoat', 'mst', 'urgentsch'].includes(f) ? (f === 'urgentsch' ? 46 : 42) : 0;
+          const baseSet = cd.kind === 't' ? (f === 'aduel' || f === 'dmesoul' || f === 'dmcomb' || f === 'dmnav' ? 56 : f === 'evenly' ? 52 : 50)
+            : ['cbtg', 'moon', 'enemyctl', 'cosmic', 'twin', 'scapegoat', 'mst', 'urgentsch', 'dmcombo', 'dmservant', 'dmtea', 'dmduel', 'dmdim'].includes(f) ? (f === 'urgentsch' ? 46 : 42) : 0;
           if (!baseSet) { s = 0; break; }
           if (hasLstormReady) { s = 0; break; }
           if (isSmart && opts.some(x => x.k === 'act' && d(x.i).fx === 'storm') && c.oST.length > c.mST.length) { s = 0; break; }
@@ -746,22 +774,25 @@ function makeAI(D, opt) {
             }
             case 'storm': s = (c.oST.length - c.mST.length >= 2 || (c.oST.length - c.mST.length >= 1 && (c.hasOppContST || c.projMax >= 1800))) ? (isHard ? 101 : 84) : 0; break;
             case 'mst': {
-              // 優先拆表側永續／裝備，或斬殺前拆最後一張後台；其餘留著對手結束階段精準拆新蓋陷阱！
-              const snipe = c.hasOppContST || (isHard && isMP1 && c.oST.length >= 1 && (c.lethalOpen || canLethalIfClear));
-              s = snipe ? 94 : 0;
+              // 優先拆對方表側「易碎的醜小白」（會直接清光對方場上同仁！）、表側永續／裝備，或斬殺前拆後台
+              const snipeSoul = c.oppHasEternalSoul && c.om.length > 0;
+              const snipe = snipeSoul || c.hasOppContST || (isHard && isMP1 && c.oST.length >= 1 && (c.lethalOpen || canLethalIfClear));
+              s = snipeSoul ? 109 : (snipe ? 94 : 0);
               break;
             }
             case 'cosmic': {
-              const snipe = c.my.lp > 2400 && (c.hasOppContST || (isHard && isMP1 && c.oST.length >= 1 && (c.lethalOpen || canLethalIfClear)));
-              s = snipe ? 93 : 0;
+              const snipeSoul = c.oppHasEternalSoul && c.om.length > 0 && c.my.lp > 1200;
+              const snipe = snipeSoul || (c.my.lp > 2400 && (c.hasOppContST || (isHard && isMP1 && c.oST.length >= 1 && (c.lethalOpen || canLethalIfClear))));
+              s = snipeSoul ? 109 : (snipe ? 93 : 0);
               break;
             }
             case 'twin': {
               const cheap = hand.some(h => h.i === 15 || (h.i === 75 && !c.mST.length));
-              s = c.oST.length >= 2 && (hand.length >= 3 || cheap) && isMP1 ? (isHard ? 94 : 66) : 0;
+              const snipeSoul = c.oppHasEternalSoul && c.om.length > 0;
+              s = snipeSoul ? 107 : (c.oST.length >= 2 && (hand.length >= 3 || cheap) && isMP1 ? (isHard ? 94 : 66) : 0);
               break;
             }
-            case 'dust': s = c.hasOppContST ? 64 : 0; break;
+            case 'dust': s = (c.oppHasEternalSoul && c.om.length > 0) ? 108 : (c.hasOppContST ? 64 : 0); break;
             case 'raigeki': {
               const lethalClear = isMP1 && !isT1 && c.om.length > 0 && (c.myDirectSum >= c.op.lp || canLethalIfClear);
               s = c.om.length ? (lethalClear ? 105 : 95) : 0;
@@ -863,6 +894,24 @@ function makeAI(D, opt) {
               s = can3 ? 98 : (c.hasGiantOnField && !c.hasAduel ? 72 : 0);
               break;
             }
+            case 'dmcircle': s = (!c.mST.some(x => x.fu && x.i === 155) && !hasLstormReady) ? (isHard ? 105 : 104) : 0; break;
+            case 'dmsalv': s = (!c.mST.some(x => x.fu && x.i === 158) && !hasLstormReady) ? 102 : 0; break;
+            case 'dmservant': {
+              const hasFollowDraw = hand.some(h => [22, 55, 146, 155].includes(h.i)) || c.mfu.some(m => m.i === 146);
+              s = (isHard && hasFollowDraw) ? 106 : 98;
+              break;
+            }
+            case 'dmbond': s = 96; break;
+            case 'dmduel': s = 94; break;
+            case 'dmtea': s = 91; break;
+            case 'dmcombo': s = c.opTotal >= 1 ? 105 : 0; break;
+            case 'dmgatk': s = c.ofu.length >= 1 ? 96 : 0; break;
+            case 'dmatk': s = c.oST.length >= 1 ? 95 : 0; break;
+            case 'dmknives': s = c.om.length >= 1 ? 92 : 0; break;
+            case 'dmdim': s = (c.om.length >= 1 || c.mm.some(m => (m.atk || 0) <= 1600)) ? 90 : 0; break;
+            case 'dmesoul': s = 92; break;
+            case 'dmnav': s = 91; break;
+            case 'dmcomb': s = 0; break;
             default: s = 0;
           }
           break;
@@ -956,7 +1005,7 @@ function makeAI(D, opt) {
       case 'removeMon': return one(byMax(foes, x => monThreat(c.find(x.id) || { i: x.i, atk: x.atk, fu: !!x.i, pos: 'atk' }, c, true)));
       case 'removeST': {
         if (S.wantPopI) { const exact = foes.find(x => x.i === S.wantPopI); if (exact) return one(exact); }
-        const stVal = x => !x.i ? 62 : (CONT_EQUIP_IDS.has(x.i) ? 98 : 74);
+        const stVal = x => !x.i ? 62 : (x.i === 161 && c.om.length > 0 ? 999 : x.i === 155 ? 140 : (CONT_EQUIP_IDS.has(x.i) ? 98 : 74));
         if (req.multi) {
           const r = foes.slice().sort((a, b) => stVal(b) - stVal(a));
           const n = Math.max(req.min, Math.min(req.max, r.length));
@@ -1110,6 +1159,50 @@ function makeAI(D, opt) {
         if (lethal.length) return one(byMax(lethal, x => d(x.i).atk || 0));
         return one(byMax(o, x => d(x.i).atk || 0));
       }
+      case 'reveal': return one(byMax(o, x => -(VAL[x.i] || 50)));
+      case 'returnTop': {
+        // 若手牌有 140 古老的鍊金術士—Ming鴻，放回牌組最上方下次抽牌即自動特召！
+        const mahad = o.find(x => x.i === 140);
+        if (mahad) return one(mahad);
+        return one(byMax(o, x => -(VAL[x.i] || 50)));
+      }
+      case 'soulsCost': {
+        // 絕不輕易送掉表側的 161 易碎的醜小白（會炸光我方場上同仁！）
+        const safe = o.filter(x => !(x.i === 161 && x.loc === 'sz'));
+        const pool = safe.length ? safe : o;
+        const ranked = pool.slice().sort((a, b) => (VAL[a.i] || 50) - (VAL[b.i] || 50));
+        return ranked.slice(0, Math.min(req.max, ranked.length)).map(x => x.id);
+      }
+      case 'servantTop': {
+        const pref = [140, 155, 142, 161, 146, 138, 144, 158];
+        for (const id of pref) { const hit = o.find(x => x.i === id); if (hit) return one(hit); }
+        return one(byMax(o, x => VAL[x.i] || 0));
+      }
+      case 'circleOrder': {
+        const mahad = o.find(x => x.i === 140);
+        if (mahad) return one(mahad);
+        return one(byMax(o, x => VAL[x.i] || 0));
+      }
+      case 'dmteaMat': {
+        const needLvl = req.needLvl || 7;
+        const needField = !!req.needField;
+        const isKey = x => x.i === 138 || x.i === 139 || x.i === 142 || x.i === 145;
+        const lvlOf = x => (d(x.i).lvl || 0);
+        const keys = o.filter(isKey).sort((a, b) => (a.loc === 'hand' ? 0 : 1) - (b.loc === 'hand' ? 0 : 1) || lvlOf(b) - lvlOf(a));
+        const key = (needField ? keys.find(x => x.loc === 'mz') : null) || keys[0] || o[0];
+        const chosen = [key];
+        if (needField && key.loc !== 'mz') {
+          const fm = o.find(x => x.loc === 'mz' && x !== key);
+          if (fm) chosen.push(fm);
+        }
+        const rest = o.filter(x => !chosen.includes(x)).sort((a, b) => lvlOf(a) - lvlOf(b));
+        for (const x of rest) {
+          if (chosen.reduce((a, y) => a + lvlOf(y), 0) >= needLvl) break;
+          chosen.push(x);
+        }
+        return chosen.map(x => x.id);
+      }
+      case 'negST': return one(byMax(o, x => CONT_EQUIP_IDS.has(x.i) ? 100 : (VAL[x.i] || 50)));
     }
     if (req.multi) return o.slice(0, Math.max(req.min, Math.min(req.max, 1))).map(x => x.id);
     return (foes[0] || o[0]).id;
@@ -1138,6 +1231,9 @@ function makeAI(D, opt) {
         const hasGyM = c.gy.some(i => d(i).kind === 'm');
         return (hasGyM && ((v.tp === c.me && v.turn > 1 && v.phase === 'main1') || (v.tp !== c.me && c.oMax >= 3000))) ? 'y' : 'n';
       }
+      case 'dmapp3': return inf.other != null && inf.my <= inf.other && inf.my + 2000 > inf.other ? 'y' : 'n';
+      case 'dmdimPop': return c.om.length > 0 ? 'y' : 'n';
+      case 'dmlinSet': case 'dmsalvSet': case 'dmbondSet': case 'dmesoul1': case 'dmcomb1': case 'dmkuris0': case 'dmduelSS': return 'y';
     }
     return 'y';
   }
@@ -1183,6 +1279,21 @@ function makeAI(D, opt) {
       const want = ['技術派', '行動派', '智謀派', '蒸汽派'];
       return (req.opts.find(o => want.includes(o.id)) || req.opts[0]).id;
     }
+    if (req.tag === 'dmsouls1') {
+      const gyOpt = req.opts.find(o => o.id === 'gy'), ssOpt = req.opts.find(o => o.id === 'ss');
+      const hasBigGy = c.gy.some(i => i === 138 || i === 139 || i === 142);
+      const spareST = c.hand.filter(h => d(h.i).kind !== 'm').length + c.mST.filter(x => !(x.fu && x.i === 161)).length;
+      if (gyOpt && (hasBigGy || spareST === 0)) return gyOpt.id;
+      return (ssOpt || gyOpt || req.opts[0]).id;
+    }
+    if (req.tag === 'dmesoul1') {
+      const ssOpt = req.opts.find(o => o.id === 'ss'), sOpt = req.opts.find(o => o.id === 'search');
+      return (ssOpt && c.mm.length < 4 ? ssOpt : (sOpt || ssOpt || req.opts[0])).id;
+    }
+    if (req.tag === 'dmkuris2mode') {
+      const ssOpt = req.opts.find(o => o.id === 'ss');
+      return (ssOpt && c.mm.length < 4 ? ssOpt : req.opts[0]).id;
+    }
     if (req.tag === 'don') return (req.opts.find(o => o.id === 'h') || req.opts[0]).id;
     if (req.tag === 'tivtype') {
       const cnt = {};
@@ -1208,12 +1319,12 @@ function makeAI(D, opt) {
     const prio = o => {
       const f = d(o.i).fx;
       if (f === 'cbtg') return 95;
-      if (f === 'judgment' || f === 'strike' || f === 'adragon') return 90;
-      if (f === 'belle') return 88;
-      if (f === 'ash' || f === 'droll' || f === 'maxx' || f === 'fuwalos' || f === 'purulia') return 85;
-      if (f === 'ring' || f === 'cylinder' || f === 'abomb' || f === 'ceasefire') return 82;
-      if (f === 'mirror' || f === 'bth' || f === 'torrential') return 78;
-      if (f === 'impermanence' || f === 'veiler' || f === 'urgentsch' || f === 'aduel') return 75;
+      if (f === 'judgment' || f === 'strike' || f === 'adragon' || f === 'dmchaos' || f === 'dmcomb') return 90;
+      if (f === 'belle' || f === 'dmcombo') return 88;
+      if (f === 'ash' || f === 'droll' || f === 'maxx' || f === 'fuwalos' || f === 'purulia' || f === 'dmkuris') return 85;
+      if (f === 'ring' || f === 'cylinder' || f === 'abomb' || f === 'ceasefire' || f === 'dmlin') return 82;
+      if (f === 'mirror' || f === 'bth' || f === 'torrential' || f === 'dmesoul' || f === 'dmnav') return 78;
+      if (f === 'impermanence' || f === 'veiler' || f === 'urgentsch' || f === 'aduel' || f === 'dmmana' || f === 'dmkuri' || f === 'dmdim') return 75;
       if (f === 'mst' || f === 'cosmic' || f === 'twin' || f === 'dust') return 72;
       return 60;
     };
@@ -1232,23 +1343,27 @@ function makeAI(D, opt) {
         if (effCnt * 500 >= c.op.lp) go = true;
       }
 
-      // 1. 攻擊宣言響應（Hard：單隻非致命攻擊時，若同時蓋有單體陷阱與甩鍋反射，優先省下甩鍋反射！）
+      // 1. 攻擊宣言響應（Hard：單隻非致命攻擊時，若同時蓋有單體陷阱與甩鍋反射，優先省下甩鍋反射！且不浪費效果卡在受永遠之魂保護的鍊金術士上）
       if (!go && req.ctx === 'attack' && atkr && atkr.ctl !== c.me) {
+        const atkrUnaff = c.isOppDMUnaff(atkr);
         const lethalHit = !c.mm.length && atkr.atk >= c.my.lp;
         const killsMine = !!(tg && tg.ctl === c.me && atkr.atk >= (tg.pos === 'atk' ? tg.atk : tg.def));
-        const oppAtkCnt = c.ofu.filter(m => m.pos === 'atk').length;
+        const oppAtkCnt = c.ofu.filter(m => m.pos === 'atk' && !c.isOppDMUnaff(m)).length;
         const hasSingleStop = isHard && opts.some(x => ['sakuretsu', 'evac', 'moon', 'cylinder', 'enemyctl'].includes(d(x.i).fx));
         const hasSakuretsu = isHard && opts.some(x => d(x.i).fx === 'sakuretsu');
-        if (f === 'mirror') go = oppAtkCnt >= 2 || lethalHit || (!hasSingleStop && (atkr.atk >= 1800 || (isHard && killsMine && tg.atk >= 1600)));
+        if (c.oppHasEternalSoul && c.om.length > 0 && ['mst', 'cosmic', 'dust', 'twin'].includes(f)) {
+          S.wantPopI = 161; go = true;
+        }
+        else if (f === 'mirror') go = oppAtkCnt >= 2 || (!atkrUnaff && (lethalHit || (!hasSingleStop && (atkr.atk >= 1800 || (isHard && killsMine && tg.atk >= 1600)))));
         else if (f === 'cylinder') go = lethalHit || atkr.atk >= (hasSakuretsu ? 2100 : 1600);
-        else if (f === 'sakuretsu') go = atkr.atk >= 1300 || !c.mm.length || killsMine;
-        else if (f === 'ring') go = (atkr.atk >= 1800 || lethalHit) && (c.my.lp > atkr.atk + 400 || c.op.lp <= atkr.atk);
+        else if (f === 'sakuretsu') go = !atkrUnaff && (atkr.atk >= 1300 || !c.mm.length || killsMine);
+        else if (f === 'ring') go = !atkrUnaff && (atkr.atk >= 1800 || lethalHit) && (c.my.lp > atkr.atk + 400 || c.op.lp <= atkr.atk);
         else if (f === 'scapegoat') go = !c.mm.length && (atkr.atk >= 1400 || lethalHit);
         else if (f === 'call') go = !c.mm.length && bestRev >= 1500;
         else if (f === 'waboku') go = lethalHit || (atkr.atk >= 1800 && (!c.mm.length || killsMine));
-        else if (f === 'moon') { if (atkr.atk >= (isHard ? 1600 : 2000) || lethalHit || killsMine) { S.wantMoonU = atkr.u; go = true; } }
-        else if (f === 'evac') go = atkr.atk >= (isHard ? 1500 : 2000) || lethalHit || killsMine;
-        else if (f === 'enemyctl' && isSmart) go = atkr.atk >= 1700 || lethalHit || killsMine;
+        else if (f === 'moon') { if (!atkrUnaff && (atkr.atk >= (isHard ? 1600 : 2000) || lethalHit || killsMine)) { S.wantMoonU = atkr.u; go = true; } }
+        else if (f === 'evac') go = !atkrUnaff && (atkr.atk >= (isHard ? 1500 : 2000) || lethalHit || killsMine);
+        else if (f === 'enemyctl' && isSmart) go = !atkrUnaff && (atkr.atk >= 1700 || lethalHit || killsMine);
         else if (f === 'stoploss' && tg && tg.ctl === c.me && d(tg.i).type === '投資派' && killsMine) go = true;
       }
 
@@ -1341,6 +1456,24 @@ function makeAI(D, opt) {
           const mustNeg = JUDGMENT_HIGH_IDS.has(req.lastI) || [34, 36, 37, 39, 62, 63, 103, 122].includes(req.lastI);
           go = hasCheapTech || mustNeg;
         }
+        else if (f === 'dmchaos' || f === 'dmcomb' || f === 'dmmana' || f === 'dmkuris') {
+          go = true;
+        }
+        else if (f === 'dmlin' && c.oST.length >= 1) {
+          go = true;
+        }
+        else if (f === 'dmnav' && c.oST.some(x => x.fu && CONT_EQUIP_IDS.has(x.i))) {
+          go = true;
+        }
+      }
+      // 4b. 對方回合自由時點／攻擊宣言：鍊金術士連段響應（易碎的醜小白特召觸發鍊成陣辭退、醜小白、至尊有夠罩、全清）
+      if (!go && v.tp !== c.me) {
+        if (f === 'dmcombo' && c.opTotal >= 2) go = true;
+        else if (f === 'dmesoul' && (c.mST.some(x => x.fu && x.i === 155) || !c.mm.length || req.ctx === 'attack')) go = true;
+        else if (f === 'dmnav' && (!c.mm.length || req.ctx === 'attack' || c.mST.some(x => x.fu && x.i === 155))) go = true;
+        else if (f === 'dmkuri' && (!c.mm.length || req.ctx === 'attack')) go = true;
+        else if (f === 'dmkuris' && req.ctx === 'attack') go = true;
+        else if (f === 'dmdim' && req.ctx === 'attack' && c.om.length > 0) go = true;
       }
 
       // 5. 對方拆我方後台時，可連鎖的後台先開掉賺資源
