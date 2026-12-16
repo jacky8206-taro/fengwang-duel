@@ -147,19 +147,18 @@ M(134, '老機台・拍桌指揮官', '地', 4, '技術派', 500, 2000, 'acmd');
 S(135, '老機台・要塞', 'cont', 'afortress');
 T(136, '老機台・決鬥場', 'cont', 'aduel');
 D[137] = { img: 137, name: '班次表衍生物', kind: 'm', attr: '地', lvl: 10, type: '技術派', atk: 3000, def: 3000, fx: 'token', token: true };
-/* ---------- 第五波追加：12 月新增・鍊金術士主題（138–163） ---------- */
+/* ---------- 第五波追加：12 月新增・鍊金術士主題（138–163，不含已移除之 142／149／159） ---------- */
 M(138, '鍊金術士', '闇', 7, '智謀派', 2500, 2100, 'dm'); D[138].normal = true;
 M(139, '鍊金術士女孩—Selina', '闇', 6, '智謀派', 2000, 1700, 'dmg');
 M(140, '古老的鍊金術士—Ming鴻', '光', 7, '智謀派', 2500, 2100, 'dmmahad');
 M(141, '古老的鍊金術士—Peggy', '光', 6, '智謀派', 2000, 1700, 'dmmana');
-M(142, '輝煌的鍊金術士—林十三', '闇', 7, '智謀派', 2500, 2100, 'dmlin');
 M(143, '缺席的見習鍊金術士—Sia', '闇', 6, '智謀派', 2000, 1700, 'dmapp');
 M(144, '非凡的幻象至尊—呂奇', '闇', 7, '智謀派', 2100, 2500, 'dmchaos'); D[144].ritual = true; D[144].noNS = true;
 M(145, '鍊金術士的幻象', '闇', 7, '智謀派', 2100, 2500, 'dmillu');
 M(146, '鍊金術士們的靈魂', '闇', 1, '智謀派', 0, 0, 'dmsouls');
 M(147, '鍊金術之書', '闇', 3, '智謀派', 1600, 100, 'dmrod');
 M(148, '醜小白', '闇', 1, '權謀派', 300, 200, 'dmkuri');
-M(149, '醜小白們出動!', '闇', 1, '權謀派', 300, 200, 'dmkuris');
+M(164, '雞腿鍊金術士', '闇', 4, '智謀派', 1900, 1700, 'dmskill');
 S(150, '無氟紙吸管', 'normal', 'dmknives');
 S(151, '丟・大・便', 'normal', 'dmatk');
 S(152, '丟・衛・生・紙', 'normal', 'dmgatk');
@@ -169,7 +168,6 @@ S(155, '私版膜鍊成陣', 'cont', 'dmcircle');
 S(156, '鍊金失敗', 'normal', 'dmbond');
 S(157, '鍊金工坊的下午茶時間', 'quick', 'dmtea');
 S(158, '鍊金工坊的未接來電', 'cont', 'dmsalv');
-S(159, '鍊金術大決戰', 'quick', 'dmduel');
 S(160, '用閃亮的歌聲開始現場演唱', 'quick', 'dmdim');
 T(161, '易碎的醜小白', 'cont', 'dmesoul');
 T(162, '歡迎光臨鍊金工坊', 'cont', 'dmcomb');
@@ -182,24 +180,25 @@ const isAncMon = c => isAnc(c) && c.d.kind === 'm';
 const isOrigDM = c => !!c && c.d.fx === 'dm';
 const isOrigDMG = c => !!c && c.d.fx === 'dmg';
 const isOldAlch = c => !!c && (c.d.fx === 'dmmahad' || c.d.fx === 'dmmana');
-const DM_MON_IDS = new Set([138, 139, 140, 142, 143, 145, 146, 147, 148, 149]); // 除儀式外「鍊金術士」或記述該卡名之同仁
-const DM_ST_IDS = new Set([150, 151, 153, 154, 155, 156, 157, 158, 159, 161, 162, 163]); // 記述「鍊金術士」卡名之魔法・陷阱
-const SERVANT_IDS = new Set([138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 155, 156, 157, 158, 159, 161, 162, 163]); // 撿狗大便①可選卡（排除自身 154 與 160）
+const DM_MON_IDS = new Set([138, 139, 140, 143, 145, 146, 147, 148, 164]); // 除儀式外「鍊金術士」或記述該卡名之同仁
+const DM_ST_IDS = new Set([150, 151, 153, 154, 155, 156, 157, 158, 161, 162, 163]); // 記述「鍊金術士」卡名之魔法・陷阱
+const SERVANT_IDS = new Set([138, 139, 140, 141, 143, 144, 145, 146, 147, 148, 150, 151, 152, 153, 155, 156, 157, 158, 161, 162, 163, 164]); // 撿狗大便①可選卡（排除自身 154 與 160）
 /* 攻擊（或戰鬥）時封鎖對方：st＝魔法・陷阱，mon＝同仁效果 */
 const ALOCK = { agiant: 'st', adark: 'st', asoldier: 'st', aengineer: 'st', abeast: 'st', ahound: 'st', awyvern: 'mon' };
 const TOKEN_IDS = [41, 42, 43, 44, 105, 137];
-/* 可放進牌組的卡：1–40、45–104、106–136、138–163 */
-const CARD_IDS = []; for (let i = 1; i <= 163; i++) if ((i < 41 || i > 44) && i !== 105 && i !== 137) CARD_IDS.push(i);
-const isCardId = i => Number.isInteger(i) && ((i >= 1 && i <= 40) || (i >= 45 && i <= 104) || (i >= 106 && i <= 136) || (i >= 138 && i <= 163));
+const REMOVED_IDS = new Set([142, 149, 159]);
+/* 可放進牌組的卡：1–40、45–104、106–136、138–164（排除已移除之 142／149／159，共 155 張） */
+const CARD_IDS = []; for (let i = 1; i <= 164; i++) if ((i < 41 || i > 44) && i !== 105 && i !== 137 && !REMOVED_IDS.has(i)) CARD_IDS.push(i);
+const isCardId = i => Number.isInteger(i) && !REMOVED_IDS.has(i) && ((i >= 1 && i <= 40) || (i >= 45 && i <= 104) || (i >= 106 && i <= 136) || (i >= 138 && i <= 164));
 /* 手牌發動的同仁效果、只在主要階段起動的手牌效果 */
-const HANDFX = new Set(['ash', 'maxx', 'veiler', 'droll', 'crow', 'fuwalos', 'purulia', 'belle', 'dmmana', 'dmkuri', 'dmkuris']);
+const HANDFX = new Set(['ash', 'maxx', 'veiler', 'droll', 'crow', 'fuwalos', 'purulia', 'belle', 'dmmana', 'dmkuri']);
 const ASH_TAGS = new Set(['search', 'ssdeck', 'mill']);
 const BELLE_TAGS = new Set(['gyhand', 'gydeck', 'gyss', 'gybanish']);
 
 /* 禁止・限制卡表：卡名 → 最多張數（0＝禁止）；沒列出的卡最多 3 張 */
 const LIMIT = {};
-[[1, [11, 1, 22, 25, 26, 20, 24, 30, 27, 33, 40, 7, 18, 45, 46, 48, 53, 54, 55, 56, 57, 60, 61, 70, 72, 75, 82, 86, 90, 94, 95, 98, 101, 107, 117, 123, 127, 129, 132, 134, 136]],
- [2, [29, 28, 50, 51, 52, 59, 62, 63, 68, 76, 80, 81, 91, 92, 93, 100, 104, 128, 131, 133, 135]]
+[[1, [11, 1, 22, 23, 25, 26, 20, 24, 30, 27, 33, 40, 7, 18, 45, 46, 48, 53, 54, 55, 56, 57, 60, 61, 70, 72, 75, 82, 86, 90, 94, 95, 98, 101, 107, 117, 123, 127, 129, 132, 134, 136, 146, 151, 152, 153, 158, 161, 162]],
+ [2, [29, 28, 50, 51, 52, 59, 62, 63, 68, 76, 80, 81, 91, 92, 93, 100, 104, 114, 124, 125, 128, 131, 133, 135, 140, 143, 144, 147, 154, 155, 156, 163]]
 ].forEach(([n, ids]) => ids.forEach(i => { LIMIT[D[i].name] = n; }));
 const maxCopies = i => (D[i] && LIMIT[D[i].name] != null) ? LIMIT[D[i].name] : 3;
 const DEFAULT_DECK = Array.from({ length: 40 }, (_, i) => i + 1);
@@ -254,11 +253,10 @@ class Duel {
   stNegd(s) { return !!s && ((s.loc === 'sz' && s.fu && s.negT === this.turn) || this.nameNeg(s.d.name)); }
   on(c) { return !!c && c.loc === 'mz' && c.fu && !this.negd(c); } // 表側且效果未被無效
   isEff(c) { return c.d.kind === 'm' && !c.d.token && !c.d.normal; }
-  /* 鍊金術士卡名判定：138 原卡名；142 場上／休假區；145 場上 */
+  /* 鍊金術士卡名判定：138 原卡名；145 場上 */
   isDM(c) {
     if (!c || c.d.kind !== 'm') return false;
     if (c.d.fx === 'dm') return true;
-    if (c.d.fx === 'dmlin') return c.loc === 'gy' || (c.loc === 'mz' && c.fu && !this.negd(c));
     if (c.d.fx === 'dmillu') return c.loc === 'mz' && c.fu && !this.negd(c);
     return false;
   }
@@ -1315,6 +1313,15 @@ class Duel {
         else if (stay && !(this.onField(c) && c.fu)) this.log(nm(c) + ' 已不在場上，效果不處理');
         else keep = await l.resolve();
         if (c.loc === 'sz' && !(stay && keep)) this.sendGY(c);
+        // 164 雞腿鍊金術士①：雙方每次魔法卡發動成功處理後，放置 1 個魔力計數器（最多 3 個）
+        if (d.kind === 's') {
+          for (const m of this.allMon()) {
+            if (m.d.fx === 'dmskill' && this.on(m) && (m.cnt || 0) < 3) {
+              m.cnt = (m.cnt || 0) + 1;
+              this.log(nm(m) + ' 放置了 1 個魔力計數器（目前 ' + m.cnt + ' 個）');
+            }
+          }
+        }
       } else await l.resolve();
     } finally { this.curLink = null; }
     this.cleanup(); this.sync();
@@ -1620,16 +1627,6 @@ class Duel {
     // 古老的鍊金術士—Ming鴻②：與闇屬性同仁戰鬥的傷害步驟期間攻擊力加倍
     if (t && a.d.fx === 'dmmahad' && this.on(a) && t.d.attr === '闇') { a.mahad2x = true; this.log(nm(a) + ' 對闇屬性同仁戰鬥，攻擊力加倍！'); }
     if (t && t.d.fx === 'dmmahad' && this.on(t) && a.d.attr === '闇') { t.mahad2x = true; this.log(nm(t) + ' 對闇屬性同仁戰鬥，攻擊力加倍！'); }
-    // 醜小白們出動!②：對方同仁攻擊傷害計算時（每張 1 回合 1 次）
-    for (const k of this.mon(q).slice()) {
-      if (k.loc !== 'mz' || k.d.fx !== 'dmkuris' || !this.on(k) || k.kuri2Used || k.noActTurn === this.turn) continue;
-      const pool = this.P[q].deck.concat(this.P[q].gy).filter(x => x.d.kind === 'm' && (isOrigDM(x) || (x.d.atk === 300 && x.d.def === 200)));
-      if (!pool.length) continue;
-      if (await this.yesno(q, '發動' + nm(k) + '②的效果？（檢索／特召並可將對方攻擊同仁攻擊力變 0）', k.img, 'trig')) {
-        k.kuri2Used = true;
-        await dmkuris2Resolve(this, q, k, a);
-      }
-    }
     // 缺席的見習鍊金術士—Sia③：我方其他智謀派・闇屬性同仁與對方同仁戰鬥的傷害計算時，送手牌／場上的此卡去休假區，攻守 +2000
     if (t) {
       for (const c of [a, t]) {
@@ -2735,36 +2732,6 @@ async function dmmana1Act(G, p, c) {
     async resolve() { if ((c.loc === 'hand' || c.loc === 'gy') && G.freeM(p) >= 0 && G.canSS(p, c)) await G.ssChoose(c, p); }
   };
 }
-async function dmkuris2Resolve(G, p, c, oppMon) {
-  const dk = G.P[p].deck.filter(x => x.d.kind === 'm' && (isOrigDM(x) || (x.d.atk === 300 && x.d.def === 200)));
-  const gy = G.P[p].gy.filter(x => x.d.kind === 'm' && (isOrigDM(x) || (x.d.atk === 300 && x.d.def === 200)));
-  const pool = gy.concat(G.uniq(dk));
-  if (!pool.length) return;
-  const picked = pool.length === 1 ? pool : await G.pick(p, '從牌組・休假區選擇 1 體「鍊金術士」或 300/200 同仁', pool, 1, 1, false, { tag: 'search' });
-  const x = picked[0]; const fromDk = x.loc === 'deck';
-  const canAdd = !fromDk || G.noAdd !== G.turn;
-  const canSpec = G.freeM(p) >= 0 && G.canSS(p, x) && !x.d.ritual;
-  let mode = canSpec ? 'ss' : 'add';
-  if (canAdd && canSpec) {
-    mode = await G.ask(p, {
-      kind: 'choice', title: '選擇' + nm(x) + '的處理方式', card: x.img, tag: 'dmkuris2mode',
-      opts: [{ id: 'ss', label: '特殊出勤' }, { id: 'add', label: '加入手牌' }]
-    });
-  }
-  if (mode === 'ss' && canSpec) {
-    await G.ssChoose(x, p);
-    if (fromDk) G.shuffle(G.P[p].deck);
-  } else if (canAdd) {
-    if (fromDk) { if (G.deckToHand(x, p)) { G.shuffle(G.P[p].deck); G.log(G.who(p) + ' 將 ' + nm(x) + ' 加入手牌'); } }
-    else { G.moveTo(x, 'hand'); G.log(G.who(p) + ' 將 ' + nm(x) + ' 從休假區加入手牌'); }
-  }
-  if (oppMon && oppMon.loc === 'mz' && oppMon.fu && !G.monUnaffected(oppMon, G.curLink)) {
-    if (await G.yesno(p, '要把對方的' + nm(oppMon) + '攻擊力變成 0 嗎？', c.img, 'dmkuris0')) {
-      oppMon.atkZero = true;
-      G.log(nm(oppMon) + ' 的攻擊力變成了 0！');
-    }
-  }
-}
 function dmTeaCandidates(G, p, selfCard) {
   const rits = G.P[p].hand.filter(x => x.d.ritual && G.canSS(p, x));
   const out = [];
@@ -2877,49 +2844,10 @@ Object.assign(HAND, {
   dmkuri: {
     cond: (G, p, c) => dmkuri1OK(G, p, c),
     act: async (G, p, c) => dmkuri1Act(G, p, c)
-  },
-  dmkuris: {
-    cond: (G, p, c, ctx, links) => {
-      if (G.oncePT(p, 'dmkuris1') || G.freeM(p) < 0 || !G.canSS(p, c)) return false;
-      if (ctx.type === 'attack' && ctx.attacker && ctx.attacker.ctl !== p) return true;
-      const l = lastL(links);
-      return !!(l && l.mon && l.p !== p);
-    },
-    act: async (G, p, c) => ({
-      async cost() { G.markPT(p, 'dmkuris1'); },
-      async resolve() { if (c.loc === 'hand' && G.freeM(p) >= 0 && G.canSS(p, c)) await G.ssChoose(c, p); }
-    })
   }
 });
 
 Object.assign(HIGN, {
-  dmlin: {
-    label: '效果：展示魔法卡特召，並可從牌組蓋放鍊金魔陷',
-    cond: (G, p, c) => !G.oncePT(p, 'dmlin23') && G.freeM(p) >= 0 && G.canSS(p, c) && G.P[p].hand.some(x => x.d.kind === 's'),
-    act: async (G, p, c) => {
-      const sps = G.P[p].hand.filter(x => x.d.kind === 's');
-      const rev = sps.length === 1 ? sps : await G.pick(p, '選擇手牌 1 張魔法卡給對方觀看', sps, 1, 1, true, { tag: 'reveal' });
-      if (!rev) return null;
-      return {
-        async cost() { G.markPT(p, 'dmlin23'); G.log(G.who(p) + ' 展示了手牌的 ' + nm(rev[0])); },
-        async resolve() {
-          if (c.loc !== 'hand' || G.freeM(p) < 0 || !G.canSS(p, c)) return;
-          const ok = await G.ssChoose(c, p);
-          if (!ok || G.noSet[p] === G.turn || G.freeS(p) < 0) return;
-          const sets = G.P[p].deck.filter(x => DM_ST_IDS.has(x.img));
-          if (!sets.length) return;
-          if (!await G.yesno(p, '要從牌組把 1 張記述「鍊金術士」卡名的魔法・陷阱卡覆蓋到場上嗎？', c.img, 'dmlinSet')) return;
-          const t = await G.pick(p, '選擇 1 張記述「鍊金術士」卡名的魔法・陷阱卡覆蓋', G.uniq(sets), 1, 1, false, { tag: 'search' });
-          const z = await G.pickZone(p, 'sz', t[0], false);
-          if (z != null && z >= 0) {
-            G.place(t[0], p, 'sz', z); t[0].fu = false; t[0].setTurn = G.turn;
-            G.shuffle(G.P[p].deck);
-            G.fx({ t: 'set', u: t[0].uid }); G.log(G.who(p) + ' 從牌組覆蓋了 1 張卡');
-          }
-        }
-      };
-    }
-  },
   dmchaos: {
     label: '效果：展示此卡，檢索鍊金同仁並把 1 張手牌放回牌組頂',
     cond: (G, p, c) => !G.oncePT(p, 'dmchaos1') && G.noAdd !== G.turn && G.P[p].deck.some(x => DM_MON_IDS.has(x.img) && !x.d.ritual),
@@ -2983,18 +2911,24 @@ Object.assign(HIGN, {
 });
 
 Object.assign(IGN, {
-  dmlin: {
-    label: '效果：捨棄 1 張魔法卡，破壞對方場上全部魔陷',
-    cond: (G, p) => !G.oncePT(p, 'dmlin23') && G.P[p].hand.some(x => x.d.kind === 's') && G.st(1 - p).length > 0,
-    act: async (G, p) => {
-      const sps = G.P[p].hand.filter(x => x.d.kind === 's');
-      const d = sps.length === 1 ? sps : await G.pick(p, '選擇手牌 1 張魔法卡捨棄', sps, 1, 1, true, { tag: 'cost' });
-      if (!d) return null;
-      return {
-        async cost() { G.markPT(p, 'dmlin23'); G.log(G.who(p) + ' 捨棄了 ' + nm(d[0])); G.sendGY(d[0]); },
-        async resolve() { G.st(1 - p).slice().forEach(s => G.destroy(s)); }
-      };
-    }
+  dmskill: {
+    label: '效果：解放此卡（3 個魔力計數器），從手牌・牌組・休假區特召「鍊金術士」',
+    cond: (G, p, c) => (c.cnt || 0) >= 3 && G.P[p].hand.concat(G.P[p].deck, G.P[p].gy).some(x => isOrigDM(x) && G.canSS(p, x)),
+    act: async (G, p, c) => ({
+      tags: ['ssdeck', 'gyss'],
+      async cost() { G.log(G.who(p) + ' 解放了 ' + nm(c)); G.sendGY(c); G.cleanup(); },
+      async resolve() {
+        if (G.freeM(p) < 0) return;
+        const pool = G.P[p].hand.filter(x => isOrigDM(x) && G.canSS(p, x))
+          .concat(G.P[p].gy.filter(x => isOrigDM(x) && G.canSS(p, x)))
+          .concat(G.uniq(G.P[p].deck.filter(x => isOrigDM(x) && G.canSS(p, x))));
+        if (!pool.length) return;
+        const t = pool.length === 1 ? pool : await G.pick(p, '從手牌・牌組・休假區選擇 1 體「鍊金術士」特殊出勤', pool, 1, 1, false, { tag: 'revive' });
+        const fromDk = t[0].loc === 'deck';
+        await G.ssChoose(t[0], p);
+        if (fromDk) G.shuffle(G.P[p].deck);
+      }
+    })
   },
   dmsouls: {
     label: '效果：送最多 2 張魔陷去休假區，抽相同數量',
@@ -3014,10 +2948,6 @@ Object.assign(IGN, {
 });
 
 Object.assign(FQ, {
-  dmlin: {
-    cond: (G, p) => !G.oncePT(p, 'dmlin23') && G.P[p].hand.some(x => x.d.kind === 's') && G.st(1 - p).length > 0,
-    act: async (G, p) => IGN.dmlin.act(G, p)
-  },
   dmchaos: {
     cond: (G, p, c, ctx, links) => {
       if (G.oncePT(p, 'dmchaos2')) return false;
@@ -3039,22 +2969,6 @@ Object.assign(FQ, {
             if (ok && !l.negated) { l.negated = true; G.log(l.label + ' 的效果被無效！'); }
           }
         }
-      };
-    }
-  },
-  dmkuris: {
-    cond: (G, p, c, ctx, links) => {
-      if (c.kuri2Used) return false;
-      const l = lastL(links);
-      if (!l || !l.mon || l.p === p || !l.card || l.card.loc !== 'mz') return false;
-      return G.P[p].deck.concat(G.P[p].gy).some(x => x.d.kind === 'm' && (isOrigDM(x) || (x.d.atk === 300 && x.d.def === 200)));
-    },
-    act: async (G, p, c, ctx, links) => {
-      const l = lastL(links);
-      return {
-        tags: ['search', 'ssdeck', 'gyss'],
-        async cost() { c.kuri2Used = true; },
-        async resolve() { await dmkuris2Resolve(G, p, c, l.card); }
       };
     }
   }
@@ -3283,41 +3197,6 @@ Object.assign(FX, {
       }
     })
   },
-  dmduel: {
-    tags: ['ssdeck', 'search'],
-    cond: (G, p) => {
-      if (G.oncePT(p, 'dmduel')) return false;
-      const canSide = q => G.freeM(q) >= 0 && G.P[q].hand.concat(G.P[q].deck).some(x => x.d.kind === 'm' && x.d.type === '智謀派' && x.d.attr === '闇' && !x.d.ritual && x.d.fx !== 'chaos' && G.canSS(q, x));
-      return canSide(p) || canSide(1 - p);
-    },
-    act: async (G, p, c) => ({
-      async cost() { G.markPT(p, 'dmduel'); },
-      async resolve() {
-        for (const q of [p, 1 - p]) {
-          if (G.freeM(q) < 0) continue;
-          const hs = G.P[q].hand.filter(x => x.d.kind === 'm' && x.d.type === '智謀派' && x.d.attr === '闇' && !x.d.ritual && x.d.fx !== 'chaos' && G.canSS(q, x));
-          const ds = G.uniq(G.P[q].deck.filter(x => x.d.kind === 'm' && x.d.type === '智謀派' && x.d.attr === '闇' && !x.d.ritual && x.d.fx !== 'chaos' && G.canSS(q, x)));
-          const pool = hs.concat(ds);
-          if (!pool.length) continue;
-          if (!await G.yesno(q, '要從手牌・牌組特殊出勤 1 位智謀派・闇屬性同仁嗎？（此回合該同仁效果不能發動）', c.img, 'dmduelSS')) continue;
-          const t = await G.pick(q, '從手牌・牌組選擇 1 位智謀派・闇屬性同仁特殊出勤', pool, 1, 1, false, { tag: 'revive' });
-          const fromDk = t[0].loc === 'deck';
-          const ok = await G.ssChoose(t[0], q);
-          if (fromDk) G.shuffle(G.P[q].deck);
-          if (ok) {
-            t[0].noActTurn = G.turn;
-            if ((isOrigDM(t[0]) || isOrigDMG(t[0])) && G.noAdd !== G.turn) {
-              const sts = G.P[q].deck.filter(x => DM_ST_IDS.has(x.img) && x.img !== 159);
-              if (sts.length && await G.yesno(q, '要從牌組把 1 張此卡名以外記述「鍊金術士」的魔陷加入手牌嗎？', c.img, 'trig')) {
-                const s = await G.pick(q, '從牌組選擇 1 張記述「鍊金術士」的魔法・陷阱卡加入手牌', G.uniq(sts), 1, 1, false, { tag: 'search' });
-                if (G.deckToHand(s[0], q)) { G.shuffle(G.P[q].deck); G.log(G.who(q) + ' 將 ' + nm(s[0]) + ' 加入手牌'); }
-              }
-            }
-          }
-        }
-      }
-    })
-  },
   dmdim: {
     cond: (G, p) => G.mon(p).some(m => m.fu && m.d.type === '智謀派') && G.P[p].hand.some(x => x.d.kind === 'm' && x.d.type === '智謀派' && !x.d.ritual && x.d.fx !== 'chaos' && G.canSS(p, x)),
     act: async (G, p, c) => {
@@ -3388,30 +3267,32 @@ Object.assign(FX, {
   }
 });
 
-/* 電腦練習用的牌組（隨機挑一副） */
+/* 電腦練習用的牌組（平衡調整後 6 副合規牌組） */
 const AI_DECKS = [
   DEFAULT_DECK,
+  // 1: 蒸汽智謀牌組
   [46, 2, 3, 66, 66, 65, 65, 52, 51, 45, 47, 47, 50, 80, 85, 85, 87, 18, 79, 12, 12,
-    22, 55, 54, 57, 83, 31, 95, 58, 25,
-    60, 61, 62, 34, 36, 63, 99, 103, 100, 35],
-  [1, 46, 90, 76, 52, 49, 49, 49, 45, 50, 80, 81, 5, 4, 67, 67, 78, 86, 88, 89,
-    22, 98, 55, 57, 53, 94, 96, 97, 59, 91, 93, 104,
-    60, 61, 62, 64, 101, 84, 68, 39],
-  // 3: 老機台牌組（融合 12 月新卡強化）
+    22, 55, 54, 57, 83, 31, 96, 95, 58, 25,
+    60, 61, 62, 34, 36, 63, 99, 100, 35],
+  // 2: 帝王技術牌組（強化戰線與反制密度，移除低打點雜牌）
+  [1, 46, 114, 114, 66, 66, 90, 76, 52, 75, 78, 78, 5, 5, 18, 45, 50, 80, 85, 86,
+    22, 98, 55, 57, 53, 94, 96, 96, 59, 91, 93, 25,
+    60, 61, 62, 34, 35, 101, 99, 39],
+  // 3: 老機台牌組（依新禁限表平衡調整，保留核心連段與拆後台手段）
   [106, 106, 107, 108, 109, 110, 110, 110, 111, 111, 112, 112, 113,
-    123, 124, 124, 124, 134, 131, 131, 132, 133,
-    116, 116, 117, 125, 125, 125, 126, 126, 127, 128, 128, 135, 135, 22,
+    123, 124, 124, 134, 114, 131, 131, 132, 133,
+    116, 116, 117, 125, 125, 126, 126, 127, 128, 128, 135, 135, 22, 96,
     136, 121, 60, 34],
-  // 4: 12 月新增牌組（收錄全部 123–136 新卡）
-  [123, 106, 106, 107, 110, 110, 110, 111, 111, 112,
-    124, 124, 124, 134, 129, 130, 130, 131, 131, 132, 133,
-    125, 125, 125, 126, 126, 126, 127, 128, 128, 135, 135, 116, 117, 22, 93,
+  // 4: 12 月新增牌組（依新禁限表平衡調整，收錄 123–136 新卡）
+  [123, 106, 106, 107, 114, 110, 110, 110, 111, 111, 112,
+    124, 124, 134, 129, 130, 130, 131, 131, 132, 133,
+    125, 125, 126, 126, 126, 127, 128, 128, 135, 135, 116, 117, 22, 93, 96,
     136, 121, 60, 34],
-  // 5: 鍊金術士牌組（收錄全部 138–163 鍊金術士主題卡）
-  [138, 138, 139, 140, 141, 142, 142, 142, 143, 143, 144, 144, 145,
-    146, 146, 146, 147, 147, 148, 149,
-    150, 151, 152, 153, 154, 154, 155, 155, 156, 157, 158, 159, 160, 22,
-    161, 161, 162, 162, 163, 163]
+  // 5: 鍊金術士牌組（收錄全部 24 張鍊金術士主題卡含 164 雞腿鍊金術士＋經典智謀派支援，強度與其餘 5 副齊平）
+  [138, 138, 139, 139, 140, 141, 143, 144, 145, 146, 147, 147, 148, 164, 164,
+    5, 18, 45, 47, 16,
+    150, 151, 152, 153, 154, 155, 156, 157, 158, 160, 22, 31, 58, 33,
+    161, 162, 163, 34, 36, 62]
 ];
 const AI_DECK_NAMES = ['封王預設牌組', '蒸汽智謀牌組', '帝王技術牌組', '老機台牌組', '12月新增牌組', '鍊金術士牌組'];
 const api = { Duel, D, TYPES, GameOver, validDeck, DEFAULT_DECK, CARD_IDS, TOKEN_IDS, isCardId, AI_DECKS, AI_DECK_NAMES, LIMIT, maxCopies, HANDFX: [...HANDFX] };

@@ -42,7 +42,9 @@ function problem(cards) {
      格式：FW4-XXXXX-…-XXX-C
    第 5 版（含 138–163 號 12 月鍊金術士主題）：依編號順序記 157 張卡、共 314 bit（補 1 bit），寫成 63 碼，再加 1 碼檢查碼。
      格式：FW5-XXXXX-…-XXX-C
-   不分大小寫，O 當 0、I/L 當 1，空白與 - 會忽略。匯出一律產生 FW5-；舊版 FW／FW2／FW3／FW4 皆可正常匯入。 */
+   第 6 版（含 164 號雞腿鍊金術士，排除已移除之 142／149／159）：依編號順序記 155 張卡、共 310 bit，寫成 62 碼，再加 1 碼檢查碼。
+     格式：FW6-XXXXX-…-XX-C
+   不分大小寫，O 當 0、I/L 當 1，空白與 - 會忽略。匯出一律產生 FW6-；舊版 FW／FW2／FW3／FW4／FW5 皆可正常匯入。 */
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 function enc(ids, cards) {
   const n = {}; cards.forEach(i => { n[i] = Math.min(3, (n[i] || 0) + 1); });
@@ -56,18 +58,20 @@ function dec(ids, t) {
   let bits = '', sum = 0;
   for (let k = 0; k < len; k++) { const v = B32.indexOf(t[k]); if (v < 0) return null; bits += v.toString(2).padStart(5, '0'); sum = (sum + v * (k + 1)) % 32; }
   if (B32[sum] !== t[len]) return null;
-  const cards = []; ids.forEach((i, x) => { const c = parseInt(bits.slice(x * 2, x * 2 + 2), 2); for (let j = 0; j < c; j++) cards.push(i); });
+  const cards = []; ids.forEach((i, x) => { const c = parseInt(bits.slice(x * 2, x * 2 + 2), 2); if (FW.isCardId(i)) for (let j = 0; j < c; j++) cards.push(i); });
   return cards;
 }
 const V1 = Array.from({ length: 40 }, (_, i) => i + 1);
 const V2 = FW.CARD_IDS.filter(i => i <= 104);
 const V3 = FW.CARD_IDS.filter(i => i <= 122);
 const V4 = FW.CARD_IDS.filter(i => i <= 136);
-const V5 = FW.CARD_IDS;
+// V5 維持舊版 157 格位編碼（相容匯入舊版 FW5 牌組碼，已移除之 142／149／159 自動略過）
+const V5 = []; for (let i = 1; i <= 163; i++) if ((i < 41 || i > 44) && i !== 105 && i !== 137) V5.push(i);
+const V6 = FW.CARD_IDS;
 const DEC12 = new Set([123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136,
-  138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163]);
+  138, 139, 140, 141, 143, 144, 145, 146, 147, 148, 150, 151, 152, 153, 154, 155, 156, 157, 158, 160, 161, 162, 163, 164]);
 function deckCode(cards) {
-  const e = enc(V5, cards); return 'FW5-' + e.out.match(/.{1,5}/g).join('-') + '-' + e.chk;
+  const e = enc(V6, cards); return 'FW6-' + e.out.match(/.{1,5}/g).join('-') + '-' + e.chk;
 }
 function parseCode(txt) {
   let t = String(txt || '').toUpperCase().replace(/[\s\-_.，。]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
@@ -78,6 +82,7 @@ function parseCode(txt) {
   if (t.length === 49 && t[0] === '3') return dec(V3, t.slice(1));
   if (t.length === 55 && t[0] === '4') return dec(V4, t.slice(1));
   if (t.length === 65 && t[0] === '5') return dec(V5, t.slice(1));
+  if (t.length === 64 && t[0] === '6') return dec(V6, t.slice(1));
   return null;
 }
 /* 對戰使用中的牌組：不合規就退回預設 */
