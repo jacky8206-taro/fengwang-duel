@@ -1166,7 +1166,7 @@ function sayable(m) {
   return V.tp !== V.me || m.indexOf(on) >= 0;
 }
 let sayT = 0;
-/* 手機直式：對手動作提示停駐在棋盤底部左側文字框（齒輪街對齊 g2_board 座標 40–830, 1234–1384） */
+/* 手機直式：對手動作提示停駐在陷阱格底部與場地底部正中，且左緣對齊場地內框不壓左側外框 */
 function dockSay(b) {
   b.classList.remove('dock', 'g2-dock'); b.style.left = b.style.top = b.style.width = b.style.height = '';
   if (!document.body.classList.contains('port')) return;
@@ -1174,15 +1174,22 @@ function dockSay(b) {
   if (!bd || !par) return;
   const B = bd.getBoundingClientRect(), P = par.getBoundingClientRect();
   if (isG2Port() && B.width > 120 && B.height > 120) {
-    const L = B.left + B.width * (40 / 1200);
-    const W = B.width * (790 / 1200);
-    const T = B.top + B.height * (1234 / 1440);
-    const H = Math.max(50, B.height * (150 / 1440));
+    const s0 = document.querySelector('#s0');
+    const rm = document.querySelector('#p0 .pile');
+    const S = s0 ? s0.getBoundingClientRect() : null;
+    const R = rm ? rm.getBoundingClientRect() : null;
+    const L = S && S.width > 60 ? (S.left + 4) : (B.left + B.width * (62 / 1200));
+    const rightLimit = R && R.width > 10 ? (R.left - 8) : (B.left + B.width * (826 / 1200));
+    const W = Math.max(150, rightLimit - L);
     b.classList.add('dock', 'g2-dock');
     b.style.left = (L - P.left).toFixed(1) + 'px';
-    b.style.top = (T - P.top).toFixed(1) + 'px';
     b.style.width = W.toFixed(1) + 'px';
-    b.style.height = H.toFixed(1) + 'px';
+    const bandTop = S && S.height > 20 ? S.bottom : (B.top + B.height * (1176 / 1440));
+    const bandBot = B.bottom - Math.max(6, B.height * 0.018);
+    const bandH = Math.max(46, bandBot - bandTop);
+    const boxH = Math.min(bandH - 2, Math.max(48, b.offsetHeight || 52));
+    const T = bandTop + (bandH - boxH) / 2;
+    b.style.top = (T - P.top).toFixed(1) + 'px';
     return;
   }
   const rm = document.querySelector('#p0 .pile');
