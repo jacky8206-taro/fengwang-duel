@@ -153,7 +153,17 @@ function show(id) {
   document.body.classList.toggle('in-deck', id === 'deck');
   document.body.classList.toggle('in-game', id === 'game');
   if (id === 'lobby') refreshAiDeckSel();
-  if (id === 'game') { skeleton(); needLayout = true; layout(); requestAnimationFrame(layout); }
+  if (id === 'game') {
+    skeleton(); needLayout = true; layout(); requestAnimationFrame(layout);
+    if (window.FWCOLLAPSE && FWCOLLAPSE.preload) {
+      const preloadCol = () => {
+        if (window.FWTHEME) FWCOLLAPSE.preload(FWTHEME.get());
+        if (oppLook && oppLook.theme && window.FWTHEME && FWTHEME.showOpp()) FWCOLLAPSE.preload(oppLook.theme);
+      };
+      if (window.requestIdleCallback) requestIdleCallback(preloadCol, { timeout: 3000 });
+      else setTimeout(preloadCol, 1500);
+    }
+  }
 }
 document.body.classList.add('in-lobby');
 function skeleton() { if (V) return; const z = t => '<div class="zone ' + t + '"><i class="glyph"></i></div>'; for (let s = 0; s < 2; s++) { $('#m' + s).innerHTML = z('mz').repeat(5); $('#s' + s).innerHTML = z('sz').repeat(5); $('#p' + s).innerHTML = '<div class="pile deck"></div><div class="pile gy empty"></div><div class="pile rm empty"></div>'; } }
@@ -177,8 +187,8 @@ try { $('#nick').value = localStorage.getItem('fwduel-nick') || ''; } catch (e) 
 syncLobNick();
 if ($('#nick')) { $('#nick').addEventListener('input', syncLobNick); $('#nick').addEventListener('change', nick); }
 const narrow = () => document.body.classList.contains('narrow');
-const isG2Theme = () => document.body.classList.contains('theme-gears') || document.body.classList.contains('theme-xmas');
-const isG2Port = () => document.body.classList.contains('port') && isG2Theme();
+const isG2Theme = () => true;
+const isG2Port = () => document.body.classList.contains('port');
 function setVar(k, v) { document.documentElement.style.setProperty(k, v); }
 
 /* ---------- 版面 ---------- */
@@ -187,7 +197,7 @@ function layout() {
   if (W < 160 || H < 160) return; // 切到背景時的暫時尺寸，不要拿來排版
   const nar = !(W >= 1000 && H >= 600), land = nar && W > H;
   document.body.classList.toggle('narrow', nar); document.body.classList.toggle('land', land); document.body.classList.toggle('port', nar && !land);
-  const g2 = nar && !land && isG2Theme();
+  const g2 = nar && !land;
   let aL, aR, aT, aB, hh, tilt;
   if (land) { hh = Math.round(Math.max(66, Math.min(130, H * .25))); aL = 150; aR = 104; aT = Math.round(hh * .36 + 4); aB = Math.round(hh * .62 + 6); tilt = 26; }
   else if (g2) {
@@ -197,9 +207,8 @@ function layout() {
     aB = Math.round(hh * .58 + 70);
     tilt = 15;
   }
-  else if (nar) { hh = Math.round(Math.max(92, Math.min(150, H * .16, W / 4.2))); aL = 4; aR = 4; aT = 98; aB = Math.round(hh * .66 + 66); tilt = 18; }
   else { hh = Math.round(Math.max(118, Math.min(215, H * .22))); aL = Math.round(Math.max(250, Math.min(320, W * .21))); aR = 150; aT = Math.round(hh * .44 + 8); aB = Math.round(hh * .66 + 30); tilt = 32; }
-  setVar('--ohh', Math.round(land ? hh * .62 : g2 ? hh * .54 : nar ? hh * .58 : hh * .56) + 'px');
+  setVar('--ohh', Math.round(land ? hh * .62 : g2 ? hh * .54 : hh * .56) + 'px');
   setVar('--aL', aL + 'px'); setVar('--aR', aR + 'px'); setVar('--aT', aT + 'px'); setVar('--aB', aB + 'px'); setVar('--hh', hh + 'px'); setVar('--tilt', tilt + 'deg');
   const ar = $('#arena'), pl = $('#plane'); if (!ar || !$('#game').classList.contains('on')) return;
   let cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw')) || 70;
@@ -214,8 +223,8 @@ function layout() {
     setVar('--cw', cw.toFixed(2) + 'px');
   };
   fit();
-  /* 手機直式：g2 主題（gears/xmas）保留加高戰場與下移手牌；其餘主題維持原版配置 */
-  const TOPGAP = g2 ? 14 : 24;
+  /* 手機直式：12 套主題統一採用 g2 加高戰場與下移手牌 */
+  const TOPGAP = 14;
   if (g2) {
     st.style.transform = '';
     const r = pl.getBoundingClientRect(), free = ar.clientHeight - r.height - TOPGAP;
@@ -225,15 +234,6 @@ function layout() {
       HIDE = Math.round((1 - hv) * 100); setVar('--hv', hv.toFixed(3));
       if (hh2 !== hh || Math.abs(hv - .58) > .01) { hh = hh2; aB = Math.round(hh * hv + 70); setVar('--hh', hh + 'px'); setVar('--aB', aB + 'px'); fit(); }
     } else { HIDE = 42; setVar('--hv', '.58'); }
-  } else if (nar && !land) {
-    st.style.transform = '';
-    const r = pl.getBoundingClientRect(), free = ar.clientHeight - r.height - TOPGAP;
-    if (free > 6) {
-      const hh2 = Math.round(Math.min(Math.max(hh, (aB + free - 66) / .66), W / 2.15, H * .3));
-      const hv = Math.min(1, Math.max(.66, (aB + free - 66) / hh2));
-      HIDE = Math.round((1 - hv) * 100); setVar('--hv', hv.toFixed(3));
-      if (hh2 > hh || hv > .66) { hh = hh2; aB = Math.round(hh * hv + 66); setVar('--hh', hh + 'px'); setVar('--aB', aB + 'px'); fit(); }
-    } else { HIDE = 34; setVar('--hv', '.66'); }
   } else { HIDE = 34; setVar('--hv', '.66'); }
   st.style.transform = '';
   const r = pl.getBoundingClientRect(), ra = ar.getBoundingClientRect();
@@ -293,7 +293,7 @@ function fitOppHand() {
     g.globalAlpha = .16; g.strokeStyle = '#d9c2ff'; g.lineWidth = 1;
     for (let k = 0; k < 16; k++) { g.beginPath(); let x = Math.random() * 512, y = Math.random() * 512; g.moveTo(x, y); for (let j = 0; j < 5; j++) { x += (Math.random() - .5) * 140; y += (Math.random() - .5) * 140; g.quadraticCurveTo(x + (Math.random() - .5) * 60, y + (Math.random() - .5) * 60, x, y); } g.stroke(); }
     g.globalAlpha = .07; g.strokeStyle = '#e9c877'; g.lineWidth = 2; for (let k = 64; k < 512; k += 64) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 512); g.moveTo(0, k); g.lineTo(512, k); g.stroke(); }
-    /* 改用 ui_board.webp */
+    /* 改用 g2 棋盤 */
   } catch (e) { }
 })();
 
@@ -2452,8 +2452,8 @@ $('#bAgain').onclick = () => {
   again.me = true; send({ t: 'again', look: myLook(), deck: FWDECK.active() }); $('#bAgain').disabled = true; $('#bAgain').textContent = '等待對手…'; tryAgain();
 };
 const ASSETS = []; for (let i = 0; i <= 40; i++) ASSETS.push('c' + String(i).padStart(2, '0') + '.webp' + CV);
-['lob_bg', 'lob_bg_p', 'lob_chibi', 'lob_chibi_shadow', 'lob_ver', 'g2_board', 'g2_pad_m', 'g2_pad_s', 'g2_pad_p', 'gg_plate', 'gg_hex', 'gg_medal', 'gg_panel_frame', 'gg_cardinfo_frame', 'gg_banner_myturn', 'gg_banner_oppturn', 'gg_banner_start'].forEach(n => ASSETS.push(n + '.webp'));
-['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'plate', 'hex', 'medal', 'btn', 'banner', 'panel', 'panel_frame'].forEach(n => ASSETS.push('ui_' + n + '.webp'));
+['lob_bg', 'lob_bg_p', 'lob_chibi', 'lob_chibi_shadow', 'lob_ver', 'gg_plate', 'gg_hex', 'gg_medal', 'gg_panel_frame', 'gg_cardinfo_frame', 'gg_banner_myturn', 'gg_banner_oppturn', 'gg_banner_start'].forEach(n => ASSETS.push(n + '.webp'));
+['bg', 'plate', 'hex', 'medal', 'btn', 'banner', 'panel', 'panel_frame'].forEach(n => ASSETS.push('ui_' + n + '.webp'));
 const VFX = ['magic', 'trap', 'pillar', 'slash', 'burst', 'shield', 'heal', 'chain', 'rays']; VFX.forEach(n => ASSETS.push('vfx_' + n + '.webp'));
 [1, 2, 3, 4].forEach(n => ASSETS.push('tok' + n + '.webp'));
 [...new Set(Object.values(STAND))].forEach(f => ASSETS.push(f + '.webp' + CV));

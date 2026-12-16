@@ -1481,50 +1481,67 @@ body.theme-gears #banner[data-t="決鬥開始"] b {
 }
 
 /* =====================================================================
-   第九／十／十二批：2D 直向加高戰場（1200×1440）、直向牌堆槽、3 行文字框、立繪層級與崩落特效
-   僅套用於 gears（齒輪街）與 xmas（聖誕雪夜）兩套主題，其餘 10 套主題維持舊版不跑版
+   全主題統一新版戰場（g2：1200×1440 加高棋盤、直向牌堆槽、3 行文字框、立繪層級與崩落特效）
+   12 套主題全面啟用 body.g2 新版面與崩落，移除各主題 #plane 外圈彩色光暈
    ===================================================================== */
+
+/* 新卡背（RGBA 透明圓角）：牌背容器透明化不露底色 */
+.card.fd,
+.card.own-fd,
+.ohand .card,
+.pile.deck,
+#inImg {
+  background-color: transparent !important;
+}
+.pile.deck {
+  background-size: 100% 100% !important;
+}
 
 /* 第 8.5 項：我方前排立繪永不被對手卡或對手數值標籤遮住 */
 #stands .sd:not(.opp) { z-index: 20; }
 #stands .sd.opp { z-index: 10; }
 
-/* 第 8.2 項：直向我方名牌、回合圓鈕與手牌下移讓出戰場高度（僅 gears / xmas） */
-body.port.theme-gears .plate.me,
-body.port.theme-xmas .plate.me {
+/* 各主題 3 行文字框貼圖變數（--g2-tb） */
+body.theme-gears   { --g2-tb: url(g2_textbox.webp); }
+body.theme-xmas    { --g2-tb: url(xmas_g2_textbox.webp); }
+body.theme-volcano { --g2-tb: url(volcano_g2_textbox.webp); }
+body.theme-grave   { --g2-tb: url(grave_g2_textbox.webp); }
+body.theme-glacier { --g2-tb: url(glacier_g2_textbox.webp); }
+body.theme-forest  { --g2-tb: url(forest_g2_textbox.webp); }
+body.theme-lab     { --g2-tb: url(lab_g2_textbox.webp); }
+body.theme-library { --g2-tb: url(library_g2_textbox.webp); }
+body.theme-ruins   { --g2-tb: url(ruins_g2_textbox.webp); }
+body.theme-demon   { --g2-tb: url(demon_g2_textbox.webp); }
+body.theme-island  { --g2-tb: url(island_g2_textbox.webp); }
+body.theme-classic { --g2-tb: url(classic_g2_textbox.webp); }
+
+/* 第 8.2 項：直向我方名牌、回合圓鈕與手牌下移讓出戰場高度（全主題統一 g2） */
+body.port.g2 .plate.me {
   bottom: calc(var(--hh) * var(--hv, .58) + 4px);
 }
-body.port.theme-gears #phaseBtn,
-body.port.theme-xmas #phaseBtn {
+body.port.g2 #phaseBtn {
   bottom: calc(var(--hh) * var(--hv, .58) + 4px);
 }
-body.port.theme-gears #phaseMenu,
-body.port.theme-xmas #phaseMenu {
+body.port.g2 #phaseMenu {
   bottom: calc(var(--hh) * var(--hv, .58) + 4px);
 }
-body.port.theme-gears #pickBar #pkBtns,
-body.port.theme-xmas #pickBar #pkBtns {
+body.port.g2 #pickBar #pkBtns {
   bottom: calc(var(--hh) * var(--hv, .58) + 86px + env(safe-area-inset-bottom));
 }
-body.port.theme-gears #modalPill,
-body.port.theme-xmas #modalPill,
-body.port.theme-gears #chainSheet.col .cs-box,
-body.port.theme-xmas #chainSheet.col .cs-box {
+body.port.g2 #modalPill,
+body.port.g2 #chainSheet.col .cs-box {
   bottom: calc(var(--hh) * var(--hv, .58) + 92px + env(safe-area-inset-bottom));
 }
 
-/* 直向近方形格位幾何（僅 gears / xmas；橫向、桌機與其他 10 主題不受影響） */
-body.port.theme-gears #arena,
-body.port.theme-xmas #arena {
+/* 直向近方形格位幾何（全主題統一 g2） */
+body.port.g2 #arena {
   left: 2px !important;
   right: 2px !important;
 }
-body.port.theme-gears .zone .card.def,
-body.port.theme-xmas .zone .card.def {
+body.port.g2 .zone .card.def {
   transform: rotate(90deg) scale(1);
 }
-body.port.theme-gears .zone .card.def.enter,
-body.port.theme-xmas .zone .card.def.enter {
+body.port.g2 .zone .card.def.enter {
   animation: enterd2 .6s both;
 }
 @keyframes enterd2 {
@@ -1537,97 +1554,49 @@ body.port.theme-xmas .zone .card.def.enter {
   }
 }
 
-/* 齒輪街與聖誕雪夜格位底圖（g2_pad_* / xmas_g2_pad_*） */
-body.theme-gears .zone.mz::before,
-.half.opp.otheme-gears .zone.mz::before {
-  background-image: url(g2_pad_m.webp);
-}
-body.theme-gears .zone.sz::before,
-.half.opp.otheme-gears .zone.sz::before {
-  background-image: url(g2_pad_s.webp);
-}
-body.theme-gears .pile.empty,
-.half.opp.otheme-gears .pile.empty {
-  background-image: url(g2_pad_p.webp) !important;
-}
-body.theme-xmas .zone.mz::before,
-.half.opp.otheme-xmas .zone.mz::before {
-  background-image: url(xmas_g2_pad_m.webp);
-}
-body.theme-xmas .zone.sz::before,
-.half.opp.otheme-xmas .zone.sz::before {
-  background-image: url(xmas_g2_pad_s.webp);
-}
-body.theme-xmas .pile.empty,
-.half.opp.otheme-xmas .pile.empty {
-  background-image: url(xmas_g2_pad_p.webp) !important;
-}
-body.theme-gears:not(.port) .zone::before,
-body.theme-xmas:not(.port) .zone::before,
-body:not(.port) .half.opp.otheme-gears .zone::before,
-body:not(.port) .half.opp.otheme-xmas .zone::before {
+/* 桌機／橫向模式格位微調 */
+body.g2:not(.port) .zone::before {
   left: -2%;
   right: -2%;
 }
 
-/* 直向加高棋盤（1200×1440，1 cw = 148 設計像素，座標完全對齊 §10，僅 gears / xmas） */
-body.port.theme-gears #plane,
-body.port.theme-xmas #plane {
-  background: #17120e url(g2_board.webp) center/100% 100% no-repeat;
+/* 直向加高棋盤（1200×1440，1 cw = 148 設計像素，全主題統一；移除彩色外圈光暈） */
+body.port.g2 #plane {
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
   box-shadow: 0 28px 60px rgba(0, 0, 0, .78);
   border-radius: calc(var(--cw) * .2);
   padding: calc(var(--cw) * .338) calc(var(--cw) * .284) calc(var(--cw) * .432);
 }
-body.port.theme-xmas #plane {
-  background-color: #0b1628;
-  background-image: url(xmas_g2_board.webp);
-}
-body.port.theme-gears #plane::before,
-body.port.theme-gears #plane::after,
-body.port.theme-xmas #plane::before,
-body.port.theme-xmas #plane::after {
+body.port.g2 #plane::before,
+body.port.g2 #plane::after {
   display: none;
 }
-body.port.theme-gears #plane[data-otheme="gears"] .oboard,
-body.port.theme-xmas #plane[data-otheme="gears"] .oboard {
-  background-image: url(g2_board.webp);
+body.port.g2 #plane[data-otheme] .oboard {
   background-size: 100% 100%;
 }
-body.port.theme-gears #plane[data-otheme="xmas"] .oboard,
-body.port.theme-xmas #plane[data-otheme="xmas"] .oboard {
-  background-image: url(xmas_g2_board.webp);
-  background-size: 100% 100%;
-}
-body.port.theme-gears .half.opp,
-body.port.theme-xmas .half.opp {
+body.port.g2 .half.opp {
   gap: calc(var(--cw) * .108);
 }
-body.port.theme-gears .half.me,
-body.port.theme-xmas .half.me {
+body.port.g2 .half.me {
   gap: calc(var(--cw) * .162);
 }
-body.port.theme-gears .rows,
-body.port.theme-xmas .rows {
+body.port.g2 .rows {
   gap: calc(var(--cw) * .068);
 }
-body.port.theme-gears .zrow,
-body.port.theme-xmas .zrow {
+body.port.g2 .zrow {
   gap: calc(var(--cw) * .01);
 }
-body.port.theme-gears .zone,
-body.port.theme-xmas .zone {
+body.port.g2 .zone {
   width: calc(var(--cw) * 1.5);
   height: calc(var(--cw) * 1.5);
 }
-/* 格位底圖（g2_pad_m/s 與 xmas_g2_pad_m/s 疊在棋盤上，100% 貼齊近方形格） */
-body.port.theme-gears .zone::before,
-body.port.theme-gears .zone.mz::before,
-body.port.theme-gears .zone.sz::before,
-body.port.theme-xmas .zone::before,
-body.port.theme-xmas .zone.mz::before,
-body.port.theme-xmas .zone.sz::before,
-body.port.theme-gears .half.opp[class*="otheme-"] .zone::before,
-body.port.theme-xmas .half.opp[class*="otheme-"] .zone::before {
+/* 格位底圖（100% 貼齊近方形格） */
+body.port.g2 .zone::before,
+body.port.g2 .zone.mz::before,
+body.port.g2 .zone.sz::before,
+body.port.g2 .half.opp[class*="otheme-"] .zone::before {
   opacity: 1;
   left: 0;
   right: 0;
@@ -1641,26 +1610,21 @@ body.port.theme-xmas .half.opp[class*="otheme-"] .zone::before {
   filter: none;
 }
 /* 中央 110px 緩衝帶（764 - 654 = 110px = 0.743 cw） */
-body.port.theme-gears .divider,
-body.port.theme-xmas .divider {
+body.port.g2 .divider {
   height: calc(var(--cw) * .743);
   padding: 0 calc(var(--cw) * .4);
 }
-body.port.theme-gears .divider i,
-body.port.theme-gears .divider b,
-body.port.theme-xmas .divider i,
-body.port.theme-xmas .divider b {
+body.port.g2 .divider i,
+body.port.g2 .divider b {
   opacity: 0;
 }
 
 /* 第 3 項：直向牌堆三槽對齊棋盤（92×134 px = 0.622×0.905 cw，槽距 12 px = 0.081 cw） */
-body.port.theme-gears .piles,
-body.port.theme-xmas .piles {
+body.port.g2 .piles {
   gap: calc(var(--cw) * .081);
   height: calc(var(--cw) * .905);
 }
-body.port.theme-gears .pile,
-body.port.theme-xmas .pile {
+body.port.g2 .pile {
   width: calc(var(--cw) * .622);
   height: calc(var(--cw) * .905);
   border-radius: 3px;
@@ -1668,13 +1632,11 @@ body.port.theme-xmas .pile {
   background-color: transparent;
   box-shadow: none;
 }
-body.port.theme-gears .pile.empty,
-body.port.theme-xmas .pile.empty {
+body.port.g2 .pile.empty {
   background-image: none !important;
   opacity: 1;
 }
-body.port.theme-gears .pile i,
-body.port.theme-xmas .pile i {
+body.port.g2 .pile i {
   left: 50%;
   top: 1px;
   transform: translateX(-50%);
@@ -1686,8 +1648,7 @@ body.port.theme-xmas .pile i {
   background: rgba(8, 6, 4, .72);
   color: #f6dc98;
 }
-body.port.theme-gears .pile b,
-body.port.theme-xmas .pile b {
+body.port.g2 .pile b {
   right: 1px;
   bottom: 1px;
   font-size: 9.5px;
@@ -1699,11 +1660,11 @@ body.port.theme-xmas .pile b {
   color: #fff3cf;
 }
 
-/* 第 3 & 8.3 項：棋盤底部左側 3 行文字框（gears 用 g2_textbox.webp，xmas 用 xmas_g2_textbox.webp） */
+/* 第 3 & 8.3 項：棋盤底部左側 3 行文字框（各主題各自套用 --g2-tb） */
 body.port #oppSay.dock.g2-dock {
   border: 0 solid transparent !important;
   border-width: 7px 10px !important;
-  border-image: url(g2_textbox.webp) 36 fill / 7px 10px stretch !important;
+  border-image: var(--g2-tb, url(g2_textbox.webp)) 36 fill / 7px 10px stretch !important;
   background: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -1715,9 +1676,6 @@ body.port #oppSay.dock.g2-dock {
   height: auto !important;
   overflow: hidden;
   filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .6));
-}
-body.port.theme-xmas #oppSay.dock.g2-dock {
-  border-image: url(xmas_g2_textbox.webp) 36 fill / 7px 10px stretch !important;
 }
 body.port #oppSay.dock.g2-dock .osav {
   width: 22px;

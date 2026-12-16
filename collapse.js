@@ -5,29 +5,43 @@ const BOARD_W = 1200, BOARD_H = 1440;
 const ATLAS_W = 1604, ATLAS_H = 630;
 const CLIP = { x: 42, y: 200, w: 1116, h: 509 };
 const DIV_Y = 709;
-const THEME_CFG = {
-  gears: {
-    pit: 'g2_pit.webp',
-    atlas: 'g2_shards_half.webp',
+const ALL_THEMES = ['gears', 'classic', 'xmas', 'grave', 'glacier', 'volcano', 'forest', 'lab', 'library', 'ruins', 'demon', 'island'];
+function cfgFor(tid) {
+  if (!ALL_THEMES.includes(tid)) return null;
+  const pre = tid === 'gears' ? 'g2' : tid + '_g2';
+  return {
+    tid,
+    pit: pre + '_pit.webp',
+    atlas: pre + '_shards_half.webp',
     gears: [
-      { key: 'a', src: 'g2_pit_gear_a.webp', x: 362, y: 485, size: 251, omega: 35 },
-      { key: 'b', src: 'g2_pit_gear_b.webp', x: 890, y: 507, size: 193, omega: -47 }
+      { key: 'a', src: pre + '_pit_gear_a.webp', x: 362, y: 485, size: 251, omega: 35 },
+      { key: 'b', src: pre + '_pit_gear_b.webp', x: 890, y: 507, size: 193, omega: -47 }
     ]
-  },
-  xmas: {
-    pit: 'xmas_g2_pit.webp',
-    atlas: 'xmas_g2_shards_half.webp',
-    gears: [
-      { key: 'a', src: 'xmas_g2_pit_gear_a.webp', x: 362, y: 485, size: 251, omega: 35 },
-      { key: 'b', src: 'xmas_g2_pit_gear_b.webp', x: 890, y: 507, size: 193, omega: -47 }
-    ]
+  };
+}
+function activeThemeId() {
+  for (let i = 0; i < ALL_THEMES.length; i++) {
+    if (document.body.classList.contains('theme-' + ALL_THEMES[i])) return ALL_THEMES[i];
   }
-};
-function activeCfg() {
+  return 'gears';
+}
+function activeCfg(loserSide) {
   if (!document.body.classList.contains('port')) return null;
-  if (document.body.classList.contains('theme-gears')) return THEME_CFG.gears;
-  if (document.body.classList.contains('theme-xmas')) return THEME_CFG.xmas;
-  return null;
+  if (loserSide === 1) {
+    const pl = document.getElementById('plane');
+    const ot = pl && pl.getAttribute('data-otheme');
+    if (ot && ALL_THEMES.includes(ot)) return cfgFor(ot);
+  }
+  return cfgFor(activeThemeId());
+}
+const preloaded = {};
+function preload(tid) {
+  const cfg = cfgFor(tid || activeThemeId());
+  if (!cfg) return Promise.resolve();
+  if (preloaded[cfg.tid]) return preloaded[cfg.tid];
+  const files = [cfg.pit, cfg.atlas, cfg.gears[0].src, cfg.gears[1].src];
+  preloaded[cfg.tid] = Promise.all(files.map(src => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = src; })));
+  return preloaded[cfg.tid];
 }
 const SHARDS = [
   { id: 0,  rect: { x: 4,    y: 4,   w: 264, h: 225 }, x: 392, y: 200, cx: 126.913, cy: 90.022,  vx: -19,  vy: 65,  omega: 45,   delay: 0.00 },
@@ -58,7 +72,7 @@ function clear() {
 function buildLayer(loserSide, low) {
   clear();
   const plane = document.getElementById('plane');
-  const cfg = activeCfg();
+  const cfg = activeCfg(loserSide);
   if (!plane || !cfg) return null;
 
   const isLower = loserSide === 0;
@@ -191,5 +205,5 @@ function snapshot(loserSide, tSec) {
   applyShardsAt(built, Math.max(0, +tSec || 0));
 }
 
-window.FWCOLLAPSE = { play, clear, snapshot };
+window.FWCOLLAPSE = { play, clear, snapshot, preload };
 })();

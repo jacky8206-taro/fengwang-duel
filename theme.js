@@ -34,18 +34,13 @@ const SLEEVES = [
   ['sleeve_09', '暗黑魔紋', 'sleeve_09.webp'],
   ['sleeve_10', '秘境獸牙', 'sleeve_10.webp']
 ];
-const PARTS = ['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'medal', 'banner'];
-const GEARS_ASSETS = [
-  'gears_bg.webp', 'gears_board.webp', 'g2_board.webp', 'g2_pad_m.webp', 'g2_pad_s.webp', 'g2_pad_p.webp', 'g2_textbox.webp',
-  'g2_pit.webp', 'g2_pit_gear_a.webp', 'g2_pit_gear_b.webp', 'g2_shards_half.webp',
-  'gg_medal.webp', 'gg_banner.webp', 'gg_banner_myturn.webp', 'gg_banner_oppturn.webp', 'gg_banner_start.webp',
+const PARTS = ['bg', 'board', 'pad_m', 'pad_s', 'pad_p', 'textbox', 'medal', 'banner'];
+const GEARS_EXTRA = [
+  'gears_bg.webp', 'gg_banner_myturn.webp', 'gg_banner_oppturn.webp', 'gg_banner_start.webp',
   'gg_coin_head.webp', 'gg_coin_tail.webp', 'lob_bg.webp', 'lob_bg_p.webp'
 ];
-const XMAS_ASSETS = [
-  'xmas_bg.webp', 'xmas_board.webp', 'xmas_medal.webp', 'xmas_banner.webp',
-  'xmas_g2_board.webp', 'xmas_g2_pad_m.webp', 'xmas_g2_pad_s.webp', 'xmas_g2_pad_p.webp', 'xmas_g2_textbox.webp',
-  'xmas_g2_pit.webp', 'xmas_g2_pit_gear_a.webp', 'xmas_g2_pit_gear_b.webp', 'xmas_g2_shards_half.webp'
-];
+const G2_THEMES = THEMES.map(x => x[0]);
+const g2Prefix = t => t === 'gears' ? 'g2' : t + '_g2';
 const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
 let cur = 'gears';
@@ -74,16 +69,13 @@ const validTheme = t => THEMES.some(x => x[0] === t) ? t : 'gears';
 const validSleeve = s => SLEEVES.some(x => x[0] === s) ? s : 'default';
 const name = t => (THEMES.find(x => x[0] === t) || THEMES[0])[1];
 const themeAsset = (t, part) => {
+  if (part === 'board' || part === 'pad_m' || part === 'pad_s' || part === 'pad_p' || part === 'textbox') {
+    return g2Prefix(t) + '_' + part + '.webp';
+  }
   if (t === 'gears') {
     if (part === 'bg') return 'lob_bg.webp';
-    if (part === 'board') return 'g2_board.webp';
     if (part === 'medal') return 'gg_medal.webp';
     if (part === 'banner') return 'gg_banner.webp';
-    if (part === 'pad_m' || part === 'pad_s' || part === 'pad_p') return 'g2_' + part + '.webp';
-  }
-  if (t === 'xmas') {
-    if (part === 'board') return 'xmas_g2_board.webp';
-    if (part === 'pad_m' || part === 'pad_s' || part === 'pad_p') return 'xmas_g2_' + part + '.webp';
   }
   return (t === 'classic' ? 'ui_' : t + '_') + part + '.webp';
 };
@@ -94,9 +86,8 @@ const sleeveName = s => sleeveObj(s)[1];
 const loaded = {};
 function preload(t) {
   t = validTheme(t);
-  if (t === 'classic') return Promise.resolve();
   if (loaded[t]) return loaded[t];
-  const files = t === 'gears' ? GEARS_ASSETS : t === 'xmas' ? XMAS_ASSETS : PARTS.map(n => t + '_' + n + '.webp');
+  const files = [...new Set(PARTS.map(p => themeAsset(t, p)).concat(t === 'gears' ? GEARS_EXTRA : []))];
   loaded[t] = Promise.all(files.map(src => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = src; })));
   return loaded[t];
 }
@@ -216,9 +207,9 @@ function populateGallery() {
     tBox.innerHTML = THEMES.map(([k, label]) =>
       '<button type="button" class="lkcard tcard" data-t="' + k + '">' +
         '<div class="lkthumb">' +
-          '<img class="lkbg" src="' + themeAsset(k, 'bg') + '" alt="" decoding="async">' +
-          '<img class="lkboard" src="' + themeAsset(k, 'board') + '" alt="" decoding="async">' +
-          '<img class="lkmedal" src="' + themeAsset(k, 'medal') + '" alt="" decoding="async">' +
+          '<img class="lkbg" src="' + themeAsset(k, 'bg') + '" alt="" loading="lazy" decoding="async">' +
+          '<img class="lkboard" src="' + themeAsset(k, 'board') + '" alt="" loading="lazy" decoding="async">' +
+          '<img class="lkmedal" src="' + themeAsset(k, 'medal') + '" alt="" loading="lazy" decoding="async">' +
           '<em class="lkbadge">使用中</em>' +
         '</div>' +
         '<span class="lkname">' + label + '</span>' +
@@ -229,7 +220,7 @@ function populateGallery() {
     sBox.innerHTML = SLEEVES.map(([k, label, file]) =>
       '<button type="button" class="lkcard scard" data-s="' + k + '">' +
         '<div class="lksthumb">' +
-          '<img src="' + file + '" alt="" decoding="async">' +
+          '<img src="' + file + '" alt="" loading="lazy" decoding="async">' +
           '<em class="lkbadge">使用中</em>' +
         '</div>' +
         '<span class="lkname">' + label + '</span>' +
@@ -298,12 +289,13 @@ function apply(t, save) {
   cur = THEMES.some(x => x[0] === t) ? t : 'gears';
   const go = () => {
     THEMES.forEach(([k]) => document.body.classList.toggle('theme-' + k, k === cur));
+    document.body.classList.add('g2');
     snow(cur);
     labels();
     document.dispatchEvent(new CustomEvent('fwtheme', { detail: cur }));
   };
   if (save) try { localStorage.setItem(KEY, cur); localStorage.setItem(VER_KEY, THEME_VER); } catch (e) { }
-  // 先把新主題的圖載好再切換，避免畫面閃一下空白
+  // 先把新主題的核心圖載好再切換，避免畫面閃一下空白（崩落素材進對戰後才懶載）
   preload(cur).then(go);
 }
 
@@ -369,8 +361,9 @@ function setShowOpp(v) {
   document.dispatchEvent(new CustomEvent('fwopplook', { detail: showOppLook }));
 }
 
-// 立即設定 --back 變數避免首幀閃爍
+// 立即設定 --back 與 body.g2 避免首幀閃爍
 document.documentElement.style.setProperty('--back', 'url(' + sleeveFile(curSleeve) + ')');
+if (document.body) document.body.classList.add('g2');
 window.FWTHEME = {
   apply: t => apply(t, true),
   get: () => cur,
@@ -379,6 +372,9 @@ window.FWTHEME = {
   showOpp: () => showOppLook,
   setShowOpp,
   list: THEMES,
+  g2: G2_THEMES,
+  g2Prefix,
+  asset: themeAsset,
   ver: THEME_VER,
   open: tab => openLook(tab || 'theme')
 };
