@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0e0620">
-<title>撠?瘙粹洛 PHOENIXES DUEL</title>
+<title>封王決鬥 PHOENIXES DUEL</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="撠?瘙粹洛">
+<meta name="apple-mobile-web-app-title" content="封王決鬥">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<script>/* ?銝餌?Ｗ?蝝?摮??鋆∴?Service Worker嚗?*/
+<script>/* 加入主畫面後素材存在手機裡（Service Worker） */
 window.FWSW = new Promise(function (done) {
   if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && location.hostname !== 'localhost')) return done(false);
   navigator.serviceWorker.register('sw.js').catch(function () { });
@@ -31,40 +31,40 @@ window.FWSW = new Promise(function (done) {
 </head>
 <body class="in-lobby g2">
 <div id="bg"><i class="r1"></i><i class="r2"></i></div>
-<div id="bootGate" role="dialog" aria-modal="true" aria-label="銝??蝝?">
+<div id="bootGate" role="dialog" aria-modal="true" aria-label="下載遊戲素材">
   <div class="boot-box">
-    <img class="boot-logo" src="ui_logo.webp" alt="撠?瘙粹洛">
-    <div class="boot-title" id="bootTitle">甇?銝??蝝???/div>
+    <img class="boot-logo" src="ui_logo.webp" alt="封王決鬥">
+    <div class="boot-title" id="bootTitle">正在下載遊戲素材…</div>
     <div class="boot-bar"><span id="bootBar"></span></div>
-    <div class="boot-meta"><b id="bootPct">0%</b><span id="bootTxt">皞????瑼Ｘ敹怠???/span></div>
-    <p class="boot-tip" id="bootTip">擐活?脣撠?頛?典?啜???蝝?嚗????喳?脣?銝?甈∠??銝?/p>
+    <div class="boot-meta"><b id="bootPct">0%</b><span id="bootTxt">準備連線檢查快取…</span></div>
+    <p class="boot-tip" id="bootTip">首次進入將下載全部場地、卡背與牌卡素材，完成後即可進入遊戲且下次無須重下。</p>
     <div class="boot-btns" id="bootBtns" hidden>
-      <button type="button" class="btn sm" id="bootRetry">?銝?</button>
-      <button type="button" class="btn dark xs" id="bootSkip">?急??仿??脣</button>
+      <button type="button" class="btn sm" id="bootRetry">重新下載</button>
+      <button type="button" class="btn dark xs" id="bootSkip">暫時略過進入</button>
     </div>
   </div>
 </div>
 
-<!-- 憭批輒 -->
+<!-- 大廳 -->
 <section id="lobby" class="screen on">
-  <button type="button" id="lobProfile" class="lob-profile" aria-label="瘙粹洛?????餃">
+  <button type="button" id="lobProfile" class="lob-profile" aria-label="決鬥者資料與登入">
     <span class="lob-crest" aria-hidden="true"></span>
-    <span class="lob-np"><b id="lobNickTxt">瘙粹洛??/b><small id="lobAcctStatus">?餃撣唾?</small></span>
+    <span class="lob-np"><b id="lobNickTxt">決鬥者</b><small id="lobAcctStatus">登入帳號</small></span>
   </button>
   <div class="ltools">
-    <button type="button" class="btn dark sm" id="bRank" title="??璁?><span>??</span></button>
-    <button type="button" class="btn dark sm" id="bReplay" title="撠?"><span>?</span></button>
-    <button type="button" class="btn dark sm" id="bGallery" title="?典??"><span>??</span></button>
-    <button type="button" class="btn dark sm" id="bLook" title="?游?憟?閫"><span>憭?</span></button>
-    <button type="button" class="btn dark sm" id="bHelp" title="閬?隤芣?"><span>閬?</span></button>
-    <button type="button" class="btn dark sm" id="bLSet" aria-expanded="false" aria-controls="lobbySet" title="?閮剖?"><span>閮剖?</span></button>
+    <button type="button" class="btn dark sm" id="bRank" title="排行榜"><span>排行</span></button>
+    <button type="button" class="btn dark sm" id="bReplay" title="對戰回放"><span>回放</span></button>
+    <button type="button" class="btn dark sm" id="bGallery" title="全卡圖鑑"><span>圖鑑</span></button>
+    <button type="button" class="btn dark sm" id="bLook" title="場地與卡套外觀"><span>外觀</span></button>
+    <button type="button" class="btn dark sm" id="bHelp" title="規則說明"><span>規則</span></button>
+    <button type="button" class="btn dark sm" id="bLSet" aria-expanded="false" aria-controls="lobbySet" title="遊戲設定"><span>設定</span></button>
     <div class="lset" id="lobbySet" hidden></div>
   </div>
   <div class="lob-stage">
     <div class="lob-left">
       <div class="crest">
-        <h1 class="logo"><img src="ui_logo.webp" alt="撠?瘙粹洛"></h1>
-        <img class="lob-ver" src="lob_ver.webp" alt="???啣?Ｗ??朣憚銵捱??>
+        <h1 class="logo"><img src="ui_logo.webp" alt="封王決鬥"></h1>
+        <img class="lob-ver" src="lob_ver.webp" alt="老機台全面啟動・齒輪街決戰">
       </div>
       <div class="lob-hero-slot" id="lobChibi" aria-hidden="true">
         <img class="lob-chibi-sh" src="lob_chibi_shadow.webp" alt="">
@@ -72,75 +72,75 @@ window.FWSW = new Promise(function (done) {
       </div>
       <div class="panel lob-main" id="menuMain">
         <div class="lob-menu">
-          <button type="button" class="lob-btn lob-solo" id="bSoloMenu"><span>?餉蝺渡?</span></button>
-          <button type="button" class="lob-btn lob-online" id="bOnlineMenu"><span>???撠</span></button>
-          <button type="button" class="lob-btn lob-deck" id="bDeck"><span>蝺刻摩??</span></button>
-          <button type="button" class="lob-btn lob-tutor" id="bTutor"><span>?唳??飛</span></button>
+          <button type="button" class="lob-btn lob-solo" id="bSoloMenu"><span>電腦練習</span></button>
+          <button type="button" class="lob-btn lob-online" id="bOnlineMenu"><span>連線對戰</span></button>
+          <button type="button" class="lob-btn lob-deck" id="bDeck"><span>編輯牌組</span></button>
+          <button type="button" class="lob-btn lob-tutor" id="bTutor"><span>新手教學</span></button>
         </div>
         <div class="deckrow" id="lobDeckBar">
           <i class="ico ic-deck" aria-hidden="true"></i>
-          <div class="dkinfo"><small>雿輻??</small><b id="deckName">撠??身??</b></div>
-          <em id="deckN" class="dkcnt">40 撘?/em>
-          <button type="button" class="btn dark xs" id="bDeckCode">隞?Ⅳ</button>
+          <div class="dkinfo"><small>使用牌組</small><b id="deckName">封王預設牌組</b></div>
+          <em id="deckN" class="dkcnt">40 張</em>
+          <button type="button" class="btn dark xs" id="bDeckCode">代碼</button>
         </div>
       </div>
     </div>
   </div>
   <div class="panel" id="menuRoom" hidden>
-    <div class="roomlbl">?輯?</div>
+    <div class="roomlbl">房號</div>
     <div class="roomcode" id="roomCode">----</div>
-    <p class="hint" id="roomMsg">???閮湔???蝑?撠????/p>
-    <div class="roomacts"><button class="btn blue sm" id="bCopyRoom" hidden>銴ˊ?隢??</button><button class="btn teal sm" id="bPubRoom" hidden>?祇??啣之撱?/button><label class="spec-opt" id="specOptWrap" hidden><input type="checkbox" id="chkSpectate"><span>?閫??/span></label><button class="btn ghost sm" id="bCancel">??</button></div>
+    <p class="hint" id="roomMsg">把房號告訴朋友，等待對手加入…</p>
+    <div class="roomacts"><button class="btn blue sm" id="bCopyRoom" hidden>複製邀請連結</button><button class="btn teal sm" id="bPubRoom" hidden>公開到大廳</button><label class="spec-opt" id="specOptWrap" hidden><input type="checkbox" id="chkSpectate"><span>開放觀戰</span></label><button class="btn ghost sm" id="bCancel">取消</button></div>
   </div>
-  <div id="loading"><div class="lbar"><span id="loadBar"></span></div><div id="loadTxt">頛蝝???/div></div>
+  <div id="loading"><div class="lbar"><span id="loadBar"></span></div><div id="loadTxt">載入素材…</div></div>
 </section>
 
-<!-- ??蝺刻摩 -->
+<!-- 牌組編輯 -->
 <section id="deck" class="screen">
   <header class="dktop">
-    <button class="ibtn ic-back" id="dkBack" aria-label="?之撱?></button>
-    <div class="dktitle"><i class="ico ic-deck"></i><select id="dkSel" aria-label="?豢???"></select><button class="ibtn sm ic-edit" id="dkRen" aria-label="?寧?蝯?蝔?></button></div>
+    <button class="ibtn ic-back" id="dkBack" aria-label="回大廳"></button>
+    <div class="dktitle"><i class="ico ic-deck"></i><select id="dkSel" aria-label="選擇牌組"></select><button class="ibtn sm ic-edit" id="dkRen" aria-label="改牌組名稱"></button></div>
     <div class="dktools">
-      <button class="btn blue sm" id="dkNew"><i class="ico ic-plus"></i>?啣?</button>
-      <button class="btn dark sm" id="dkDel"><i class="ico ic-trash"></i>?芷</button>
-      <button class="btn teal sm" id="dkUse">閮剔撠??</button>
-      <button class="btn sm" id="dkSave"><i class="ico ic-save"></i>?脣?</button>
+      <button class="btn blue sm" id="dkNew"><i class="ico ic-plus"></i>新增</button>
+      <button class="btn dark sm" id="dkDel"><i class="ico ic-trash"></i>刪除</button>
+      <button class="btn teal sm" id="dkUse">設為對戰牌組</button>
+      <button class="btn sm" id="dkSave"><i class="ico ic-save"></i>儲存</button>
     </div>
   </header>
   <div class="dkbody">
     <aside class="dkpanel dkinfo2">
-      <div class="dkhead"><span id="dkName"></span><em id="dkAttr" class="dkattr"></em><button class="ibtn sm ic-close" id="dkInfoX" aria-label="??"></button></div>
-      <div class="dkib"><div id="dkImg" class="dkimg" title="暺?銝憭?></div><div class="instats" id="dkStats"></div></div>
+      <div class="dkhead"><span id="dkName"></span><em id="dkAttr" class="dkattr"></em><button class="ibtn sm ic-close" id="dkInfoX" aria-label="關閉"></button></div>
+      <div class="dkib"><div id="dkImg" class="dkimg" title="點一下放大"></div><div class="instats" id="dkStats"></div></div>
       <div class="intype" id="dkType"></div>
       <div class="intext" id="dkText"></div>
       <div class="dkhave" id="dkHave"></div>
       <div class="dkpm"><button class="btn red" id="dkMinus"><i class="ico ic-minus"></i>1</button><button class="btn teal" id="dkPlus"><i class="ico ic-plus"></i>1</button></div>
     </aside>
     <section class="dkpanel dkmain">
-      <div class="dkbar"><b>銝餌?蝯?/b><span id="dkCount"></span><span id="dkMix" class="dkmix"></span><span class="sp"></span><button class="btn teal xs" id="dkTest">蝯梯?嚗岫??/button><button class="btn teal xs" id="dkCodeOut">銴ˊ隞?Ⅳ</button><button class="btn blue xs" id="dkCodeIn">頛詨隞?Ⅳ</button><button class="btn blue xs" id="dkPreBtn">?刻??</button><button class="btn dark xs" id="dkReset">???身</button><button class="btn dark xs" id="dkClear">皜征</button></div>
+      <div class="dkbar"><b>主牌組</b><span id="dkCount"></span><span id="dkMix" class="dkmix"></span><span class="sp"></span><button class="btn teal xs" id="dkTest">統計／試抽</button><button class="btn teal xs" id="dkCodeOut">複製代碼</button><button class="btn blue xs" id="dkCodeIn">輸入代碼</button><button class="btn blue xs" id="dkPreBtn">推薦牌組</button><button class="btn dark xs" id="dkReset">換回預設</button><button class="btn dark xs" id="dkClear">清空</button></div>
       <div id="dkWarn" class="dkwarn" hidden></div>
       <div id="dkGrid" class="dkgrid"></div>
     </section>
     <section class="dkpanel dklib">
       <div class="dklibhead">
-      <div id="dkTabs" class="dktabs"><button data-k="all">?券</button><button data-k="m">??</button><button data-k="s">擳?</button><button data-k="t">?琿</button><button data-k="dec12">12?憓?蝯?/button><button data-k="new165">?遘?啣</button></div>
-      <div class="dkfind"><label class="dkq"><i class="ico ic-search"></i><input id="dkQ" placeholder="???∪????? autocomplete="off"></label></div>
-      <div class="dkfind"><label class="dkf"><i class="ico ic-filter"></i><select id="dkType2" aria-label="瘣曄頂"></select></label><button class="btn dark xs" id="dkSort"><i class="ico ic-sort"></i>蝔桅???/button><span id="dkLibN" class="dklibn"></span></div>
+      <div id="dkTabs" class="dktabs"><button data-k="all">全部</button><button data-k="m">同仁</button><button data-k="s">魔法</button><button data-k="t">陷阱</button><button data-k="dec12">12月新增牌組</button><button data-k="new165">新卡</button></div>
+      <div class="dkfind"><label class="dkq"><i class="ico ic-search"></i><input id="dkQ" placeholder="搜尋卡名或效果" autocomplete="off"></label></div>
+      <div class="dkfind"><label class="dkf"><i class="ico ic-filter"></i><select id="dkType2" aria-label="派系"></select></label><button class="btn dark xs" id="dkSort"><i class="ico ic-sort"></i>種類順</button><span id="dkLibN" class="dklibn"></span></div>
       </div>
       <div id="dkLib" class="dkgrid lib"></div>
-      <p class="dktip">暺????嚗?????暺銝?脩?蝯???鋆∠??⊿??拐??舀?箝???憭?3 撘蛛?璅??嗚??∩?璅內撘菜嚗??? 40??0 撘萸?/p>
+      <p class="dktip">點卡片看效果，按「＋」或點兩下放進牌組；牌組裡的卡點兩下可拿出。同名卡最多 3 張（標「限制」的卡依標示張數），牌組 40–60 張。</p>
     </section>
   </div>
 </section>
 
-<!-- 撠 -->
+<!-- 對戰 -->
 <section id="game" class="screen">
   <div id="arena"><div id="stage"><div id="plane">
     <div class="oboard" aria-hidden="true"></div>
     <div class="turnglow" aria-hidden="true"></div>
     <div id="cracks" aria-hidden="true"></div>
     <div class="half opp"><div class="piles" id="p1"></div><div class="rows"><div class="zrow" id="s1"></div><div class="zrow" id="m1"></div></div><div class="spacer"></div></div>
-    <div class="divider"><i></i><b>??/b><i></i></div>
+    <div class="divider"><i></i><b>◆</b><i></i></div>
     <div class="half me"><div class="spacer"></div><div class="rows"><div class="zrow" id="m0"></div><div class="zrow" id="s0"></div></div><div class="piles" id="p0"></div></div>
   </div></div></div>
 
@@ -148,123 +148,123 @@ window.FWSW = new Promise(function (done) {
   <div id="h1" class="ohand"></div>
   <div id="h0" class="hand"></div>
 
-  <div class="plate opp" id="plate1"><div class="hex"><span id="av1">??/span></div><div class="pbody"><div class="pn" id="n1">撠?</div><div class="lp"><i>LP</i><b id="lp1">8000</b></div><div class="lpbar"><span id="lb1"></span></div></div></div>
-  <div class="plate me" id="plate0"><div class="hex"><span id="av0">??/span></div><div class="pbody"><div class="pn" id="n0">雿?/div><div class="lp"><i>LP</i><b id="lp0">8000</b></div><div class="lpbar"><span id="lb0"></span></div></div><button type="button" id="bEmote" class="rbtn emobtn-trig" aria-label="銵冽?" aria-expanded="false" aria-controls="emoPanel"><img src="emo_11.webp" alt=""><svg class="emocd" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/></svg></button></div>
+  <div class="plate opp" id="plate1"><div class="hex"><span id="av1">敵</span></div><div class="pbody"><div class="pn" id="n1">對手</div><div class="lp"><i>LP</i><b id="lp1">8000</b></div><div class="lpbar"><span id="lb1"></span></div></div></div>
+  <div class="plate me" id="plate0"><div class="hex"><span id="av0">我</span></div><div class="pbody"><div class="pn" id="n0">你</div><div class="lp"><i>LP</i><b id="lp0">8000</b></div><div class="lpbar"><span id="lb0"></span></div></div><button type="button" id="bEmote" class="rbtn emobtn-trig" aria-label="表情" aria-expanded="false" aria-controls="emoPanel"><img src="emo_11.webp" alt=""><svg class="emocd" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/></svg></button></div>
   <div id="emoPanel" hidden></div>
   <div id="emoMe" class="emobub me" aria-hidden="true"></div>
   <div id="emoOpp" class="emobub opp" aria-hidden="true"></div>
 
   <div id="nsBadge" hidden></div>
   <div id="status"></div>
-  <div id="oppSay" hidden><div class="osav" id="osAv">??/div><div class="osbody"><div class="osname" id="osName">撠?</div><div class="ostext" id="osText"></div></div></div>
+  <div id="oppSay" hidden><div class="osav" id="osAv">敵</div><div class="osbody"><div class="osname" id="osName">對手</div><div class="ostext" id="osText"></div></div></div>
 
-  <button id="phaseBtn" aria-label="???挾"><span class="ring"></span><span class="pt" id="turnNo">?? 1</span><span class="pp" id="phaseName">皞?</span><span class="pe" id="phaseEng">MAIN 1</span><span class="pw" id="phaseWho">撠?</span></button>
+  <button id="phaseBtn" aria-label="回合階段"><span class="ring"></span><span class="pt" id="turnNo">回合 1</span><span class="pp" id="phaseName">準備</span><span class="pe" id="phaseEng">MAIN 1</span><span class="pw" id="phaseWho">對手</span></button>
   <div id="phaseMenu" class="phtrack" hidden></div>
 
-  <button id="gear" class="rbtn" aria-label="?詨">??/button>
+  <button id="gear" class="rbtn" aria-label="選單">☰</button>
   <div id="gearMenu" class="menu" hidden>
-    <button class="btn ghost" id="bHelp2">閬?隤芣?</button>
-    <button class="btn ghost" id="bSpeed">?嚗???/button>
-    <button class="btn ghost" id="bFxQ">?寞??釭嚗?</button>
-    <button class="btn ghost" id="bBigFx">憭批?瞍嚗?</button>
-    <button class="btn ghost" id="bManualZone">???訾?蝵殷???/button>
-    <div class="oprow"><span>撠?撅內</span><button class="opb" id="bOppM" aria-label="皜?蝘">??/button><b id="oppSec">2.5 蝘?/b><button class="opb" id="bOppP" aria-label="憓?蝘">嚗?/button></div>
-    <button class="btn ghost" id="bTheme">?湔嚗?頛芾?</button>
-    <button class="btn ghost" id="bSleeve">?∪?嚗???/button>
-    <button class="btn ghost" data-snd="music">?單?嚗?</button>
-    <button class="btn ghost" data-snd="sfx">?單?嚗?</button>
-    <button class="btn ghost" id="bQuit">?ａ?撠</button>
+    <button class="btn ghost" id="bHelp2">規則說明</button>
+    <button class="btn ghost" id="bSpeed">動畫：一般</button>
+    <button class="btn ghost" id="bFxQ">特效品質：高</button>
+    <button class="btn ghost" id="bBigFx">大型演出：開</button>
+    <button class="btn ghost" id="bManualZone">手動選位置：關</button>
+    <div class="oprow"><span>對手展示</span><button class="opb" id="bOppM" aria-label="減少秒數">−</button><b id="oppSec">2.5 秒</b><button class="opb" id="bOppP" aria-label="增加秒數">＋</button></div>
+    <button class="btn ghost" id="bTheme">場景：齒輪街</button>
+    <button class="btn ghost" id="bSleeve">卡套：原版</button>
+    <button class="btn ghost" data-snd="music">音樂：開</button>
+    <button class="btn ghost" data-snd="sfx">音效：開</button>
+    <button class="btn ghost" id="bQuit">離開對戰</button>
   </div>
-  <div id="rbtns"><button class="rbtn" id="bInfo" aria-label="?∠?鞈?">??/button><button class="rbtn" id="bLog" aria-label="撠蝝??>??/button></div>
+  <div id="rbtns"><button class="rbtn" id="bInfo" aria-label="卡片資訊">ⓘ</button><button class="rbtn" id="bLog" aria-label="對戰紀錄">≡</button></div>
 
   <aside id="inspect">
-    <div class="inhead"><span id="inName">撠虜璅宏?啣??</span><em id="inAttr"></em></div>
+    <div class="inhead"><span id="inName">將游標移到卡片上</span><em id="inAttr"></em></div>
     <div class="inbody">
       <div id="inImg" class="inimg"></div>
       <div class="instats" id="inStats"></div>
     </div>
     <div class="intype" id="inType"></div>
-    <div class="intext" id="inText">暺???遙雿???ㄐ?＊蝷箏??摰????/div>
+    <div class="intext" id="inText">點選或指向任何卡片，這裡會顯示卡片的完整效果。</div>
   </aside>
 
-  <aside id="logDrawer"><div class="logh">撠蝝??button class="x" id="logClose">??/button></div><div id="log"></div></aside>
+  <aside id="logDrawer"><div class="logh">對戰紀錄<button class="x" id="logClose">✕</button></div><div id="log"></div></aside>
   <div id="chainStack"></div>
   <div id="cardTip" hidden aria-live="polite"></div>
   <div id="pickBar" hidden><div id="pkTitle"></div><div id="pkBtns"></div></div>
   <div id="chainSheet" hidden></div>
-  <button type="button" id="modalPill" hidden aria-label="餈??豢?閬?"></button>
+  <button type="button" id="modalPill" hidden aria-label="返回選擇視窗"></button>
   <div id="replayBar" hidden>
     <div class="rpl-top">
       <div class="rpl-head">
-        <b id="rplTitle">撠?</b>
-        <small id="rplProg">蝚?1 ???餅郊撽?0 / 0</small>
+        <b id="rplTitle">對戰回放</b>
+        <small id="rplProg">第 1 回合・步驟 0 / 0</small>
       </div>
-      <button type="button" class="btn red sm rpl-exit" id="rplExit">?ａ?</button>
+      <button type="button" class="btn red sm rpl-exit" id="rplExit">離開</button>
     </div>
     <div class="rpl-dock">
       <div class="rpl-turnpop" id="rplTurnPop" hidden></div>
       <div class="rpl-sub">
-        <button type="button" class="btn dark sm" id="rplSpd">?漲 1?</button>
-        <button type="button" class="btn blue sm" id="rplTurnBtn">頝唾??</button>
-        <button type="button" class="btn teal sm" id="rplShare">?澈?</button>
+        <button type="button" class="btn dark sm" id="rplSpd">速度 1×</button>
+        <button type="button" class="btn blue sm" id="rplTurnBtn">跳至回合</button>
+        <button type="button" class="btn teal sm" id="rplShare">分享回放</button>
       </div>
       <div class="rpl-main">
-        <button type="button" class="btn dark sm rpl-step" id="rplPrev" aria-label="銝?甇?>? 銝?甇?/button>
-        <button type="button" class="btn rpl-play" id="rplPause" aria-label="?剜???>?怠?</button>
-        <button type="button" class="btn dark sm rpl-step" id="rplNext" aria-label="銝?甇?>銝?甇???/button>
+        <button type="button" class="btn dark sm rpl-step" id="rplPrev" aria-label="上一步">◀ 上一步</button>
+        <button type="button" class="btn rpl-play" id="rplPause" aria-label="播放或暫停">暫停</button>
+        <button type="button" class="btn dark sm rpl-step" id="rplNext" aria-label="下一步">下一步 ▶</button>
       </div>
       <div class="rpl-scrub">
         <span id="rplCur">0</span>
-        <input type="range" id="rplSlider" min="0" max="0" value="0" aria-label="??脣漲璇?>
+        <input type="range" id="rplSlider" min="0" max="0" value="0" aria-label="回放進度條">
         <span id="rplMax">0</span>
       </div>
     </div>
   </div>
-  <div id="specHostBadge" hidden>?? 閫??0 鈭?/div>
-  <div id="specBar" hidden><span class="spec-live" id="specLiveTag"><i></i>LIVE</span><div class="spec-score" id="specScore">???閫?唬葉??/div><span class="spec-cnt" id="specViewers">?? 1 鈭?/span><button type="button" class="btn xs red" id="specExit">?ａ?閫??/button></div>
+  <div id="specHostBadge" hidden>👁 觀戰 0 人</div>
+  <div id="specBar" hidden><span class="spec-live" id="specLiveTag"><i></i>LIVE</span><div class="spec-score" id="specScore">連線觀戰中…</div><span class="spec-cnt" id="specViewers">👁 1 人</span><button type="button" class="btn xs red" id="specExit">離開觀戰</button></div>
   <div id="bubble" hidden></div>
 </section>
 
 <div id="fx"></div>
 <div id="banner"></div>
-<div id="msheet" class="ov sheet" hidden><div class="sheetin"><div class="shtop"><div id="msImg" class="msimg"></div><div class="msinfo"><div id="msName"></div><div id="msType"></div><div id="msStats"></div></div><button class="x" id="msClose">??/button></div><div id="msText"></div><div id="msBtns"></div></div></div>
+<div id="msheet" class="ov sheet" hidden><div class="sheetin"><div class="shtop"><div id="msImg" class="msimg"></div><div class="msinfo"><div id="msName"></div><div id="msType"></div><div id="msStats"></div></div><button class="x" id="msClose">✕</button></div><div id="msText"></div><div id="msBtns"></div></div></div>
 <div id="zoom" class="ov" hidden><div id="zImg" class="bigcard"></div></div>
-<div id="modal" class="ov" hidden><div class="modalin"><div class="ribbon" id="mTitle"></div><div class="mtop"><button type="button" id="mMin" class="mmin" aria-label="蝮桀??亦??啣" title="蝮桀??亦??啣"><i>??/i><span>?亦??啣</span></button></div><div class="mhead"><div id="mShow" class="mshow"></div><div id="mDesc"></div></div><div id="mBody"></div><div id="mBtns"></div><div class="mhint">暺征?質??舐葬撠???/div></div></div>
-<div id="list" class="ov" hidden><div class="modalin"><div class="ribbon" id="lTitle"></div><div id="lBody" class="grid"></div><div class="mbtns"><button class="btn ghost" id="lClose">??</button></div></div></div>
-<div id="help" class="ov" hidden><div class="modalin helpin"><div class="ribbon">閬?隤芣?</div><div class="helpbody">
-<p>瘥?瘙粹洛?蝙?刻撌勗?楊頛舐?蝯?憟賜???嚗?0??0 撘蛛????⊥?憭?3 撘蛛???∩??∠?摨怎?璅內嚗?蝺刻摩?停?舫?閮剔? 40 撘蛛?嚗??賢?8000嚗絲??5 撘萸?撠??潭飛?塚????孵?????∠??舀嚗?脣???/p>
-<h3>??瘚?</h3><p>?賜? ??皞? ??銝餉??挾 1 ???圈洛?挾 ??銝餉??挾 2 ??蝯????餌?蝚?1 ??銝?脣?圈洛?挾??????銝? 6 撘萸?/p>
-<h3>?箏</h3><p>瘥???虜?箏????1 雿?隞??誑銝??蟡剖?嚗????閫? 1 雿?隞???銝颯?賭??芾澈???寞??箏???曄???銝??絲????箏嚗?雿?隞????芾霈 1 甈∟”蝷箏耦撘?/p>
-<h3>擳??駁??/h3><p>擳??∪?刻撌梁?銝餉??挾敺???????勗???曄??擳?嚗??啗??曉????????賜???臬撠?箏?恐???????畾菜??踵????澆?????????嚗?/p>
-<h3>?圈洛</h3><p>?餅?銵函內鈭?嚗??雿?銝?寡◤?游?銝行?榆憿摰喉??詨???甇豢?～???”蝷綽??餅????澆????憯?雿???踹?撌桅????寞???隞??舐?交??/p>
-<h3>?唳??飛??銵?</h3><p>蝚砌?甈∠?臭誑敺之撱喟????摮詻?憪?撠??芣? 4000 ??潘???銝剜?銝甇交郊?內閰脫獐? Google ?餃敺???衣毀蝧????撠????閮?喃?閫???銵????飛?港?閮??拙振撠銝剝??頛賂???/p>
-<h3>??</h3><p>?澆???誨銵典隞亥???暺?銝??典???孵?曇???柴?渡??耦???????挾嚗脣?圈洛?????????鞊⊥??湔暺?港??澆????隡???冪???舀?摰嫘?/p>
-</div><div class="mbtns"><button class="btn" id="helpClose">鈭圾</button></div></div></div>
-<div id="result" class="ov" hidden><div class="resin"><div class="rays"></div><h2 id="resT">?</h2><p id="resR"></p><p id="resNote" class="resnote"></p><div class="mbtns"><button class="btn" id="bAgain">?銝甈?/button><button class="btn blue" id="bWatchReplay" hidden>閫????/button><button class="btn ghost" id="bBack">?憭批輒</button></div></div></div>
-<div id="dkDlg" class="ov" hidden><div class="modalin dlgin"><div class="ribbon" id="dkDlgT"></div><p id="dkDlgM"></p><input id="dkDlgI" class="dlginput" maxlength="12"><div class="mbtns"><button class="btn" id="dkDlgOk">蝣箏?</button><button class="btn dark" id="dkDlgNo">??</button></div></div></div>
-<div id="rank" class="ov" hidden><div class="modalin rankin"><div class="ribbon">??璁?/div><div class="dktabs rtabs" id="rankTabs"><button data-k="pvp" class="on">?拙振撠</button><button data-k="ai">?餉蝺渡?</button><button data-k="me">???啁蜀</button><button data-k="decks">?祇???</button></div><div id="rankBody" class="rankbody"></div><div class="mbtns"><button class="btn" id="rankClose">??</button></div></div></div>
-<div id="dkPre" class="ov" hidden><div class="modalin dlgin"><div class="ribbon">?刻??</div><p>?訾??舐????撣嗅嚗?敺隞亙??芸楛隤踵???誨?桀?蝺刻摩銝剔??批捆嚗?敺??摮?/p><div id="dkPreList" class="prelist"></div><div class="mbtns"><button class="btn dark" id="dkPreNo">??</button></div></div></div>
-<div id="dkTestModal" class="ov" hidden><div class="modalin dktestin"><div class="ribbon">??蝯梯??絲?岫??/div><div id="dkStatBox" class="dkstatbox"></div><div class="dkhandhead"><b>璅⊥韏瑟?</b><span id="dkRem"></span><div class="dkhandacts"><button type="button" class="btn blue xs" id="dkDraw1">? 1 撘?/button><button type="button" class="btn teal xs" id="dkRedraw">????5 撘?/button></div></div><div id="dkTestHand" class="dktesth"></div><div class="mbtns"><button type="button" class="btn" id="dkTestClose">??</button></div></div></div>
-<div id="rpsModal" class="ov" hidden><div class="modalin rpsin"><div class="ribbon">?脩′撟?捱摰??颯敺</div><p id="rpsMsg" class="rpsmsg">隢?????????梁′撟?捱摰狐?豢???餃???/p><div id="rpsStage" class="rpsstage" hidden><div class="coinwrap"><div class="coin" id="coin"><i class="cf front"><b>撠?/b></i><i class="cf back"><b>??/b></i></div></div></div><div id="rpsPick" class="rpsbtns"><button type="button" class="btn rpsbtn" data-rps="0"><i>撠?/i></button><button type="button" class="btn rpsbtn" data-rps="1"><i>??/i></button></div><div id="rpsOrder" class="mbtns" hidden><button type="button" class="btn" data-first="1">????/button><button type="button" class="btn blue" data-first="0">????/button></div><div class="mbtns rpsfoot"><button type="button" class="btn dark sm" id="rpsRand" hidden>?湔?冽?瘙箏?</button><button type="button" class="btn ghost sm" id="rpsCancel">??</button></div></div></div>
-<div id="coach" hidden><div class="coav">??/div><div class="cobody"><div class="cotitle" id="coTitle">?唳??飛</div><div class="cotext" id="coText"></div><div class="cobtns"><span id="coN"></span><button class="btn sm" id="coOk">?仿?鈭?/button><button class="btn dark xs" id="coOff">???飛?內</button></div></div></div>
-<div id="acctModal" class="ov" hidden><div class="modalin lobmodal"><div class="ribbon">瘙粹洛?董??/div><div class="acct" id="acct"></div><label class="fld"><span>?梁迂</span><input id="nick" maxlength="8" placeholder="瘙粹洛??></label><div class="mbtns"><button type="button" class="btn" id="acctClose">摰?</button></div></div></div>
-<div id="soloModal" class="ov" hidden><div class="modalin lobmodal"><div class="ribbon">?餉蝺渡?</div><div class="aidiffrow" id="aiDiffRow" role="group" aria-label="?豢??餉??漲"><span>?餉??漲</span><div class="aidiffbtns"><button type="button" data-diff="easy" title="?箇?頛祝擛?撠???嚗??毀蝧?>頛?</button><button type="button" data-diff="normal" class="on" title="?﹛?駁?????嚗?撣貊毀蝧?>璅?</button><button type="button" data-diff="hard" title="?芸?皜??啜移皞畾箄??游????">?圈</button></div></div><label class="aideckrow"><span>?餉??</span><select id="aiDeckSel" aria-label="?豢??餉撠???"></select></label><div class="mbtns"><button type="button" class="btn big" id="bAI">??撠</button><button type="button" class="btn dark" id="soloClose">??</button></div></div></div>
-<div id="onlineModal" class="ov" hidden><div class="modalin lobmodal"><div class="ribbon">???撠</div><div class="hostrow"><button type="button" class="btn big" id="bHost">撱箇??輸?</button><button type="button" class="btn big blue" id="bPublic">?祇?憭批輒</button></div><div class="joinrow"><input id="code" maxlength="4" placeholder="頛詨4蝣潭?? autocomplete="off" autocapitalize="characters"><button type="button" class="btn" id="bJoin">??輸?</button></div><div class="mbtns"><button type="button" class="btn dark" id="onlineClose">??</button></div></div></div>
+<div id="modal" class="ov" hidden><div class="modalin"><div class="ribbon" id="mTitle"></div><div class="mtop"><button type="button" id="mMin" class="mmin" aria-label="縮小查看戰場" title="縮小查看戰場"><i>▼</i><span>查看戰場</span></button></div><div class="mhead"><div id="mShow" class="mshow"></div><div id="mDesc"></div></div><div id="mBody"></div><div id="mBtns"></div><div class="mhint">點空白處可縮小查看戰場</div></div></div>
+<div id="list" class="ov" hidden><div class="modalin"><div class="ribbon" id="lTitle"></div><div id="lBody" class="grid"></div><div class="mbtns"><button class="btn ghost" id="lClose">關閉</button></div></div></div>
+<div id="help" class="ov" hidden><div class="modalin helpin"><div class="ribbon">規則說明</div><div class="helpbody">
+<p>每位決鬥者使用自己在「編輯牌組」組好的牌組（40–60 張，同名卡最多 3 張，限制卡依卡片庫的標示；沒編輯過就是預設的 40 張），生命值 8000，起手 5 張。讓對方生命值歸零，或對方必須抽牌時無牌可抽，即獲勝。</p>
+<h3>回合流程</h3><p>抽牌 → 準備 → 主要階段 1 → 戰鬥階段 → 主要階段 2 → 結束。先攻的第 1 回合不能進入戰鬥階段。結束時手牌上限 6 張。</p>
+<h3>出勤</h3><p>每回合可通常出勤或蓋放 1 位同仁。四星以下不需祭品；五星、六星須解放 1 位同仁。「封王之主」只能依自身效果特殊出勤。蓋放的同仁下回合起才能反轉出勤；每位同仁每回合只能變更 1 次表示形式。</p>
+<h3>魔法・陷阱</h3><p>魔法卡可在自己的主要階段從手牌發動或蓋放。陷阱卡與蓋放的速攻魔法，要到蓋放後的下個回合才能發動，可在對方出勤、宣告攻擊、發動卡片或各階段時響應。後發動的卡先處理（連鎖）。</p>
+<h3>戰鬥</h3><p>攻擊表示互打：攻擊力低的一方被破壞並承受差額傷害，相同則同歸於盡。攻擊守備表示：攻擊力高於守備力則破壞，低於則攻擊方承受差額。對方沒有同仁時可直接攻擊。</p>
+<h3>新手教學與排行榜</h3><p>第一次玩可以從大廳的「新手教學」開始：對手只有 4000 生命值，過程中會一步步提示該怎麼做。用 Google 登入後，「電腦練習」與連線對戰的結果會記到右上角的「排行榜」（教學場不計；玩家對戰中途離開算輸）。</p>
+<h3>操作</h3><p>發光的卡片代表可以行動，點一下會在卡片上方出現行動選單。右側的圓形按鈕切換回合階段（進入戰鬥、結束回合）。選擇對象時直接點戰場上發光的卡片。點休假區、辭退區可查看內容。</p>
+</div><div class="mbtns"><button class="btn" id="helpClose">了解</button></div></div></div>
+<div id="result" class="ov" hidden><div class="resin"><div class="rays"></div><h2 id="resT">勝利</h2><p id="resR"></p><p id="resNote" class="resnote"></p><div class="mbtns"><button class="btn" id="bAgain">再戰一次</button><button class="btn blue" id="bWatchReplay" hidden>觀看回放</button><button class="btn ghost" id="bBack">回到大廳</button></div></div></div>
+<div id="dkDlg" class="ov" hidden><div class="modalin dlgin"><div class="ribbon" id="dkDlgT"></div><p id="dkDlgM"></p><input id="dkDlgI" class="dlginput" maxlength="12"><div class="mbtns"><button class="btn" id="dkDlgOk">確定</button><button class="btn dark" id="dkDlgNo">取消</button></div></div></div>
+<div id="rank" class="ov" hidden><div class="modalin rankin"><div class="ribbon">排行榜</div><div class="dktabs rtabs" id="rankTabs"><button data-k="pvp" class="on">玩家對戰</button><button data-k="ai">電腦練習</button><button data-k="me">我的戰績</button><button data-k="decks">公開牌組</button></div><div id="rankBody" class="rankbody"></div><div class="mbtns"><button class="btn" id="rankClose">關閉</button></div></div></div>
+<div id="dkPre" class="ov" hidden><div class="modalin dlgin"><div class="ribbon">推薦牌組</div><p>選一副現成的牌組帶入，之後可以再自己調整。會取代目前編輯中的內容，記得按「儲存」。</p><div id="dkPreList" class="prelist"></div><div class="mbtns"><button class="btn dark" id="dkPreNo">取消</button></div></div></div>
+<div id="dkTestModal" class="ov" hidden><div class="modalin dktestin"><div class="ribbon">牌組統計與起手試抽</div><div id="dkStatBox" class="dkstatbox"></div><div class="dkhandhead"><b>模擬起手</b><span id="dkRem"></span><div class="dkhandacts"><button type="button" class="btn blue xs" id="dkDraw1">再抽 1 張</button><button type="button" class="btn teal xs" id="dkRedraw">重洗抽 5 張</button></div></div><div id="dkTestHand" class="dktesth"></div><div class="mbtns"><button type="button" class="btn" id="dkTestClose">關閉</button></div></div></div>
+<div id="rpsModal" class="ov" hidden><div class="modalin rpsin"><div class="ribbon">擲硬幣決定先攻・後攻</div><p id="rpsMsg" class="rpsmsg">請選擇「封」或「王」，由硬幣決定誰選擇先攻・後攻</p><div id="rpsStage" class="rpsstage" hidden><div class="coinwrap"><div class="coin" id="coin"><i class="cf front"><b>封</b></i><i class="cf back"><b>王</b></i></div></div></div><div id="rpsPick" class="rpsbtns"><button type="button" class="btn rpsbtn" data-rps="0"><i>封</i></button><button type="button" class="btn rpsbtn" data-rps="1"><i>王</i></button></div><div id="rpsOrder" class="mbtns" hidden><button type="button" class="btn" data-first="1">我先攻</button><button type="button" class="btn blue" data-first="0">我後攻</button></div><div class="mbtns rpsfoot"><button type="button" class="btn dark sm" id="rpsRand" hidden>直接隨機決定</button><button type="button" class="btn ghost sm" id="rpsCancel">取消</button></div></div></div>
+<div id="coach" hidden><div class="coav">教</div><div class="cobody"><div class="cotitle" id="coTitle">新手教學</div><div class="cotext" id="coText"></div><div class="cobtns"><span id="coN"></span><button class="btn sm" id="coOk">知道了</button><button class="btn dark xs" id="coOff">關閉教學提示</button></div></div></div>
+<div id="acctModal" class="ov" hidden><div class="modalin lobmodal"><div class="ribbon">決鬥者帳號</div><div class="acct" id="acct"></div><label class="fld"><span>暱稱</span><input id="nick" maxlength="8" placeholder="決鬥者"></label><div class="mbtns"><button type="button" class="btn" id="acctClose">完成</button></div></div></div>
+<div id="soloModal" class="ov" hidden><div class="modalin lobmodal"><div class="ribbon">電腦練習</div><div class="aidiffrow" id="aiDiffRow" role="group" aria-label="選擇電腦難度"><span>電腦難度</span><div class="aidiffbtns"><button type="button" data-diff="easy" title="出牌較寬鬆、較少連鎖打斷，適合新手練習">輕鬆</button><button type="button" data-diff="normal" class="on" title="均衡攻防與連鎖反應，適合日常練習">標準</button><button type="button" data-diff="hard" title="優先清後台、精準斬殺與嚴密手坑反制">困難</button></div></div><label class="aideckrow"><span>電腦牌組</span><select id="aiDeckSel" aria-label="選擇電腦對手牌組"></select></label><div class="mbtns"><button type="button" class="btn big" id="bAI">開始對戰</button><button type="button" class="btn dark" id="soloClose">取消</button></div></div></div>
+<div id="onlineModal" class="ov" hidden><div class="modalin lobmodal"><div class="ribbon">連線對戰</div><div class="hostrow"><button type="button" class="btn big" id="bHost">建立房間</button><button type="button" class="btn big blue" id="bPublic">公開大廳</button></div><div class="joinrow"><input id="code" maxlength="4" placeholder="輸入4碼房號" autocomplete="off" autocapitalize="characters"><button type="button" class="btn" id="bJoin">加入房間</button></div><div class="mbtns"><button type="button" class="btn dark" id="onlineClose">取消</button></div></div></div>
 <div id="toast"></div>
-<div id="skipHint">暺?銝?Ｙ??/div>
+<div id="skipHint">點一下畫面略過</div>
 
 <script src="supabase.min.js"></script>
 <script src="cloud.js?v=1216deckbind"></script>
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=1217cards165"></script>
-<script src="cards.js?v=1217cards165"></script>
-<script src="ai.js?v=1217cards165"></script>
+<script src="engine.js?v=1217cards165b"></script>
+<script src="cards.js?v=1217cards165b"></script>
+<script src="ai.js?v=1217cards165b"></script>
 <script src="duelfx.js?v=1214nofx"></script>
 <script src="audio.js?v=1207ux2"></script>
-<script src="app.js?v=1217cards165"></script>
+<script src="app.js?v=1217cards165b"></script>
 <script src="collapse.js?v=1217ux1"></script>
 <script src="theme.js?v=1216boot1"></script>
-<script src="deck.js?v=1217cards165"></script>
+<script src="deck.js?v=1217cards165b"></script>
 <script src="gallery.js?v=1211dec1"></script>
 <script src="replay.js?v=1217ux1"></script>
 <script src="tutor.js?v=1207ux2"></script>
