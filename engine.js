@@ -172,6 +172,56 @@ S(160, '用閃亮的歌聲開始現場演唱', 'quick', 'dmdim');
 T(161, '易碎的醜小白', 'cont', 'dmesoul');
 T(162, '歡迎光臨鍊金工坊', 'cont', 'dmcomb');
 T(163, '至尊有夠罩', 'normal', 'dmnav');
+/* ---------- 第六波追加：12/17 四軸新卡（165–201＋202 幼龍衍生物） ---------- */
+M(165, '大帝CEO', '光', 8, '投資派', 2800, 1000, 'ehther');
+M(166, '冥帝儲備執行長', '闇', 8, '西趴派', 2800, 1000, 'erebus');
+M(167, '邪帝經理', '闇', 6, '權謀派', 2400, 1000, 'caius');
+M(168, '風帝副理', '水', 6, '飛羽派', 2400, 1000, 'raiza');
+M(169, '天從特助', '光', 1, '行動派', 800, 1000, 'edea');
+M(170, '冥從實習小菜鳥', '闇', 2, '智謀派', 800, 1000, 'eidos');
+S(171, '帝王的公告', 'normal', 'pantheism');
+S(172, '帝王的深怨調度', 'normal', 'tenacity');
+S(173, '帝王的借刀殺人', 'quick', 'stormforth');
+S(174, '帝王的總部領域', 'cont', 'domain');
+M(175, '業務暴龍王—究極傳導', '光', 10, '野性派', 3500, 3200, 'uct'); D[175].noNS = true;
+M(176, '業績獵手—食魂竊蛋', '闇', 4, '野性派', 1800, 500, 'oviraptor');
+M(177, '蕭貪前輩—幻創混種', '地', 4, '野性派', 1800, 1000, 'misc');
+M(178, '新人幼龍—小角', '地', 2, '野性派', 500, 500, 'babycera');
+M(179, '新人幼龍—翼齒', '地', 2, '野性派', 500, 500, 'petit');
+M(180, '重砲轟擊—摔角恐龍', '地', 7, '野性派', 2600, 0, 'pankra');
+S(181, '老客戶回購調查', 'normal', 'fossildig');
+S(182, '我要降8%', 'normal', 'doubevo');
+S(183, '不再忠誠的行銷部', 'cont', 'lostworld');
+M(184, '奶茶機專案天兵司令', '光', 8, '帝王派', 2950, 2950, 'masterpeace');
+M(185, '奶茶機專案主帥', '光', 5, '帝王派', 2300, 1500, 'majesty');
+M(186, '奶茶機專案推進', '闇', 5, '帝王派', 2400, 1000, 'ignis');
+M(187, '奶茶機專案防衛', '水', 6, '帝王派', 2500, 1200, 'dinomight');
+S(188, '跨部門協作', 'cont', 'diagram');
+S(189, '奶茶機繼承權', 'cont', 'heritage');
+S(190, '奶茶機提案書', 'cont', 'disciples');
+T(191, '奶茶機復活案', 'cont', 'tdreturn');
+T(192, '均質機緊急止血', 'cont', 'tdapoc');
+M(193, '黃金大老闆—年終之王', '光', 10, '西趴派', 2500, 2800, 'eldlich');
+S(194, '黃金年終預算表', 'cont', 'eldland');
+T(195, '黃金紅包—加班費', 'normal', 'sanguine');
+S(196, '黃金紅包—黑箱作業', 'normal', 'blackelix');
+S(197, '黃金紅包—躺領紅利', 'quick', 'whiteelix');
+T(198, '黃金鄉守衛—財務長', 'cont', 'conq');
+T(199, '黃金鄉守衛—會計師', 'cont', 'huaq');
+T(200, '黃金鄉守衛—保鑣', 'cont', 'guardg');
+T(201, '黃金鄉的永久約定', 'counter', 'goldenland');
+D[202] = { img: 202, name: '幼龍衍生物', kind: 'm', attr: '地', lvl: 1, type: '野性派', atk: 0, def: 0, fx: 'token', token: true };
+/* 第六波四軸名詞判定 */
+const isMonarchST = c => !!c && D[c.img].kind !== 'm' && c.d.name.indexOf('帝王') >= 0;
+const isMonarchStat = c => !!c && c.d.kind === 'm' && (D[c.img].atk || 0) >= 2400 && (D[c.img].def || 0) === 1000;
+const isVassalStat = c => !!c && c.d.kind === 'm' && (D[c.img].atk || 0) === 800 && (D[c.img].def || 0) === 1000;
+const isTDMon = c => !!c && c.img >= 184 && c.img <= 187;
+const isTDCard = c => !!c && c.img >= 184 && c.img <= 192;
+const isGoldCard = c => !!c && c.img >= 193 && c.img <= 201;
+const isGoldLandTrap = c => !!c && c.img >= 198 && c.img <= 201;
+const isGoldElix = c => !!c && c.img >= 195 && c.img <= 197;
+const isEldlich = c => !!c && c.img === 193;
+const TRAP_MON_STATS = { conq: [500, 1800], huaq: [1800, 500], guardg: [800, 2500] };
 [106, 114, 115].forEach(i => { D[i].noSS = true; }); // 不能特殊出勤
 /* 「老機台」系列：卡名含「老機台」，或「祖傳巨型機台」 */
 const isAnc = c => !!c && (c.d.name.indexOf('老機台') >= 0 || c.d.fx === 'agiant');
@@ -185,20 +235,20 @@ const DM_ST_IDS = new Set([150, 151, 153, 154, 155, 156, 157, 158, 161, 162, 163
 const SERVANT_IDS = new Set([138, 139, 140, 141, 143, 144, 145, 146, 147, 148, 150, 151, 152, 153, 155, 156, 157, 158, 161, 162, 163, 164]); // 撿狗大便①可選卡（排除自身 154 與 160）
 /* 攻擊（或戰鬥）時封鎖對方：st＝魔法・陷阱，mon＝同仁效果 */
 const ALOCK = { agiant: 'st', adark: 'st', asoldier: 'st', aengineer: 'st', abeast: 'st', ahound: 'st', awyvern: 'mon' };
-const TOKEN_IDS = [41, 42, 43, 44, 105, 137];
+const TOKEN_IDS = [41, 42, 43, 44, 105, 137, 202];
 const REMOVED_IDS = new Set([142, 149, 159]);
-/* 可放進牌組的卡：1–40、45–104、106–136、138–164（排除已移除之 142／149／159，共 155 張） */
-const CARD_IDS = []; for (let i = 1; i <= 164; i++) if ((i < 41 || i > 44) && i !== 105 && i !== 137 && !REMOVED_IDS.has(i)) CARD_IDS.push(i);
-const isCardId = i => Number.isInteger(i) && !REMOVED_IDS.has(i) && ((i >= 1 && i <= 40) || (i >= 45 && i <= 104) || (i >= 106 && i <= 136) || (i >= 138 && i <= 164));
+/* 可放進牌組的卡：1–40、45–104、106–136、138–201（排除已移除之 142／149／159，共 192 張） */
+const CARD_IDS = []; for (let i = 1; i <= 201; i++) if ((i < 41 || i > 44) && i !== 105 && i !== 137 && !REMOVED_IDS.has(i)) CARD_IDS.push(i);
+const isCardId = i => Number.isInteger(i) && !REMOVED_IDS.has(i) && ((i >= 1 && i <= 40) || (i >= 45 && i <= 104) || (i >= 106 && i <= 136) || (i >= 138 && i <= 201));
 /* 手牌發動的同仁效果、只在主要階段起動的手牌效果 */
-const HANDFX = new Set(['ash', 'maxx', 'veiler', 'droll', 'crow', 'fuwalos', 'purulia', 'belle', 'dmmana', 'dmkuri']);
+const HANDFX = new Set(['ash', 'maxx', 'veiler', 'droll', 'crow', 'fuwalos', 'purulia', 'belle', 'dmmana', 'dmkuri', 'ehther', 'misc']);
 const ASH_TAGS = new Set(['search', 'ssdeck', 'mill']);
 const BELLE_TAGS = new Set(['gyhand', 'gydeck', 'gyss', 'gybanish']);
 
 /* 禁止・限制卡表：卡名 → 最多張數（0＝禁止）；沒列出的卡最多 3 張 */
 const LIMIT = {};
-[[1, [11, 1, 22, 23, 25, 26, 20, 24, 30, 27, 33, 40, 7, 18, 45, 46, 48, 53, 54, 55, 56, 57, 60, 61, 70, 72, 75, 82, 86, 90, 94, 95, 98, 101, 107, 117, 123, 127, 129, 132, 134, 136, 146, 151, 152, 153, 158, 161, 162]],
- [2, [29, 28, 50, 51, 52, 59, 62, 63, 68, 76, 80, 81, 91, 92, 93, 100, 104, 114, 124, 125, 128, 131, 133, 135, 140, 143, 144, 147, 154, 155, 156, 163]]
+[[1, [11, 1, 22, 23, 25, 26, 20, 24, 30, 27, 33, 40, 7, 18, 45, 46, 48, 53, 54, 55, 56, 57, 60, 61, 70, 72, 75, 82, 86, 90, 94, 95, 98, 101, 107, 117, 123, 127, 129, 132, 134, 136, 146, 151, 152, 153, 158, 161, 162, 175, 180, 182, 183, 184, 188, 189, 193, 194, 201]],
+ [2, [29, 28, 50, 51, 52, 59, 62, 63, 68, 76, 80, 81, 91, 92, 93, 100, 104, 114, 124, 125, 128, 131, 133, 135, 140, 143, 144, 147, 154, 155, 156, 163, 165, 166, 167, 168, 173, 176, 177, 181, 186, 187, 191, 192, 195, 196, 197]]
 ].forEach(([n, ids]) => ids.forEach(i => { LIMIT[D[i].name] = n; }));
 const maxCopies = i => (D[i] && LIMIT[D[i].name] != null) ? LIMIT[D[i].name] : 3;
 const DEFAULT_DECK = Array.from({ length: 40 }, (_, i) => i + 1);
@@ -229,6 +279,8 @@ class Duel {
     this.opd = [{}, {}]; this.atkOnlySteam = [-1, -1]; this.noBattleDmgTo = [-1, -1]; this.ancSSOnly = [-1, -1];
     this.gossip = [{ t: -1, used: 0, fuw: 0, pur: 0 }, { t: -1, used: 0, fuw: 0, pur: 0 }]; this.curLink = null;
     this.atkLock = null; this.noSet = [-1, -1]; this.ignoreSS = false; this.tookDmgTurn = [-1, -1]; this.battleDestroying = false;
+    this.stormforth = [-1, -1]; this.handLvlMod = [{}, {}]; this.miscProt = [-1, -1]; this.atkOnlyWest = [-1, -1];
+    this.gyKindsTurn = [{ t: -1, s: new Set() }, { t: -1, s: new Set() }];
     this.manualZone = Array.isArray(opt.manualZone) ? [!!opt.manualZone[0], !!opt.manualZone[1]] : [false, false];
     for (let p = 0; p < 2; p++) {
       const dk = opt.decks && validDeck(opt.decks[p]) ? opt.decks[p] : DEFAULT_DECK;
@@ -241,11 +293,14 @@ class Duel {
     this.reset(c); this.cards[c.uid] = c; return c;
   }
   reset(c) {
+    c.d = D[c.img]; c.trapMon = false; c.tributed = false; c.immKinds = null;
     c.fu = false; c.pos = 'atk'; c.setTurn = -1; c.sumTurn = -1; c.attacked = false; c.posCh = false; c.cnt = 0; c.tmp = 0;
     c.pierce = false; c.eq = null; c.link = null; c.callBy = null; c.cohTurn = -1; c.cohBy = -1; c.blsUsed = false; c.blsNoAtk = false; c.sw = 0; c.lily = 0;
     c.negT = -1; c.negPerm = false; c.half = -1; c.forceCtl = null; c.fd = false; c.sumBy = null; c.bst = 0;
     c.lvlOv = null; c.maxAtk = 1; c.atkCnt = 0; c.gyTurn = -1; c.ssFrom = null;
     c.defTmp = 0; c.mahad2x = false; c.atkZero = false; c.dmIlluUsed = false; c.kuri2Used = false; c.noActTurn = -1;
+    c.domain800 = false; c.domTurn = -1; c.uctTurn = -1; c.uctHit = null; c.noAtkTurn = -1; c.endReturn = -1; c.endBoom = -1;
+    c.lwTurn = -1; c.tdProtTurn = -1; c.tdActTurn = -1; c.mpTurn = -1; c.diagTurn = -1; c.eldBuffUntil = -1; c.atkZeroTurn = -1;
   }
   /* ---------- 效果無效 ---------- */
   nameNeg(name) { return this.negNames.some(n => n.name === name && n.until >= this.turn); }
@@ -261,7 +316,15 @@ class Duel {
     return false;
   }
   isDMG(c) { return !!c && c.d.fx === 'dmg'; }
-  lvl(c) { return (c && c.loc === 'mz' && c.lvlOv != null) ? c.lvlOv : (c && c.d ? c.d.lvl : 0); }
+  lvl(c) {
+    if (!c || !c.d) return 0;
+    let lv = (c.loc === 'mz' && c.lvlOv != null) ? c.lvlOv : (c.d.lvl || 0);
+    if (c.loc === 'hand' && this.handLvlMod && this.handLvlMod[c.owner]) {
+      const m = this.handLvlMod[c.owner][c.d.name];
+      if (m && m.t === this.turn) lv = Math.max(1, lv + m.delta);
+    }
+    return lv;
+  }
   /* 一回合一次／一場決鬥一次（卡名） */
   oncePT(p, key) { return this.opt[p][key] === this.turn; }
   markPT(p, key) { this.opt[p][key] = this.turn; }
@@ -286,10 +349,23 @@ class Duel {
     if (!m || m.loc !== 'mz' || !m.fu || !this.isDM(m) || byP == null || byP === m.ctl || this.jinzo()) return false;
     return this.st(m.ctl).some(s => s.fu && s.d.fx === 'dmesoul' && !this.stNegd(s));
   }
-  canTargetMon(p, m) { return !this.fortressProt(m, p); }
-  /* 老機台・決鬥場①（不受對方同仁效果影響）與 易碎的醜小白②（鍊金術士不受對方所有效果影響） */
+  canTargetMon(p, m) {
+    if (this.fortressProt(m, p)) return false;
+    // 183 不再忠誠的行銷部③：對方場上有衍生物期間，對方不能以衍生物以外的對方同仁為效果對象
+    if (m && m.loc === 'mz' && m.ctl === 1 - p && !m.d.token && this.mon(p).some(x => x.d.token)) {
+      if (this.st(1 - p).some(s => s.fu && s.d.fx === 'lostworld' && !this.stNegd(s))) return false;
+    }
+    return true;
+  }
+  /* 老機台・決鬥場①、易碎的醜小白②、蕭貪前輩—幻創混種①、奶茶機專案天兵司令②（原本種類抗性） */
   monUnaffected(m, link) {
-    if (!m || m.loc !== 'mz' || !m.fu || !link || link.p === m.ctl) return false;
+    if (!m || m.loc !== 'mz' || !m.fu || !link) return false;
+    if (m.d.fx === 'masterpeace' && m.tributed && m.immKinds && link.card && link.card !== m && !this.negd(m)) {
+      const sk = link.mon ? 'm' : (D[link.card.img] ? D[link.card.img].kind : link.card.d.kind);
+      if (m.immKinds.has(sk)) return true;
+    }
+    if (link.p === m.ctl) return false;
+    if (this.miscProt[m.ctl] === this.turn && (this.phase === 'main1' || this.phase === 'main2') && m.d.type === '野性派') return true;
     if (this.eternalSoulImm(m, link.p)) return true;
     if (!link.mon) return false;
     if (m.d.fx !== 'agiant' && m.d.fx !== 'adark') return false;
@@ -308,8 +384,8 @@ class Duel {
   noteAdd(p) { if (this.phase !== 'draw' && this.turn > 0) this.addEv = { p, t: this.turn, used: false }; }
   ctlCount(p) { return this.mon(p).length + this.st(p).length; }
   setFD(m) {
-    if (this.curLink && this.monUnaffected(m, this.curLink)) { this.log(nm(m) + ' 受「老機台・決鬥場」保護，不受對方同仁效果影響'); return; }
-    m.fu = false; m.pos = 'def'; m.posCh = true; m.cnt = 0; m.negT = -1; m.negPerm = false; m.half = -1; m.tmp = 0; m.lily = 0; m.pierce = false; m.lvlOv = null; m.blsUsed = false; m.blsNoAtk = false;
+    if (this.curLink && this.monUnaffected(m, this.curLink)) { this.log(nm(m) + ' 不受此效果影響'); return; }
+    m.fu = false; m.pos = 'def'; m.posCh = true; m.setTurn = this.turn; m.cnt = 0; m.negT = -1; m.negPerm = false; m.half = -1; m.tmp = 0; m.lily = 0; m.pierce = false; m.lvlOv = null; m.blsUsed = false; m.blsNoAtk = false;
     this.fx({ t: 'set', u: m.uid }); this.log(nm(m) + ' 變成裏側守備表示');
   }
   shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rng() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } }
@@ -339,7 +415,7 @@ class Duel {
   cv(c, v) {
     const hidden = !c.fu && c.ctl !== v && (c.loc === 'mz' || c.loc === 'sz');
     const o = { u: c.uid, i: hidden ? 0 : c.img, fu: c.fu, pos: c.pos, ctl: c.ctl, own: c.owner };
-    if (c.loc === 'mz' && !hidden) { o.atk = this.atk(c); o.def = c.d.def; o.cnt = c.cnt; o.lvl = this.lvl(c); }
+    if (c.loc === 'mz' && !hidden) { o.atk = this.atk(c); o.def = this.def(c); o.cnt = c.cnt; o.lvl = this.lvl(c); if (c.trapMon) o.tm = 1; }
     if (c.eq) o.eq = c.eq; if (c.link) o.eq = c.link;
     if (c.d.fx === 'swords' && c.fu) o.sw = 3 - c.sw;
     if (c.setTurn === this.turn) o.nw = 1;
@@ -384,7 +460,7 @@ class Duel {
   }
   jinzo() { return this.allMon().some(c => c.d.fx === 'jinzo' && this.on(c)); }
   atk(c) {
-    if (c.loc === 'mz' && c.fu && c.atkZero) return 0;
+    if (c.loc === 'mz' && c.fu && (c.atkZero || c.atkZeroTurn === this.turn)) return 0;
     let a = c.d.atk + (c.tmp || 0) + (c.lily || 0) + (c.bst || 0);
     const live = !this.negd(c);
     if (c.d.fx === 'breaker' && live) a += c.cnt * 300;
@@ -393,17 +469,33 @@ class Duel {
       a += 300 * this.P[0].gy.concat(this.P[1].gy).filter(x => this.isDM(x)).length;
     }
     if (c.loc === 'mz' && c.fu) {
-      if (c.d.type === '行動派') a += 400 * this.mon(c.ctl).filter(m => m.d.fx === 'commander' && this.on(m)).length;
-      if (c.d.type === '蒸汽派') a += 500 * this.st(c.ctl).filter(s => s.fu && s.d.fx === 'steampower' && !this.stNegd(s)).length;
-      a += 600 * this.allST().filter(s => s.fu && s.d.fx === 'awrench' && s.eq === c.uid && !this.stNegd(s)).length;
+      const mpImmS = c.d.fx === 'masterpeace' && c.tributed && c.immKinds && c.immKinds.has('s') && live;
+      const mpImmM = c.d.fx === 'masterpeace' && c.tributed && c.immKinds && c.immKinds.has('m') && live;
+      if (c.d.type === '行動派' && !mpImmM) a += 400 * this.mon(c.ctl).filter(m => m.d.fx === 'commander' && this.on(m)).length;
+      if (c.d.type === '蒸汽派' && !mpImmS) a += 500 * this.st(c.ctl).filter(s => s.fu && s.d.fx === 'steampower' && !this.stNegd(s)).length;
+      if (!mpImmS) a += 600 * this.allST().filter(s => s.fu && s.d.fx === 'awrench' && s.eq === c.uid && !this.stNegd(s)).length;
+      if (isTDMon(c) && !mpImmS) a += 300 * this.st(c.ctl).filter(s => s.fu && s.d.fx === 'diagram' && !this.stNegd(s)).length;
+      if (c.d.type !== '野性派' && !mpImmS) a -= 500 * this.allST().filter(s => s.fu && s.d.fx === 'lostworld' && !this.stNegd(s)).length;
+      if (c.domain800 && !mpImmS) a += 800;
+      if (c.eldBuffUntil >= this.turn) a += 1000;
       if (c.mahad2x && live) a *= 2;
       if (c.half === this.turn) a = Math.floor(a / 2);
     }
     return Math.max(0, a);
   }
-  def(c) { return Math.max(0, (c.d.def || 0) + (c.defTmp || 0)); }
+  def(c) {
+    let d = (c.d.def || 0) + (c.defTmp || 0);
+    if (c.loc === 'mz' && c.fu) {
+      const mpImmS = c.d.fx === 'masterpeace' && c.tributed && c.immKinds && c.immKinds.has('s') && !this.negd(c);
+      if (isTDMon(c) && !mpImmS) d += 300 * this.st(c.ctl).filter(s => s.fu && s.d.fx === 'diagram' && !this.stNegd(s)).length;
+      if (c.d.type !== '野性派' && !mpImmS) d -= 500 * this.allST().filter(s => s.fu && s.d.fx === 'lostworld' && !this.stNegd(s)).length;
+      if (c.eldBuffUntil >= this.turn) d += 1000;
+      if (c.half === this.turn) d = Math.floor(d / 2);
+    }
+    return Math.max(0, d);
+  }
   kycooBlocks(p) { return this.mon(1 - p).some(c => c.d.fx === 'kycoo' && this.on(c)); } // p 不能從休假區辭退
-  revivable(p) { return this.P[p].gy.filter(c => c.d.kind === 'm' && ((c.d.fx !== 'bls' && c.d.fx !== 'chaos' && !c.d.ritual) || c.proper)); }
+  revivable(p) { return this.P[p].gy.filter(c => c.d.kind === 'm' && ((c.d.fx !== 'bls' && c.d.fx !== 'chaos' && c.d.fx !== 'uct' && !c.d.ritual) || c.proper)); }
   swordsOn(p) { return this.st(1 - p).some(c => c.fu && c.d.fx === 'swords' && !this.stNegd(c)); } // p 的同仁不能攻擊
   zoneName(c, v) {
     if (c.loc === 'deck') return c.ctl === v ? '我方牌組' : '對方牌組';
@@ -434,10 +526,24 @@ class Duel {
       if (c.d.fx === 'dmesoul') this.pendingTrig.push({ k: 'dmesoul3', c, p: prevCtl });
       if (c.d.fx === 'dmcomb' && loc === 'gy') this.pendingTrig.push({ k: 'dmcomb2', c, p: prevCtl });
     }
+    // 第六波新卡進休假區／破壞誘發
+    if (loc === 'gy' && !this.quietMove) {
+      if (c.d.fx === 'edea') this.pendingTrig.push({ k: 'edea2', c, p: c.owner });
+      if (this.destroying && c.d.fx === 'babycera') this.pendingTrig.push({ k: 'babycera', c, p: c.owner });
+      if (this.destroying && c.d.fx === 'petit') this.pendingTrig.push({ k: 'petit', c, p: c.owner });
+      if (from === 'sz' && (c.d.fx === 'heritage' || c.d.fx === 'disciples')) this.pendingTrig.push({ k: 'tdSpell3', c, p: prevCtl });
+      if (from === 'sz' && (c.d.fx === 'tdreturn' || c.d.fx === 'tdapoc')) this.pendingTrig.push({ k: 'tdTrap3', c, p: prevCtl });
+      if (from === 'sz' && c.d.fx === 'eldland') this.pendingTrig.push({ k: 'eldland2', c, p: prevCtl });
+    }
     this.detach(c); this.reset(c); c.ctl = c.owner; c.seq = -1;
     if (c.d.token) { c.loc = 'gone'; return; }
     c.loc = loc; if (loc === 'gy' || loc === 'rm') c.fu = true;
-    if (loc === 'gy') c.gyTurn = this.turn;
+    if (loc === 'gy') {
+      c.gyTurn = this.turn;
+      const gk = this.gyKindsTurn[c.owner];
+      if (gk.t !== this.turn) { gk.t = this.turn; gk.s = new Set(); }
+      gk.s.add(D[c.img].kind);
+    }
     if (loc === 'hand' || loc === 'deck') c.proper = false;
     this.P[c.owner][loc].push(c);
   }
@@ -448,13 +554,31 @@ class Duel {
     this.P[c.owner].deck.unshift(c);
   }
   place(c, p, zt, seq) { this.detach(c); c.ctl = p; c.loc = zt; c.seq = seq; this.P[p][zt][seq] = c; }
+  tryLostWorldSub(tok) {
+    if (!tok || !tok.d.token) return false;
+    for (let lp = 0; lp < 2; lp++) {
+      if (!this.st(lp).some(s => s.fu && s.d.fx === 'lostworld' && !this.stNegd(s))) continue;
+      const dks = this.P[lp].deck.filter(x => x.d.kind === 'm' && x.d.type === '野性派');
+      if (!dks.length) continue;
+      const pick = dks.find(x => x.img === 178) || dks.find(x => x.img === 179) || dks[0];
+      this.log('「不再忠誠的行銷部」效果：改為破壞 ' + this.who(lp) + ' 牌組的 ' + nm(pick) + ' 代替 ' + nm(tok) + ' 被破壞');
+      const prevD = this.destroying; this.destroying = true;
+      this.moveTo(pick, 'gy');
+      this.destroying = prevD;
+      this.shuffle(this.P[lp].deck);
+      return true;
+    }
+    return false;
+  }
   destroy(c, banish) {
     if (!this.onField(c)) return false;
     if (this.curLink && c.loc === 'mz') {
       if (this.monUnaffected(c, this.curLink)) { this.log(nm(c) + ' 不受對方效果影響'); return false; }
       if (this.fortressProt(c, this.curLink.p)) { this.log(nm(c) + ' 受「老機台・要塞」保護，不會被效果破壞'); return false; }
       if (this.manaProt(c)) { this.log(nm(c) + ' 受「古老的鍊金術士—Peggy」保護，不會被效果破壞'); return false; }
+      if (c.eldBuffUntil >= this.turn) { this.log(nm(c) + ' 受「黃金大老闆—年終之王」保護，不會被效果破壞'); return false; }
     }
+    if (c.d.token && this.tryLostWorldSub(c)) return false;
     const prem = c.d.fx === 'premature' && c.fu && c.eq ? this.cards[c.eq] : null;
     this.fx({ t: 'boom', u: c.uid });
     this.log((c.fu || c.loc === 'mz' ? nm(c) : this.who(c.ctl) + ' 的蓋放卡' + nm(c)) + (banish ? ' 被破壞並辭退' : ' 被破壞'));
@@ -579,6 +703,11 @@ class Duel {
           const salv = this.st(ownerP).find(s => s.fu && s.d.fx === 'dmsalv' && !this.stNegd(s));
           if (salv && !this.oncePT(ownerP, 'dmsalv2')) this.pendingTrig.push({ k: 'dmsalv2', c: salv, p: ownerP, hit });
         }
+        // 183 不再忠誠的行銷部②：1回合1次，我方野性派同仁出勤・特殊出勤的場合，對方場上守備特召 1 隻幼龍衍生物
+        if (cards.some(c => c.loc === 'mz' && c.fu && c.ctl === ownerP && c.d.type === '野性派' && !c.d.token)) {
+          const lw = this.st(ownerP).find(s => s.fu && s.d.fx === 'lostworld' && !this.stNegd(s) && s.lwTurn !== this.turn);
+          if (lw) this.pendingTrig.push({ k: 'lostworld2', c: lw, p: ownerP });
+        }
       }
     }
     if (how === 'ss' && !first) {
@@ -586,6 +715,7 @@ class Duel {
         if (c.loc === 'mz' && c.fu && c.noActTurn !== this.turn) {
           if (c.d.fx === 'awyvern') { first = this.ancTrig(c, c.ctl); if (first) break; }
           if (c.d.fx === 'dmapp') { first = this.dmAppTrig(c, c.ctl); if (first) break; }
+          if (c.d.fx === 'edea' || c.d.fx === 'eidos' || c.d.fx === 'oviraptor') { first = this.sumTrig(c, c.ctl, false); if (first) break; }
         }
       }
     }
@@ -593,30 +723,65 @@ class Duel {
     await this.runTrigs();
     return true;
   }
-  /* 上級出勤需要的祭品數與祭品價值 */
+  /* 上級出勤需要的祭品數與祭品價值（支援 174 降星、165/166 減祭品、184–187 永續魔陷代替祭品、173 借刀殺人） */
   tribNeed(c, p) {
-    const base = c.d.lvl >= 7 ? 2 : c.d.lvl >= 5 ? 1 : 0; if (p == null || !base) return base;
+    const lv = this.lvl(c);
+    const base = lv >= 7 ? 2 : lv >= 5 ? 1 : 0; if (p == null || !base) return base;
     // 蒸汽巨龍號：我方沒有同仁，或只有表側技術派同仁時，不用祭品
     if (c.d.fx === 'adragon' && !this.nameNeg(c.d.name) && this.mon(p).every(m => m.fu && m.d.type === '技術派')) return 0;
     // 齒輪街：「老機台」同仁需要的祭品減少 1 位
     if (isAncMon(c) && this.st(p).some(s => s.fu && s.d.fx === 'astreet' && !this.nameNeg(s.d.name))) return base - 1;
     return base;
   }
-  tribVal(m, c) { return m.d.fx === 'doublecost' && this.on(m) && c.d.type === '菜鳥派' ? 2 : 1; }
-  tribPool(p, c) { return this.mon(p).filter(m => !m.d.noTrib); }
-  canTribute(p, c) { const need = this.tribNeed(c, p); if (!need) return this.freeM(p) >= 0; return this.tribPool(p, c).reduce((a, m) => a + this.tribVal(m, c), 0) >= need; }
+  tribVal(m, c) {
+    if (m.loc === 'mz' && (c.img === 165 || c.img === 166) && m.tributed && m.fu) return 2;
+    if (m.loc === 'mz' && m.d.fx === 'doublecost' && this.on(m) && c.d.type === '菜鳥派') return 2;
+    return 1;
+  }
+  tribPool(p, c) {
+    let pool = this.mon(p).filter(m => !m.d.noTrib);
+    if (c && isTDMon(c)) pool = pool.concat(this.st(p).filter(s => s.fu && s.d.sub === 'cont'));
+    if (this.stormforth[p] === this.turn) pool = pool.concat(this.mon(1 - p).filter(m => !m.d.noTrib));
+    return pool;
+  }
+  validTributeSet(p, c, t, need) {
+    if (!t || !t.length) return false;
+    const sum = t.reduce((a, m) => a + this.tribVal(m, c), 0);
+    if (sum < need) return false;
+    const oppCnt = t.filter(m => m.ctl !== p).length;
+    if (oppCnt > (this.stormforth[p] === this.turn ? 1 : 0)) return false;
+    if (this.freeM(p) < 0 && !t.some(m => m.loc === 'mz' && m.ctl === p)) return false;
+    return true;
+  }
+  canTribute(p, c) {
+    const need = this.tribNeed(c, p);
+    if (!need) return this.freeM(p) >= 0;
+    const pool = this.tribPool(p, c);
+    if (!pool.length) return false;
+    if (this.freeM(p) < 0 && !pool.some(m => m.loc === 'mz' && m.ctl === p)) return false;
+    const own = pool.filter(m => m.ctl === p);
+    const opp = pool.filter(m => m.ctl !== p);
+    const ownSum = own.reduce((a, m) => a + this.tribVal(m, c), 0);
+    const oppBest = opp.length && this.stormforth[p] === this.turn ? Math.max(...opp.map(m => this.tribVal(m, c))) : 0;
+    return ownSum + oppBest >= need;
+  }
   async doNormal(p, c, set, freeNS) {
-    const need = this.tribNeed(c, p); let tributed = false;
+    const need = this.tribNeed(c, p); let tributed = false; let tribKinds = null;
     if (need) {
       let t = null;
+      const cands = this.tribPool(p, c);
+      const hasST = cands.some(x => x.loc === 'sz');
+      const hasOpp = cands.some(x => x.ctl !== p);
+      const hint = hasST && hasOpp ? '同仁／永續魔陷／對方同仁' : hasST ? '同仁或表側永續魔陷' : hasOpp ? '同仁（可用對方 1 位）' : '同仁';
       for (let k = 0; k < 5; k++) {
-        const cands = this.tribPool(p, c);
-        t = await this.pick(p, '選擇 ' + need + ' 位同仁作為祭品', cands, 1, Math.min(need, cands.length), true, { tag: 'tribute' });
+        t = await this.pick(p, '選擇 ' + need + ' 張' + hint + '作為祭品', cands, 1, Math.min(need, cands.length), true, { tag: 'tribute', need, summoner: c.img });
         if (!t) return false;
-        if (t.reduce((a, m) => a + this.tribVal(m, c), 0) >= need) break;
-        this.log('祭品數量不足，請重新選擇'); t = null;
+        if (this.validTributeSet(p, c, t, need)) break;
+        this.log('祭品組合不合規（數量不足、超過 1 位對方同仁或工作區已滿），請重新選擇'); t = null;
       }
       if (!t) return false;
+      if (t.some(m => m.ctl !== p)) this.stormforth[p] = -1;
+      tribKinds = new Set(t.map(m => D[m.img].kind));
       this.log(this.who(p) + ' 解放了 ' + t.map(m => m.fu ? nm(m) : '蓋放的同仁').join('、'));
       this.fx({ t: 'mats', p, k: 'tribute', us: t.map(m => m.uid), is: t.map(m => m.fu ? m.img : 0), i: c.img });
       t.forEach(m => this.sendGY(m)); this.cleanup(); tributed = true;
@@ -624,11 +789,31 @@ class Duel {
     const z = await this.pickZone(p, 'mz', c, !tributed); if (z == null || z < 0) return false;
     if (!freeNS) { if (this.nsUsed) this.extraTS[p].used = true; this.nsUsed = true; }
     this.place(c, p, 'mz', z); c.fu = !set; c.pos = set ? 'def' : 'atk'; c.setTurn = c.sumTurn = this.turn; c.proper = true; c.ssFrom = 'hand';
+    if (tributed) { c.tributed = true; if (c.img === 184 && tribKinds) c.immKinds = tribKinds; }
     if (set) { this.log(this.who(p) + ' 蓋放了 1 位同仁'); this.fx({ t: 'set', u: c.uid }); await this.runTrigs(); return true; }
     if (c.d.fx === 'breaker') c.cnt = 1;
-    this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: c.d.lvl >= 5 ? 1 : 0 }); this.log(this.who(p) + ' 讓 ' + nm(c) + ' 出勤');
+    this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: c.d.lvl >= 5 ? 1 : 0 }); this.log(this.who(p) + ' 讓 ' + nm(c) + (tributed ? ' 上級出勤' : ' 出勤'));
     await this.summoned([c], this.who(p) + ' 讓' + nm(c) + '出勤', this.sumTrig(c, p, tributed), 1 - p, 'ns', p);
     return true;
+  }
+  /* 效果中的上級出勤（165②、189②、190②、191②、192② 共用）：不占通常出勤次數，但算上級出勤 */
+  canEffectTribute(p, card, filter) {
+    if (this.noSum[p] === this.turn) return false;
+    if (card) return card.loc === 'hand' && this.typeOK(p, card) && this.tribNeed(card, p) > 0 && this.canTribute(p, card);
+    return this.P[p].hand.some(x => x.d.kind === 'm' && (!filter || filter(x)) && !x.d.noNS && !x.d.ritual && this.typeOK(p, x) && this.tribNeed(x, p) > 0 && this.canTribute(p, x));
+  }
+  async effectTribute(p, card, filter) {
+    if (this.noSum[p] === this.turn) return false;
+    let chosen = card;
+    if (!chosen) {
+      const hs = this.P[p].hand.filter(x => x.d.kind === 'm' && (!filter || filter(x)) && !x.d.noNS && !x.d.ritual && this.typeOK(p, x) && this.tribNeed(x, p) > 0 && this.canTribute(p, x));
+      if (!hs.length) return false;
+      const pk = hs.length === 1 ? hs : await this.pick(p, '選擇手牌 1 位同仁上級出勤', hs, 1, 1, false, { tag: 'revive' });
+      if (!pk || !pk.length) return false;
+      chosen = pk[0];
+    }
+    if (chosen.loc !== 'hand' || !this.canTribute(p, chosen) || !this.typeOK(p, chosen)) return false;
+    return await this.doNormal(p, chosen, false, true);
   }
   /* 出勤成功時的誘發效果 */
   sumTrig(c, p, tributed) {
@@ -667,8 +852,157 @@ class Duel {
       }
     });
     if (f === 'dmapp') return this.dmAppTrig(c, p);
+    if (f === 'edea') return L('的效果', {
+      tags: ['ssdeck'],
+      async prep() {
+        if (G.oncePT(p, 'edea1') || G.freeM(p) < 0) return false;
+        if (!G.P[p].deck.some(x => x.img !== 169 && isVassalStat(x) && G.canSS(p, x))) return false;
+        if (!await G.yesno(p, '發動' + nm(c) + '①的效果，從牌組守備特殊出勤 1 位攻800／守1000 同仁？', c.img, 'trig')) return false;
+        G.markPT(p, 'edea1'); return true;
+      },
+      async resolve() {
+        const cs = G.P[p].deck.filter(x => x.img !== 169 && isVassalStat(x) && G.canSS(p, x));
+        if (!cs.length || G.freeM(p) < 0) return;
+        const t = cs.length === 1 ? cs : await G.pick(p, '從牌組選擇 1 位攻800／守1000 同仁守備特殊出勤', G.uniq(cs), 1, 1, false, { tag: 'revive' });
+        G.ssFromGY(t[0], p, 'def'); G.shuffle(G.P[p].deck);
+      }
+    });
+    if (f === 'eidos') return L('的效果', {
+      async prep() {
+        if (G.oncePT(p, 'eidos1')) return false;
+        if (!await G.yesno(p, '發動' + nm(c) + '①的效果，此回合追加 1 次上級出勤？', c.img, 'trig')) return false;
+        G.markPT(p, 'eidos1'); return true;
+      },
+      async resolve() {
+        if (G.extraTS[p].t !== G.turn) G.extraTS[p] = { t: G.turn, used: false };
+        G.log(G.who(p) + ' 此回合在通常出勤外可追加進行 1 次上級出勤');
+      }
+    });
+    if (f === 'oviraptor') return L('的效果', {
+      tags: ['search', 'mill'],
+      async prep() {
+        if (G.oncePT(p, 'ovi1') || !G.P[p].deck.some(x => x.d.kind === 'm' && x.d.type === '野性派')) return false;
+        if (!await G.yesno(p, '發動' + nm(c) + '①的效果，從牌組把 1 位野性派同仁加入手牌或送去休假區？', c.img, 'trig')) return false;
+        G.markPT(p, 'ovi1'); return true;
+      },
+      async resolve() {
+        const cs = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.type === '野性派');
+        if (!cs.length) return;
+        const canAdd = G.noAdd !== G.turn;
+        let mode = 'gy';
+        if (canAdd) {
+          mode = await G.ask(p, { kind: 'choice', title: nm(c) + '①：選擇處理方式', card: c.img, tag: 'oviMode', opts: [{ id: 'hand', label: '加入手牌' }, { id: 'gy', label: '送去休假區' }] });
+        }
+        const t = await G.pick(p, '從牌組選擇 1 位野性派同仁' + (mode === 'hand' ? '加入手牌' : '送去休假區'), G.uniq(cs), 1, 1, false, { tag: mode === 'hand' ? 'search' : 'mill' });
+        if (mode === 'hand' && G.deckToHand(t[0], p)) G.log(G.who(p) + ' 將 ' + nm(t[0]) + ' 加入手牌');
+        else { G.sendGY(t[0]); G.log(G.who(p) + ' 將 ' + nm(t[0]) + ' 送去休假區'); }
+        G.shuffle(G.P[p].deck);
+      }
+    });
     const anc = this.ancTrig(c, p); if (anc) return anc;
     if (!tributed) return null;
+    if (f === 'ehther') return L('的效果', {
+      tags: ['mill', 'ssdeck'],
+      async prep() {
+        if (G.oncePT(p, 'ehther1') || G.freeM(p) < 0) return false;
+        const mst = G.uniq(G.P[p].deck.filter(isMonarchST));
+        if (mst.length < 2) return false;
+        if (!G.P[p].deck.some(x => isMonarchStat(x) && G.canSS(p, x))) return false;
+        if (!await G.yesno(p, '發動' + nm(c) + '①的效果，從牌組堆 2 張不同名「帝王」魔陷並特召 1 位攻2400+/守1000 同仁？', c.img, 'trig')) return false;
+        G.markPT(p, 'ehther1'); return true;
+      },
+      async resolve() {
+        const mst = G.uniq(G.P[p].deck.filter(isMonarchST));
+        if (mst.length < 2) return;
+        const mill = await G.pick(p, '從牌組選擇 2 張卡名不同的「帝王」魔陷送去休假區', mst, 2, 2, false, { tag: 'mill' });
+        mill.forEach(x => G.sendGY(x));
+        G.log(G.who(p) + ' 將 ' + mill.map(nm).join('、') + ' 送去休假區');
+        const mons = G.P[p].deck.filter(x => isMonarchStat(x) && G.canSS(p, x));
+        if (mons.length && G.freeM(p) >= 0) {
+          const t = await G.pick(p, '從牌組選擇 1 位攻2400+/守1000 同仁特殊出勤（結束階段回手）', G.uniq(mons), 1, 1, false, { tag: 'revive' });
+          const ok = await G.ssChoose(t[0], p);
+          if (ok) t[0].endReturn = G.turn;
+        }
+        G.shuffle(G.P[p].deck);
+      }
+    });
+    if (f === 'erebus') return L('的效果', {
+      tags: ['mill'],
+      async prep() {
+        if (G.oncePT(p, 'erebus1')) return false;
+        const mst = G.uniq(G.P[p].deck.filter(isMonarchST));
+        if (mst.length < 2) return false;
+        const oppHas = G.P[1 - p].hand.length || G.mon(1 - p).length || G.st(1 - p).length || G.P[1 - p].gy.length;
+        if (!oppHas) return false;
+        if (!await G.yesno(p, '發動' + nm(c) + '①的效果，堆 2 張不同名「帝王」魔陷並洗回對方 1 張卡？', c.img, 'trig')) return false;
+        G.markPT(p, 'erebus1'); return true;
+      },
+      async resolve() {
+        const mst = G.uniq(G.P[p].deck.filter(isMonarchST));
+        if (mst.length < 2) return;
+        const mill = await G.pick(p, '從牌組選擇 2 張卡名不同的「帝王」魔陷送去休假區', mst, 2, 2, false, { tag: 'mill' });
+        mill.forEach(x => G.sendGY(x));
+        G.log(G.who(p) + ' 將 ' + mill.map(nm).join('、') + ' 送去休假區');
+        G.shuffle(G.P[p].deck);
+        const q = 1 - p;
+        const zones = [];
+        if (G.mon(q).length || G.st(q).length) zones.push({ id: 'field', label: '對方場上（' + (G.mon(q).length + G.st(q).length) + ' 張）' });
+        if (G.P[q].hand.length) zones.push({ id: 'hand', label: '對方手牌（蓋牌盲選・' + G.P[q].hand.length + ' 張）' });
+        if (G.P[q].gy.length) zones.push({ id: 'gy', label: '對方休假區（' + G.P[q].gy.length + ' 張）' });
+        if (!zones.length) return;
+        const zc = zones.length === 1 ? zones[0].id : await G.ask(p, { kind: 'choice', title: nm(c) + '①：選擇要洗回牌組的區域', card: c.img, tag: 'erebusZone', opts: zones });
+        let picked = null;
+        if (zc === 'field') {
+          const fc = G.mon(q).concat(G.st(q));
+          if (fc.length) picked = (await G.pick(p, '選擇對方場上 1 張卡回到牌組', fc, 1, 1, false, { tag: 'removeMon' }))[0];
+        } else if (zc === 'hand') {
+          const h = G.P[q].hand;
+          if (h.length) picked = h[Math.floor(G.rng() * h.length)];
+        } else if (zc === 'gy') {
+          const g = G.P[q].gy;
+          if (g.length) picked = (await G.pick(p, '選擇對方休假區 1 張卡回到牌組', g, 1, 1, false, { tag: 'kycoo' }))[0];
+        }
+        if (picked) {
+          if (picked.loc === 'mz' && G.monUnaffected(picked, G.curLink)) { G.log(nm(picked) + ' 不受對方效果影響'); return; }
+          const desc = zc === 'hand' ? '對方 1 張手牌' : (picked.fu || zc === 'gy' ? nm(picked) : '對方的蓋放卡');
+          G.moveTo(picked, 'deck'); G.shuffle(G.P[q].deck);
+          G.log(nm(c) + ' 的效果：將' + desc + '回到牌組洗切');
+        }
+      }
+    });
+    if (f === 'caius') return L('的效果', {
+      async prep() {
+        const pool = G.allMon().filter(m => G.canTargetMon(p, m)).concat(G.allST());
+        if (!pool.length) return false;
+        this.targets = await G.pick(p, nm(c) + '①（必發）：選擇場上 1 張卡辭退', pool, 1, 1, false, { tag: 'removeMon' });
+        return true;
+      },
+      async resolve() {
+        const tg = this.targets[0];
+        if (!tg || !G.onField(tg)) return;
+        const isDarkMon = tg.loc === 'mz' && tg.fu && tg.d.kind === 'm' && tg.d.attr === '闇';
+        if (G.banish(tg)) {
+          G.fx({ t: 'boom', u: tg.uid });
+          G.log(nm(c) + ' 的效果：' + nm(tg) + ' 被辭退');
+          if (isDarkMon) G.dmg(1 - p, 1000, '效果');
+        }
+      }
+    });
+    if (f === 'raiza') return L('的效果', {
+      async prep() {
+        const pool = G.allMon().filter(m => G.canTargetMon(p, m)).concat(G.allST());
+        if (!pool.length) return false;
+        this.targets = await G.pick(p, nm(c) + '①（必發）：選擇場上 1 張卡回到持有者牌組最上方', pool, 1, 1, false, { tag: 'removeMon' });
+        return true;
+      },
+      async resolve() {
+        const tg = this.targets[0];
+        if (!tg || !G.onField(tg)) return;
+        if (tg.loc === 'mz' && G.monUnaffected(tg, G.curLink)) { G.log(nm(tg) + ' 不受對方效果影響'); return; }
+        G.log(nm(c) + ' 的效果：' + (tg.fu ? nm(tg) : '蓋放的卡') + ' 回到持有者牌組最上方');
+        G.moveTo(tg, 'deck');
+      }
+    });
     if (f === 'mobius') return L('的效果', {
       async prep() {
         const st = G.st(1 - p); if (!st.length) return false;
@@ -1105,6 +1439,108 @@ class Duel {
           async cost() { G.log(G.who(tp) + ' 解放了 ' + nm(trM[0])); G.sendGY(trM[0]); G.cleanup(); },
           async resolve() { if (rod.loc === 'gy') { G.moveTo(rod, 'hand'); G.log(G.who(tp) + ' 將 ' + nm(rod) + ' 從休假區加入手牌'); } }
         }, { type: 'effect', desc: '對方回合發動魔陷效果' });
+      } else if (tr.k === 'edea2') {
+        const tp = tr.p;
+        if (this.oncePT(tp, 'edea2')) continue;
+        const rms = this.P[tp].rm.filter(x => !x.fd && isMonarchST(x));
+        if (!rms.length) continue;
+        if (!await this.yesno(tp, '發動' + nm(c) + '②的效果，把辭退區 1 張「帝王」魔陷加入手牌？', c.img, 'trig')) continue;
+        const tg = rms.length === 1 ? rms : await this.pick(tp, '選擇我方辭退區 1 張「帝王」魔陷加入手牌', rms, 1, 1, true, { tag: 'faith' });
+        if (!tg) continue;
+        this.markPT(tp, 'edea2');
+        await this.chain({
+          p: tp, card: c, mon: true, label: nm(c) + '的效果', targets: tg,
+          async resolve() { if (tg[0].loc === 'rm') { G.moveTo(tg[0], 'hand'); G.log(G.who(tp) + ' 將 ' + nm(tg[0]) + ' 從辭退區加入手牌'); } }
+        }, { type: 'effect', desc: nm(c) + '送去休假區' });
+      } else if (tr.k === 'babycera') {
+        const tp = tr.p;
+        if (c.loc !== 'gy' || this.oncePT(tp, 'babycera') || this.freeM(tp) < 0) continue;
+        const cs0 = this.P[tp].deck.filter(x => x.d.kind === 'm' && x.d.type === '野性派' && x.d.lvl <= 4 && x.img !== 178 && this.canSS(tp, x));
+        if (!cs0.length) continue;
+        if (!await this.yesno(tp, '發動' + nm(c) + '①的效果，從牌組特殊出勤 1 位等級 4 以下的野性派同仁？', c.img, 'trig')) continue;
+        this.markPT(tp, 'babycera');
+        await this.chain({
+          p: tp, card: c, mon: true, label: nm(c) + '的效果', tags: ['ssdeck'], targets: [],
+          async resolve() {
+            const cs = G.P[tp].deck.filter(x => x.d.kind === 'm' && x.d.type === '野性派' && x.d.lvl <= 4 && x.img !== 178 && G.canSS(tp, x));
+            if (!cs.length || G.freeM(tp) < 0) return;
+            const t = await G.pick(tp, '從牌組選擇 1 位等級 4 以下的野性派同仁特殊出勤', G.uniq(cs), 1, 1, false, { tag: 'revive' });
+            await G.ssChoose(t[0], tp); G.shuffle(G.P[tp].deck);
+          }
+        }, { type: 'effect', desc: nm(c) + '被效果破壞' });
+      } else if (tr.k === 'petit') {
+        const tp = tr.p;
+        if (c.loc !== 'gy' || this.oncePT(tp, 'petit') || this.freeM(tp) < 0) continue;
+        const cs0 = this.P[tp].deck.filter(x => x.d.kind === 'm' && x.d.type === '野性派' && x.d.lvl >= 4 && x.img !== 175 && this.canSS(tp, x));
+        if (!cs0.length) continue;
+        if (!await this.yesno(tp, '發動' + nm(c) + '①的效果，從牌組特殊出勤 1 位等級 4 以上的野性派同仁？', c.img, 'trig')) continue;
+        this.markPT(tp, 'petit');
+        await this.chain({
+          p: tp, card: c, mon: true, label: nm(c) + '的效果', tags: ['ssdeck'], targets: [],
+          async resolve() {
+            const cs = G.P[tp].deck.filter(x => x.d.kind === 'm' && x.d.type === '野性派' && x.d.lvl >= 4 && x.img !== 175 && G.canSS(tp, x));
+            if (!cs.length || G.freeM(tp) < 0) return;
+            const t = await G.pick(tp, '從牌組選擇 1 位等級 4 以上的野性派同仁特殊出勤（此回合不能攻擊）', G.uniq(cs), 1, 1, false, { tag: 'revive' });
+            const ok = await G.ssChoose(t[0], tp);
+            if (ok) t[0].noAtkTurn = G.turn;
+            G.shuffle(G.P[tp].deck);
+          }
+        }, { type: 'effect', desc: nm(c) + '被效果破壞' });
+      } else if (tr.k === 'lostworld2') {
+        const tp = tr.p, q = 1 - tp;
+        if (c.loc !== 'sz' || !c.fu || c.ctl !== tp || this.stNegd(c) || c.lwTurn === this.turn) continue;
+        if (this.freeM(q) < 0 || !this.canSS(q, { d: D[202] })) continue;
+        if (!await this.yesno(tp, '發動' + nm(c) + '②的效果，在對方場上守備特殊出勤 1 隻「幼龍衍生物」？', c.img, 'trig')) continue;
+        c.lwTurn = this.turn;
+        await this.chain({
+          p: tp, card: c, label: nm(c) + '的效果', targets: [],
+          async resolve() {
+            if (c.loc !== 'sz' || !c.fu || G.stNegd(c) || G.freeM(q) < 0 || !G.canSS(q, { d: D[202] })) return;
+            const tok = G.mk(202, q); tok.loc = 'none';
+            G.place(tok, q, 'mz', G.freeM(q)); tok.fu = true; tok.pos = 'def'; tok.sumTurn = G.turn; tok.sumBy = tp;
+            G.pendingSS.push(tok);
+            G.fx({ t: 'show', u: tok.uid, i: 202, p: q, k: 'sum', sp: 1 });
+            G.log(G.who(tp) + ' 在對方場上守備特殊出勤了「幼龍衍生物」');
+          }
+        }, { type: 'effect', desc: '野性派同仁出勤' });
+      } else if (tr.k === 'tdSpell3') {
+        const tp = tr.p, key = c.d.fx + '3';
+        if (c.loc !== 'gy' || this.oncePT(tp, key)) continue;
+        const sts = this.allST(); if (!sts.length) continue;
+        if (!await this.yesno(tp, '發動' + nm(c) + '③的效果，破壞場上 1 張魔法・陷阱卡？', c.img, 'trig')) continue;
+        const tg = await this.pick(tp, '選擇場上 1 張魔法・陷阱卡破壞', sts, 1, 1, true, { tag: 'removeST' });
+        if (!tg) continue;
+        this.markPT(tp, key);
+        await this.chain({
+          p: tp, card: c, label: nm(c) + '的效果', targets: tg,
+          async resolve() { if (tg[0].loc === 'sz') G.destroy(tg[0]); }
+        }, { type: 'effect', desc: nm(c) + '送去休假區' });
+      } else if (tr.k === 'tdTrap3') {
+        const tp = tr.p, key = c.d.fx + '3';
+        if (c.loc !== 'gy' || this.oncePT(tp, key)) continue;
+        const ms = this.allMon().filter(m => this.canTargetMon(tp, m)); if (!ms.length) continue;
+        if (!await this.yesno(tp, '發動' + nm(c) + '③的效果，破壞場上 1 位同仁？', c.img, 'trig')) continue;
+        const tg = await this.pick(tp, '選擇場上 1 位同仁破壞', ms, 1, 1, true, { tag: 'removeMon' });
+        if (!tg) continue;
+        this.markPT(tp, key);
+        await this.chain({
+          p: tp, card: c, label: nm(c) + '的效果', targets: tg,
+          async resolve() { if (tg[0].loc === 'mz') G.destroy(tg[0]); }
+        }, { type: 'effect', desc: nm(c) + '送去休假區' });
+      } else if (tr.k === 'eldland2') {
+        const tp = tr.p;
+        if (c.loc !== 'gy' || this.oncePT(tp, 'eldland2')) continue;
+        const gs0 = this.P[tp].deck.filter(isGoldCard); if (!gs0.length) continue;
+        if (!await this.yesno(tp, '發動' + nm(c) + '②的效果，從牌組把 1 張「黃金」卡送去休假區？', c.img, 'trig')) continue;
+        this.markPT(tp, 'eldland2');
+        await this.chain({
+          p: tp, card: c, label: nm(c) + '的效果', tags: ['mill'], targets: [],
+          async resolve() {
+            const gs = G.P[tp].deck.filter(isGoldCard); if (!gs.length) return;
+            const t = await G.pick(tp, '從牌組選擇 1 張「黃金」卡送去休假區', G.uniq(gs), 1, 1, false, { tag: 'mill' });
+            G.sendGY(t[0]); G.shuffle(G.P[tp].deck); G.log(G.who(tp) + ' 將 ' + nm(t[0]) + ' 送去休假區');
+          }
+        }, { type: 'effect', desc: nm(c) + '送去休假區' });
       }
     }
   }
@@ -1135,6 +1571,8 @@ class Duel {
           if (c.d.fx === 'aduel' && STIGN.aduel.cond(this, p, c)) out.push(c);
           if (c.d.fx === 'dmesoul' && STIGN.dmesoul.cond(this, p, c)) out.push(c);
           if (c.d.fx === 'dmcomb' && dmcomb1OK(this, p, c, links)) out.push(c);
+          if (c.d.fx === 'tdreturn' && STIGN.tdreturn.cond(this, p, c)) out.push(c);
+          if (c.d.fx === 'tdapoc' && STIGN.tdapoc.cond(this, p, c)) out.push(c);
         }
         continue;
       }
@@ -1245,7 +1683,7 @@ class Duel {
     for (const l of all) for (const t of l.targets || []) if (t && t.d && t.d.fx === 'reaper' && this.on(t) && l.card !== t) { this.log(nm(t) + ' 成為效果對象，被破壞'); this.destroy(t); }
     // 我方發動魔法・陷阱卡的效果後，檢查「鍊金術士的幻象」①③與「鍊金術之書」②
     const stActBy = [false, false];
-    for (const l of all) if (l.card && l.card.d && l.card.d.kind !== 'm') stActBy[l.p] = true;
+    for (const l of all) if (l.card && l.card.img && D[l.card.img] && D[l.card.img].kind !== 'm') stActBy[l.p] = true;
     for (let q = 0; q < 2; q++) {
       if (!stActBy[q]) continue;
       for (const m of this.mon(q)) {
@@ -1396,7 +1834,12 @@ class Duel {
       }
     }
     for (const s of this.st(1 - p)) if (s.fu && s.d.fx === 'swords') { s.sw++; if (s.sw >= 3) { this.log(nm(s) + ' 效果期滿'); this.destroy(s); } }
-    for (const m of this.allMon()) { m.cohTurn = -1; m.attacked = false; m.atkCnt = 0; m.posCh = false; m.tmp = 0; m.pierce = false; m.blsUsed = false; m.blsNoAtk = false; m.kuri2Used = false; }
+    // 165① 結束階段回手、177② 結束階段破壞
+    for (const m of this.allMon()) {
+      if (m.endReturn === this.turn && m.loc === 'mz') { this.log('「大帝CEO」效果：' + nm(m) + ' 在結束階段回到手牌'); this.moveTo(m, 'hand'); }
+      else if (m.endBoom === this.turn && m.loc === 'mz') { this.log('「蕭貪前輩—幻創混種」效果：' + nm(m) + ' 在結束階段破壞'); this.destroy(m); }
+    }
+    for (const m of this.allMon()) { m.cohTurn = -1; m.attacked = false; m.atkCnt = 0; m.posCh = false; m.tmp = 0; m.pierce = false; m.blsUsed = false; m.blsNoAtk = false; m.kuri2Used = false; m.uctHit = null; }
     this.cleanup();
     while (this.P[p].hand.length > 6) {
       const t = await this.pick(p, '手牌超過 6 張，選擇 1 張捨棄', this.P[p].hand, 1, 1, false, { tag: 'discard' });
@@ -1420,6 +1863,8 @@ class Duel {
           if (HIGN[d.fx] && !this.nameNeg(d.name) && HIGN[d.fx].cond(this, p, c)) add('hign', c, HIGN[d.fx].label);
           if (d.fx === 'agear' && canSum && tOK && this.ancSSOK(p, c) && this.freeM(p) >= 0 && this.ancUp(p) && !this.oncePT(p, 'agear') && !this.nameNeg(d.name)) add('ssh', c, '特殊出勤（場上有「老機台」）');
           if (d.fx === 'astatue' && canSum && tOK && this.ancSSOK(p, c) && this.freeM(p) >= 0 && this.mon(1 - p).length > this.mon(p).length && !this.oncePT(p, 'astatue1') && !this.nameNeg(d.name)) add('ssh', c, '特殊出勤（對方同仁較多）');
+          if (d.fx === 'pankra' && canSum && tOK && this.ancSSOK(p, c) && this.freeM(p) >= 0 && this.mon(1 - p).length > this.mon(p).length && !this.oncePT(p, 'pankra1') && !this.nameNeg(d.name)) add('ssh', c, '特殊出勤（對方同仁較多）');
+          if (d.fx === 'uct' && canSum && tOK && this.ancSSOK(p, c) && this.freeM(p) >= 0 && !this.kycooBlocks(p) && pl.gy.filter(x => x.d.kind === 'm' && x.d.type === '野性派').length >= 2) add('ss_uct', c, '辭退 2 位野性派特殊出勤');
           if (d.fx === 'dmapp' && canSum && tOK && this.ancSSOK(p, c) && this.freeM(p) >= 0 && pl.hand.length >= 2 && !this.nameNeg(d.name)) add('ssh', c, '捨棄 1 張手牌特殊出勤');
           if (d.ritual || d.noNS) continue;
           if (!this.nsUsed) {
@@ -1466,12 +1911,23 @@ class Duel {
     else { if (this.phase === 'main1' && this.turn > 1) add('bp', null, '進入戰鬥階段'); add('ep', null, '結束回合'); }
     return o;
   }
-  /* 對方場上只剩不能被選為攻擊對象的同仁時，無法攻擊；同時檢查緊急輪值班表①與特急灌籃②限制 */
-  attackable(p) { const foes = this.mon(1 - p); return foes.filter(t => !(t.d.fx === 'commander' && this.on(t) && foes.length > 1)); }
+  /* 對方場上只剩不能被選為攻擊對象的同仁時，無法攻擊；同時檢查 125①、123②、179①、194① 與 175② 限制 */
+  attackable(p, a) {
+    const foes = this.mon(1 - p);
+    let list = foes.filter(t => !(t.d.fx === 'commander' && this.on(t) && foes.length > 1));
+    if (a && a.d.fx === 'uct' && this.on(a) && a.uctHit && a.uctHit.size) {
+      list = list.filter(t => !a.uctHit.has(t.uid));
+    }
+    return list;
+  }
   canAttack(p, a) {
+    if (a.noAtkTurn === this.turn) return false;
     if (this.atkOnlySteam[p] === this.turn && a.d.type !== '技術派') return false;
+    if (this.atkOnlyWest[p] === this.turn && a.d.type !== '西趴派') return false;
     if (a.d.fx === 'abullet' && this.on(a) && this.mon(p).concat(this.st(p)).filter(x => x !== a).length < 2) return false;
-    const foes = this.mon(1 - p); return !foes.length || this.attackable(p).length > 0;
+    const foes = this.mon(1 - p);
+    if (a.d.fx === 'uct' && this.on(a) && a.uctHit && a.uctHit.size) return this.attackable(p, a).length > 0;
+    return !foes.length || this.attackable(p, a).length > 0;
   }
   async mainPhase(p, first) {
     for (; ;) {
@@ -1501,6 +1957,20 @@ class Duel {
         await this.summoned([c], this.who(p) + ' 讓' + nm(c) + '特殊出勤', null, 1 - p, 'ss', p);
         break;
       }
+      case 'ss_uct': {
+        const dinos = this.P[p].gy.filter(x => x.d.kind === 'm' && x.d.type === '野性派');
+        if (dinos.length < 2) break;
+        const pay = await this.pick(p, '選擇休假區 2 位野性派同仁辭退', dinos, 2, 2, true, { tag: 'cost' }); if (!pay) break;
+        const pos = await this.askPos(p, c, true); if (!pos) break;
+        this.fx({ t: 'mats', p, k: 'banish', us: pay.map(x => x.uid), is: pay.map(x => x.img), i: c.img });
+        pay.forEach(x => this.banish(x));
+        const z = await this.pickZone(p, 'mz', c, false); if (z == null || z < 0) break;
+        this.place(c, p, 'mz', z); c.fu = true; c.pos = pos; c.sumTurn = this.turn; c.proper = true; c.ssFrom = 'hand';
+        this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 });
+        this.log(this.who(p) + ' 辭退 ' + pay.map(nm).join('、') + '，讓 ' + nm(c) + ' 以' + (pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤');
+        await this.summoned([c], this.who(p) + ' 讓' + nm(c) + '特殊出勤', null, 1 - p, 'ss', p);
+        break;
+      }
       case 'ssh': {
         if (this.freeM(p) < 0) break;
         let disc = null;
@@ -1513,6 +1983,7 @@ class Duel {
         if (disc) { this.log(this.who(p) + ' 捨棄了 ' + nm(disc[0])); this.sendGY(disc[0]); }
         if (c.d.fx === 'agear') this.markPT(p, 'agear');
         if (c.d.fx === 'astatue') this.markPT(p, 'astatue1');
+        if (c.d.fx === 'pankra') this.markPT(p, 'pankra1');
         this.place(c, p, 'mz', z); c.fu = true; c.pos = pos; c.sumTurn = this.turn; c.proper = true; c.sumBy = p; c.ssFrom = 'hand';
         this.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', big: 1, sp: 1 }); this.log(this.who(p) + ' 讓 ' + nm(c) + ' 從手牌以' + (pos === 'def' ? '守備' : '攻擊') + '表示特殊出勤');
         await this.summoned([c], this.who(p) + ' 讓' + nm(c) + '特殊出勤', null, 1 - p, 'ss', p);
@@ -1561,9 +2032,10 @@ class Duel {
     }
   }
   async chooseTarget(p, a, replay) {
-    const all = this.mon(1 - p); const foes = this.attackable(p);
+    const all = this.mon(1 - p); const foes = this.attackable(p, a);
     if (all.length && !foes.length) { if (replay) this.log('沒有可以選擇的攻擊對象'); return null; }
     if (!foes.length) {
+      if (a && a.d.fx === 'uct' && this.on(a) && a.uctHit && a.uctHit.size) return null;
       if (!replay) return 'direct';
       const r = await this.ask(p, { kind: 'yesno', title: '場上狀況改變，' + nm(a) + ' 要直接攻擊嗎？', card: a.img, tag: 'replay', opts: [{ id: 'y', label: '直接攻擊' }, { id: 'n', label: '取消攻擊' }] });
       return r === 'y' ? 'direct' : null;
@@ -1621,9 +2093,32 @@ class Duel {
     }
   }
   async damageStep(p, a, t) {
-    const q = 1 - p; a.atkCnt = (a.atkCnt || 0) + 1; a.attacked = a.atkCnt >= (a.maxAtk || 1);
+    const q = 1 - p;
+    if (a.d.fx === 'uct' && this.on(a) && t) {
+      if (!a.uctHit) a.uctHit = new Set();
+      a.uctHit.add(t.uid);
+      a.atkCnt = (a.atkCnt || 0) + 1;
+      a.attacked = this.attackable(p, a).length === 0;
+    } else {
+      a.atkCnt = (a.atkCnt || 0) + 1; a.attacked = a.atkCnt >= (a.maxAtk || 1);
+    }
+    // 175 業務暴龍王—究極傳導③：向裏側守備表示同仁攻擊的傷害步驟開始時，給予對方 1000 傷害並將該同仁直接送去休假區（不算戰鬥破壞）
+    if (t && !t.fu && t.pos === 'def' && a.d.fx === 'uct' && this.on(a)) {
+      this.fx({ t: 'show', u: a.uid, i: a.img, p, k: 'act' });
+      this.log(nm(a) + '③的效果發動！給予 ' + this.who(q) + ' 1000 傷害，將蓋放的同仁直接送去休假區');
+      this.dmg(q, 1000, '效果');
+      if (t.loc === 'mz') this.sendGY(t);
+      if (a.d.fx === 'uct' && this.on(a)) a.attacked = this.attackable(p, a).length === 0;
+      this.cleanup();
+      await this.runTrigs();
+      return;
+    }
     let flipped = false;
     if (t && !t.fu) { t.fu = true; flipped = true; this.fx({ t: 'show', u: t.uid, i: t.img, p: q, k: 'flip' }); this.log('蓋放的同仁翻開：' + nm(t)); }
+    // 174 帝王的總部領域①：我方上級出勤的同仁向對方同仁攻擊的傷害步驟期間，攻擊力上升 800
+    if (t && a.tributed && this.st(p).some(s => s.fu && s.d.fx === 'domain' && !this.stNegd(s))) {
+      a.domain800 = true; this.log('「帝王的總部領域」：' + nm(a) + ' 攻擊力上升 800');
+    }
     // 古老的鍊金術士—Ming鴻②：與闇屬性同仁戰鬥的傷害步驟期間攻擊力加倍
     if (t && a.d.fx === 'dmmahad' && this.on(a) && t.d.attr === '闇') { a.mahad2x = true; this.log(nm(a) + ' 對闇屬性同仁戰鬥，攻擊力加倍！'); }
     if (t && t.d.fx === 'dmmahad' && this.on(t) && a.d.attr === '闇') { t.mahad2x = true; this.log(nm(t) + ' 對闇屬性同仁戰鬥，攻擊力加倍！'); }
@@ -1664,11 +2159,22 @@ class Duel {
       if (av > dv) { dead.push(t); if (a.pierce || ((a.d.fx === 'airknight' || a.d.fx === 'agiant') && this.on(a))) dmgTo[q] = av - dv; } else if (av < dv) dmgTo[p] = dv - av;
     }
     this.fx({ t: 'clash', a: a.uid, b: t ? t.uid : 0, av, dv: t ? (t.pos === 'atk' ? this.atk(t) : this.def(t)) : 0 });
-    a.lily = 0; a.defTmp = 0; a.mahad2x = false; if (t) { t.lily = 0; t.defTmp = 0; t.mahad2x = false; }
+    a.lily = 0; a.defTmp = 0; a.mahad2x = false; a.domain800 = false; if (t) { t.lily = 0; t.defTmp = 0; t.mahad2x = false; t.domain800 = false; }
     for (let x = 0; x < 2; x++) if (this.wab[x] === this.turn && dmgTo[x] > 0) { this.log('「集體請假」：' + this.who(x) + ' 受到的戰鬥傷害變成 0'); dmgTo[x] = 0; }
     for (let x = 0; x < 2; x++) if (this.noBattleDmgTo[x] === this.turn && dmgTo[x] > 0) { this.log('「轉車調度場」：' + this.who(x) + ' 受到的戰鬥傷害變成 0'); dmgTo[x] = 0; }
     for (let x = 0; x < 2; x++) this.dmg(x, dmgTo[x], '戰鬥');
-    const killed = dead.filter(c => !(c.d.fx === 'reaper' && this.on(c)) && this.wab[c.ctl] !== this.turn);
+    const killed = dead.filter(c => {
+      if ((c.d.fx === 'reaper' && this.on(c)) || this.wab[c.ctl] === this.turn) return false;
+      // 188 跨部門協作①：我方「奶茶機」同仁各自 1 回合 1 次不會被戰鬥破壞
+      if (isTDMon(c) && c.fu && c.tdProtTurn !== this.turn && this.st(c.ctl).some(s => s.fu && s.d.fx === 'diagram' && !this.stNegd(s))) {
+        c.tdProtTurn = this.turn;
+        this.log('「跨部門協作」保護：' + nm(c) + ' 本回合第 1 次不會被戰鬥破壞');
+        return false;
+      }
+      // 183 不再忠誠的行銷部④：衍生物被戰鬥破壞時改炸牌組 1 野性派
+      if (c.d.token && this.tryLostWorldSub(c)) return false;
+      return true;
+    });
     if (this.P[0].lp <= 0 || this.P[1].lp <= 0) this.cleanup();
     // 傷害計算後
     if (t) {
@@ -3267,7 +3773,772 @@ Object.assign(FX, {
   }
 });
 
-/* 電腦練習用的牌組（平衡調整後 6 副合規牌組） */
+/* =====================================================================
+   第六波追加：12/17 四軸新卡效果實作（165–201）
+   ===================================================================== */
+function uct1Cond(G, p, c) {
+  return (G.phase === 'main1' || G.phase === 'main2') && c.uctTurn !== G.turn &&
+    G.P[p].hand.concat(G.mon(p)).some(x => x.d.kind === 'm') &&
+    G.mon(1 - p).some(m => m.fu);
+}
+async function uct1Act(G, p, c) {
+  const pool = G.P[p].hand.concat(G.mon(p)).filter(x => x.d.kind === 'm');
+  if (!pool.length) return null;
+  c.uctTurn = G.turn;
+  return {
+    async resolve() {
+      const curPool = G.P[p].hand.concat(G.mon(p)).filter(x => x.d.kind === 'm');
+      if (!curPool.length) return;
+      const t = curPool.length === 1 ? curPool : await G.pick(p, nm(c) + '①：選擇我方手牌・場上 1 位同仁破壞', curPool, 1, 1, false, { tag: 'uctBoom' });
+      const vic = t[0];
+      let ok = false;
+      if (vic.loc === 'mz') ok = G.destroy(vic);
+      else if (vic.loc === 'hand') {
+        G.log(nm(c) + ' 的效果：破壞手牌的 ' + nm(vic));
+        G.destroying = true; G.moveTo(vic, 'gy'); G.destroying = false; ok = true;
+      }
+      if (!ok) return;
+      G.mon(1 - p).filter(m => m.fu).forEach(m => G.setFD(m));
+    }
+  };
+}
+function pankra2Cond(G, p, c) {
+  return !G.oncePT(p, 'pankra2') && (G.mon(1 - p).some(m => G.canTargetMon(p, m)) || G.st(1 - p).length > 0);
+}
+async function pankra2Act(G, p, c) {
+  const foes = G.mon(1 - p).filter(m => G.canTargetMon(p, m)).concat(G.st(1 - p));
+  if (!foes.length) return null;
+  const tg = await G.pick(p, '選擇對方場上 1 張卡破壞', foes, 1, 1, true, { tag: 'removeMon' });
+  if (!tg) return null;
+  return {
+    targets: tg,
+    async cost() { G.markPT(p, 'pankra2'); G.log(G.who(p) + ' 解放了 ' + nm(c)); G.sendGY(c); G.cleanup(); },
+    async resolve() { if (G.onField(tg[0])) G.destroy(tg[0]); }
+  };
+}
+function tdReturn1Cond(G, p) {
+  return G.tp !== p && !G.oncePT(p, 'tdreturn1') && G.freeM(p) >= 0 && G.P[p].gy.some(x => isTDMon(x) && G.canSS(p, x));
+}
+function tdReturn2Cond(G, p) {
+  return G.tp !== p && (G.phase === 'main1' || G.phase === 'main2') && !G.oncePT(p, 'tdreturn2') && G.canEffectTribute(p, null, isTDMon);
+}
+async function tdReturnAct(G, p, c, allowCancel) {
+  const c1 = tdReturn1Cond(G, p), c2 = tdReturn2Cond(G, p);
+  if (!c1 && !c2) return null;
+  let ch = c1 && !c2 ? '1' : !c1 && c2 ? '2' : await G.ask(p, {
+    kind: 'choice', title: nm(c) + '：選擇要發動的效果', card: c.img, tag: 'tdOpt',
+    opts: [{ id: '1', label: '① 復活休假區 1 位奶茶機同仁' }, { id: '2', label: '② 上級出勤 1 位奶茶機同仁' }].concat(allowCancel ? [{ id: 'n', label: '取消' }] : [])
+  });
+  if (ch === 'n') return null;
+  if (ch === '1') {
+    const gy = G.P[p].gy.filter(x => isTDMon(x) && G.canSS(p, x));
+    const tg = gy.length === 1 ? gy : await G.pick(p, '選擇我方休假區 1 位「奶茶機」同仁守備特殊出勤', gy, 1, 1, !!allowCancel, { tag: 'revive' });
+    if (!tg) return null;
+    return {
+      tags: ['gyss'], targets: tg,
+      async cost() { G.markPT(p, 'tdreturn1'); },
+      async resolve() { if (c.loc === 'sz' && c.fu && !G.stNegd(c) && tg[0].loc === 'gy' && G.freeM(p) >= 0 && G.canSS(p, tg[0])) G.ssFromGY(tg[0], p, 'def'); return true; }
+    };
+  }
+  return {
+    async cost() { G.markPT(p, 'tdreturn2'); },
+    async resolve() { if (c.loc === 'sz' && c.fu && !G.stNegd(c)) await G.effectTribute(p, null, isTDMon); return true; }
+  };
+}
+function tdApoc1Cond(G, p, c) {
+  return !G.oncePT(p, 'tdapoc1') && G.mon(1 - p).some(m => m.fu) &&
+    G.mon(p).concat(G.st(p)).some(x => x !== c && isTDCard(x));
+}
+function tdApoc2Cond(G, p) {
+  return G.tp !== p && (G.phase === 'main1' || G.phase === 'main2') && !G.oncePT(p, 'tdapoc2') && G.canEffectTribute(p, null, isTDMon);
+}
+async function tdApocAct(G, p, c, allowCancel) {
+  const c1 = tdApoc1Cond(G, p, c), c2 = tdApoc2Cond(G, p);
+  if (!c1 && !c2) return null;
+  let ch = c1 && !c2 ? '1' : !c1 && c2 ? '2' : await G.ask(p, {
+    kind: 'choice', title: nm(c) + '：選擇要發動的效果', card: c.img, tag: 'tdOpt',
+    opts: [{ id: '1', label: '① 炸自家 1 張奶茶機卡，對方全體攻守減半' }, { id: '2', label: '② 上級出勤 1 位奶茶機同仁' }].concat(allowCancel ? [{ id: 'n', label: '取消' }] : [])
+  });
+  if (ch === 'n') return null;
+  if (ch === '1') {
+    const own = G.mon(p).concat(G.st(p)).filter(x => x !== c && isTDCard(x));
+    const tg = own.length === 1 ? own : await G.pick(p, '選擇我方場上 1 張「奶茶機」卡或「跨部門協作」破壞', own, 1, 1, !!allowCancel, { tag: 'tdPopOwn' });
+    if (!tg) return null;
+    return {
+      targets: tg,
+      async cost() { G.markPT(p, 'tdapoc1'); },
+      async resolve() {
+        if (c.loc !== 'sz' || !c.fu || G.stNegd(c)) return true;
+        if (G.onField(tg[0]) && G.destroy(tg[0])) {
+          G.mon(1 - p).filter(m => m.fu).forEach(m => {
+            if (!G.monUnaffected(m, G.curLink)) m.half = G.turn;
+          });
+          G.log(nm(c) + '：對方場上全部同仁攻守直到回合結束減半');
+        }
+        return true;
+      }
+    };
+  }
+  return {
+    async cost() { G.markPT(p, 'tdapoc2'); },
+    async resolve() { if (c.loc === 'sz' && c.fu && !G.stNegd(c)) await G.effectTribute(p, null, isTDMon); return true; }
+  };
+}
+function elixSetFromDeck(key, filter, label) {
+  return {
+    label,
+    cond: (G, p, c) => !G.oncePT(p, key) && c.gyTurn < G.turn && !G.kycooBlocks(p) && G.noSet[p] !== G.turn && G.freeS(p) >= 0 && G.P[p].deck.some(filter),
+    act: async (G, p, c) => ({
+      async cost() { G.markPT(p, key); G.log(G.who(p) + ' 辭退了休假區的 ' + nm(c)); G.banish(c); },
+      async resolve() {
+        if (G.noSet[p] === G.turn || G.freeS(p) < 0) return;
+        const cs = G.P[p].deck.filter(filter); if (!cs.length) return;
+        const t = await G.pick(p, '從牌組選擇 1 張卡覆蓋到我方場上', G.uniq(cs), 1, 1, false, { tag: 'search' });
+        const z = await G.pickZone(p, 'sz', t[0], false);
+        if (z != null && z >= 0) {
+          G.place(t[0], p, 'sz', z); t[0].fu = false; t[0].setTurn = G.turn;
+          G.shuffle(G.P[p].deck);
+          G.fx({ t: 'set', u: t[0].uid }); G.log(G.who(p) + ' 從牌組覆蓋了 ' + nm(t[0]));
+        }
+      }
+    })
+  };
+}
+function trapMonFX(fxName, bonusFn) {
+  const [atkVal, defVal] = TRAP_MON_STATS[fxName];
+  const dummy = { d: { kind: 'm', attr: '光', lvl: 5, type: '西趴派', atk: atkVal, def: defVal } };
+  return {
+    cond: (G, p) => !G.oncePT(p, fxName + '1') && G.freeM(p) >= 0 && G.canSS(p, dummy),
+    act: async (G, p, c) => ({
+      async cost() { G.markPT(p, fxName + '1'); },
+      async resolve() {
+        if (c.loc !== 'sz' || !c.fu || G.freeM(p) < 0 || !G.canSS(p, dummy)) return false;
+        c.d = { img: c.img, name: D[c.img].name, kind: 'm', attr: '光', lvl: 5, type: '西趴派', atk: atkVal, def: defVal, fx: fxName, trapMon: true };
+        c.trapMon = true;
+        const pos = await G.askPos(p, c, false);
+        const z = await G.pickZone(p, 'mz', c, false);
+        if (z == null || z < 0) { G.reset(c); return false; }
+        G.place(c, p, 'mz', z); c.fu = true; c.pos = pos || 'atk'; c.sumTurn = G.turn; c.proper = true; c.sumBy = p; c.ssFrom = 'sz';
+        G.pendingSS.push(c);
+        G.fx({ t: 'show', u: c.uid, i: c.img, p, k: 'sum', sp: 1 });
+        G.log(G.who(p) + ' 將 ' + nm(c) + ' 作為西趴派同仁（' + atkVal + '/' + defVal + '）特殊出勤');
+        if (G.mon(p).some(m => m.fu && isEldlich(m))) await bonusFn(G, p, c);
+        return true;
+      }
+    })
+  };
+}
+
+Object.assign(HAND, {
+  ehther: {
+    cond: (G, p, c) => G.tp !== p && (G.phase === 'main1' || G.phase === 'main2') && !G.oncePT(p, 'ehther2') && !G.kycooBlocks(p) &&
+      G.P[p].gy.some(isMonarchST) && G.canEffectTribute(p, c),
+    act: async (G, p, c) => {
+      const msts = G.P[p].gy.filter(isMonarchST);
+      const pay = msts.length === 1 ? msts : await G.pick(p, '選擇休假區 1 張「帝王」魔陷辭退（發動大帝CEO②）', msts, 1, 1, true, { tag: 'cost' });
+      if (!pay) return null;
+      return {
+        tags: ['gybanish'],
+        async cost() { G.markPT(p, 'ehther2'); G.log(G.who(p) + ' 辭退了休假區的 ' + nm(pay[0])); G.banish(pay[0]); },
+        async resolve() { if (c.loc === 'hand') await G.effectTribute(p, c); }
+      };
+    }
+  },
+  misc: {
+    cond: (G, p) => (G.phase === 'main1' || G.phase === 'main2') && !G.oncePT(p, 'misc'),
+    act: async (G, p, c) => ({
+      async cost() { G.markPT(p, 'misc'); G.log(G.who(p) + ' 把手牌的 ' + nm(c) + ' 送去休假區'); G.sendGY(c); },
+      async resolve() { G.miscProt[p] = G.turn; G.log(G.who(p) + ' 的野性派同仁此主要階段不受對方發動的效果影響'); }
+    })
+  }
+});
+
+Object.assign(HIGN, {
+  eldlich: {
+    label: '① 送此卡與1魔陷去休假區，送對方1卡去休假區',
+    cond: (G, p, c) => !G.oncePT(p, 'eldlich1') && G.P[p].hand.some(x => x !== c && x.d.kind !== 'm') &&
+      (G.mon(1 - p).some(m => G.canTargetMon(p, m)) || G.st(1 - p).length > 0),
+    act: async (G, p, c) => {
+      const sts = G.P[p].hand.filter(x => x !== c && x.d.kind !== 'm');
+      const pay = sts.length === 1 ? sts : await G.pick(p, '選擇手牌 1 張魔法・陷阱卡與此卡一起送去休假區', sts, 1, 1, true, { tag: 'cost' });
+      if (!pay) return null;
+      const foes = G.mon(1 - p).filter(m => G.canTargetMon(p, m)).concat(G.st(1 - p));
+      const tg = await G.pick(p, '選擇對方場上 1 張卡送去休假區', foes, 1, 1, true, { tag: 'removeMon' });
+      if (!tg) return null;
+      return {
+        targets: tg,
+        async cost() { G.markPT(p, 'eldlich1'); G.log(G.who(p) + ' 將手牌的 ' + nm(c) + ' 與 ' + nm(pay[0]) + ' 送去休假區'); G.sendGY(c); G.sendGY(pay[0]); },
+        async resolve() {
+          const x = tg[0];
+          if (!G.onField(x)) return;
+          if (x.loc === 'mz' && G.monUnaffected(x, G.curLink)) { G.log(nm(x) + ' 不受對方效果影響'); return; }
+          G.fx({ t: 'boom', u: x.uid }); G.log((x.fu ? nm(x) : '對方蓋放的卡') + ' 被送去休假區'); G.sendGY(x);
+        }
+      };
+    }
+  }
+});
+
+Object.assign(IGN, {
+  uct: { label: '① 炸自家1怪，對方全體變裏側守備', cond: uct1Cond, act: uct1Act },
+  oviraptor: {
+    label: '② 炸場上1位Lv≤4野性派，復活休假區野性派',
+    cond: (G, p) => !G.oncePT(p, 'ovi2') &&
+      G.allMon().some(m => m.fu && m.d.type === '野性派' && G.lvl(m) <= 4 && G.canTargetMon(p, m)) &&
+      G.P[p].gy.some(x => x.d.kind === 'm' && x.d.type === '野性派' && G.revivable(p).includes(x) && G.canSS(p, x)),
+    act: async (G, p) => {
+      const cands = G.allMon().filter(m => m.fu && m.d.type === '野性派' && G.lvl(m) <= 4 && G.canTargetMon(p, m));
+      const tg = await G.pick(p, '選擇場上 1 位等級 4 以下的野性派同仁破壞', cands, 1, 1, true, { tag: 'oviPop' });
+      if (!tg) return null;
+      return {
+        tags: ['gyss'], targets: tg,
+        async cost() { G.markPT(p, 'ovi2'); },
+        async resolve() {
+          if (tg[0].loc !== 'mz' || !G.destroy(tg[0])) return;
+          if (G.freeM(p) < 0) return;
+          const gy = G.P[p].gy.filter(x => x.d.kind === 'm' && x.d.type === '野性派' && G.revivable(p).includes(x) && G.canSS(p, x));
+          if (!gy.length) return;
+          const r = gy.length === 1 ? gy : await G.pick(p, '選擇我方休假區 1 位野性派同仁守備特殊出勤', gy, 1, 1, false, { tag: 'revive' });
+          G.ssFromGY(r[0], p, 'def');
+        }
+      };
+    }
+  },
+  pankra: { label: '② 解放此卡，破壞對方場上1張卡', cond: pankra2Cond, act: pankra2Act }
+});
+
+Object.assign(FQ, {
+  uct: { cond: uct1Cond, act: uct1Act },
+  pankra: { cond: pankra2Cond, act: pankra2Act },
+  masterpeace: {
+    cond: (G, p, c) => G.tp !== p && c.mpTurn !== G.turn && !G.kycooBlocks(p) &&
+      G.P[p].gy.some(x => D[x.img].kind !== 'm' && D[x.img].sub === 'cont') &&
+      (G.allMon().some(m => G.canTargetMon(p, m)) || G.allST().length > 0),
+    act: async (G, p, c) => {
+      const sts = G.P[p].gy.filter(x => D[x.img].kind !== 'm' && D[x.img].sub === 'cont');
+      const pay = sts.length === 1 ? sts : await G.pick(p, '選擇我方休假區 1 張永續魔陷辭退', sts, 1, 1, true, { tag: 'cost' });
+      if (!pay) return null;
+      const pool = G.allMon().filter(m => G.canTargetMon(p, m)).concat(G.allST());
+      const tg = await G.pick(p, '選擇場上 1 張卡破壞', pool, 1, 1, true, { tag: 'removeMon' });
+      if (!tg) return null;
+      return {
+        tags: ['gybanish'], targets: tg,
+        async cost() { c.mpTurn = G.turn; G.log(G.who(p) + ' 辭退了休假區的 ' + nm(pay[0])); G.banish(pay[0]); },
+        async resolve() { if (G.onField(tg[0])) G.destroy(tg[0]); }
+      };
+    }
+  },
+  majesty: {
+    cond: (G, p, c, ctx, links) => c.tdActTurn !== G.turn && links && links.length > 0 && links[links.length - 1].p !== p &&
+      G.noAdd !== G.turn && G.P[p].deck.some(isTDMon),
+    act: async (G, p, c) => ({
+      tags: ['search'],
+      async cost() { c.tdActTurn = G.turn; },
+      async resolve() {
+        const cs = G.P[p].deck.filter(isTDMon); if (!cs.length) return;
+        const t = await G.pick(p, '從牌組選擇 1 位「奶茶機」同仁加入手牌', G.uniq(cs), 1, 1, false, { tag: 'search' });
+        if (G.deckToHand(t[0], p)) { G.shuffle(G.P[p].deck); G.log(G.who(p) + ' 將 ' + nm(t[0]) + ' 加入手牌'); }
+      }
+    })
+  },
+  ignis: {
+    cond: (G, p, c, ctx, links) => c.tdActTurn !== G.turn && links && links.length > 0 && links[links.length - 1].p !== p &&
+      G.freeS(p) >= 0 && G.P[p].deck.some(x => x.img === 188 || x.img === 189 || x.img === 190),
+    act: async (G, p, c) => ({
+      async cost() { c.tdActTurn = G.turn; },
+      async resolve() {
+        if (G.freeS(p) < 0) return;
+        const cs = G.P[p].deck.filter(x => x.img === 188 || x.img === 189 || x.img === 190); if (!cs.length) return;
+        const t = await G.pick(p, '從牌組選擇 1 張「奶茶機」永續魔法或「跨部門協作」表側放置', G.uniq(cs), 1, 1, false, { tag: 'search' });
+        const z = await G.pickZone(p, 'sz', t[0], false);
+        if (z != null && z >= 0) {
+          G.place(t[0], p, 'sz', z); t[0].fu = true; t[0].setTurn = -1;
+          G.shuffle(G.P[p].deck);
+          G.fx({ t: 'show', u: t[0].uid, i: t[0].img, p, k: 'act' }); G.log(G.who(p) + ' 從牌組表側放置了 ' + nm(t[0]));
+        }
+      }
+    })
+  },
+  dinomight: {
+    cond: (G, p, c, ctx, links) => c.tdActTurn !== G.turn && links && links.length > 0 && links[links.length - 1].p !== p &&
+      G.freeS(p) >= 0 && G.P[p].deck.some(x => x.img === 191 || x.img === 192),
+    act: async (G, p, c) => ({
+      async cost() { c.tdActTurn = G.turn; },
+      async resolve() {
+        if (G.freeS(p) < 0) return;
+        const cs = G.P[p].deck.filter(x => x.img === 191 || x.img === 192); if (!cs.length) return;
+        const t = await G.pick(p, '從牌組選擇 1 張「奶茶機」永續陷阱或「均質機緊急止血」表側放置', G.uniq(cs), 1, 1, false, { tag: 'search' });
+        const z = await G.pickZone(p, 'sz', t[0], false);
+        if (z != null && z >= 0) {
+          G.place(t[0], p, 'sz', z); t[0].fu = true; t[0].setTurn = -1;
+          G.shuffle(G.P[p].deck);
+          G.fx({ t: 'show', u: t[0].uid, i: t[0].img, p, k: 'act' }); G.log(G.who(p) + ' 從牌組表側放置了 ' + nm(t[0]));
+        }
+      }
+    })
+  }
+});
+
+Object.assign(STIGN, {
+  domain: {
+    label: '② 展示手牌1位★8同仁，本回合等級-2',
+    cond: (G, p, c) => c.domTurn !== G.turn && G.P[p].hand.some(x => x.d.kind === 'm' && x.d.lvl === 8),
+    act: async (G, p, c) => {
+      const hs = G.P[p].hand.filter(x => x.d.kind === 'm' && x.d.lvl === 8);
+      const t = hs.length === 1 ? hs : await G.pick(p, '選擇手牌 1 位等級 8 的同仁展示（本回合等級下降 2）', G.uniq(hs), 1, 1, true, { tag: 'revive' });
+      if (!t) return null;
+      return {
+        async cost() { c.domTurn = G.turn; },
+        async resolve() {
+          if (c.loc !== 'sz' || !c.fu || G.stNegd(c)) return;
+          G.handLvlMod[p][t[0].d.name] = { t: G.turn, delta: -2 };
+          G.log(nm(c) + '：本回合手牌的 ' + nm(t[0]) + ' 及其同名卡等級下降 2');
+        }
+      };
+    }
+  },
+  diagram: {
+    label: '② 炸自家1卡，檢索1張奶茶機卡',
+    cond: (G, p, c) => c.diagTurn !== G.turn && G.noAdd !== G.turn &&
+      G.P[p].hand.concat(G.mon(p), G.st(p)).length > 0 &&
+      G.P[p].deck.some(x => isTDCard(x) && x.img !== 188),
+    act: async (G, p, c) => ({
+      tags: ['search'],
+      async cost() { c.diagTurn = G.turn; },
+      async resolve() {
+        if (c.loc !== 'sz' || !c.fu || G.stNegd(c)) return;
+        const own = G.P[p].hand.concat(G.mon(p), G.st(p));
+        if (!own.length) return;
+        const pop = own.length === 1 ? own : await G.pick(p, '選擇我方手牌・場上 1 張卡破壞', own, 1, 1, false, { tag: 'tdPopOwn' });
+        const vic = pop[0];
+        let ok = false;
+        if (G.onField(vic)) ok = G.destroy(vic);
+        else if (vic.loc === 'hand') { G.log(nm(c) + ' 破壞了手牌的 ' + nm(vic)); G.destroying = true; G.moveTo(vic, 'gy'); G.destroying = false; ok = true; }
+        if (!ok) return;
+        const cs = G.P[p].deck.filter(x => isTDCard(x) && x.img !== 188); if (!cs.length) return;
+        const t = await G.pick(p, '從牌組選擇 1 張「奶茶機」卡或「均質機緊急止血」加入手牌', G.uniq(cs), 1, 1, false, { tag: 'search' });
+        if (G.deckToHand(t[0], p)) { G.shuffle(G.P[p].deck); G.log(G.who(p) + ' 將 ' + nm(t[0]) + ' 加入手牌'); }
+      }
+    })
+  },
+  heritage: {
+    label: '① 依本回合進墓種類抽牌 ／ ② 追加上級出勤',
+    cond: (G, p) => {
+      const gk = G.gyKindsTurn[p]; const n = gk.t === G.turn ? gk.s.size : 0;
+      const c1 = !G.oncePT(p, 'heritage1') && n > 0 && G.P[p].deck.length >= n && G.noAdd !== G.turn;
+      const c2 = !G.oncePT(p, 'heritage2') && G.canEffectTribute(p, null, isTDMon);
+      return c1 || c2;
+    },
+    act: async (G, p, c) => {
+      const gk = G.gyKindsTurn[p]; const n = gk.t === G.turn ? gk.s.size : 0;
+      const c1 = !G.oncePT(p, 'heritage1') && n > 0 && G.P[p].deck.length >= n && G.noAdd !== G.turn;
+      const c2 = !G.oncePT(p, 'heritage2') && G.canEffectTribute(p, null, isTDMon);
+      const ch = c1 && !c2 ? '1' : !c1 && c2 ? '2' : await G.ask(p, {
+        kind: 'choice', title: nm(c) + '：選擇要發動的效果', card: c.img, tag: 'tdOpt',
+        opts: [{ id: '1', label: '① 抽 ' + n + ' 張卡' }, { id: '2', label: '② 追加上級出勤 1 位奶茶機同仁' }, { id: 'n', label: '取消' }]
+      });
+      if (ch === 'n') return null;
+      if (ch === '1') return {
+        async cost() { G.markPT(p, 'heritage1'); },
+        async resolve() {
+          if (c.loc !== 'sz' || !c.fu || G.stNegd(c)) return;
+          const cnt = G.gyKindsTurn[p].t === G.turn ? Math.min(3, G.gyKindsTurn[p].s.size) : 0;
+          if (cnt > 0) G.draw(p, cnt);
+        }
+      };
+      return {
+        async cost() { G.markPT(p, 'heritage2'); },
+        async resolve() { if (c.loc === 'sz' && c.fu && !G.stNegd(c)) await G.effectTribute(p, null, isTDMon); }
+      };
+    }
+  },
+  disciples: {
+    label: '① 休假區3張回牌組抽1 ／ ② 追加上級出勤',
+    cond: (G, p) => {
+      const c1 = !G.oncePT(p, 'disciples1') && G.P[p].gy.filter(isTDCard).length >= 3 && G.P[p].deck.length >= 1 && G.noAdd !== G.turn;
+      const c2 = !G.oncePT(p, 'disciples2') && G.canEffectTribute(p, null, isTDMon);
+      return c1 || c2;
+    },
+    act: async (G, p, c) => {
+      const gy = G.P[p].gy.filter(isTDCard);
+      const c1 = !G.oncePT(p, 'disciples1') && gy.length >= 3 && G.P[p].deck.length >= 1 && G.noAdd !== G.turn;
+      const c2 = !G.oncePT(p, 'disciples2') && G.canEffectTribute(p, null, isTDMon);
+      const ch = c1 && !c2 ? '1' : !c1 && c2 ? '2' : await G.ask(p, {
+        kind: 'choice', title: nm(c) + '：選擇要發動的效果', card: c.img, tag: 'tdOpt',
+        opts: [{ id: '1', label: '① 休假區 3 張回牌組抽 1 張' }, { id: '2', label: '② 追加上級出勤 1 位奶茶機同仁' }, { id: 'n', label: '取消' }]
+      });
+      if (ch === 'n') return null;
+      if (ch === '1') {
+        const tg = await G.pick(p, '選擇我方休假區 3 張「奶茶機」相關卡回到牌組', gy, 3, 3, true, { tag: 'gyback' });
+        if (!tg) return null;
+        return {
+          tags: ['gydeck'], targets: tg,
+          async cost() { G.markPT(p, 'disciples1'); },
+          async resolve() {
+            if (c.loc !== 'sz' || !c.fu || G.stNegd(c)) return;
+            const live = tg.filter(x => x.loc === 'gy'); if (live.length < 3) return;
+            live.forEach(x => G.moveTo(x, 'deck')); G.shuffle(G.P[p].deck);
+            G.log(live.map(nm).join('、') + ' 回到牌組'); G.draw(p, 1);
+          }
+        };
+      }
+      return {
+        async cost() { G.markPT(p, 'disciples2'); },
+        async resolve() { if (c.loc === 'sz' && c.fu && !G.stNegd(c)) await G.effectTribute(p, null, isTDMon); }
+      };
+    }
+  },
+  tdreturn: { label: '① 復活奶茶機 ／ ② 對方回合上級出勤', cond: (G, p) => tdReturn1Cond(G, p) || tdReturn2Cond(G, p), act: (G, p, c) => tdReturnAct(G, p, c, true) },
+  tdapoc: { label: '① 炸自家1張使對方攻守減半 ／ ② 對方回合上級出勤', cond: (G, p, c) => tdApoc1Cond(G, p, c) || tdApoc2Cond(G, p), act: (G, p, c) => tdApocAct(G, p, c, true) },
+  eldland: {
+    label: '① 付800LP檢索1張「黃金」卡',
+    cond: (G, p) => !G.oncePT(p, 'eldland1') && G.P[p].lp > 800 && G.noAdd !== G.turn && G.P[p].deck.some(isGoldCard),
+    act: async (G, p, c) => ({
+      tags: ['search'],
+      async cost() { G.markPT(p, 'eldland1'); G.P[p].lp -= 800; G.fx({ t: 'dmg', p, n: 800 }); G.log(G.who(p) + ' 支付 800 生命值'); },
+      async resolve() {
+        if (c.loc !== 'sz' || !c.fu || G.stNegd(c)) return;
+        G.atkOnlyWest[p] = G.turn;
+        const cs = G.P[p].deck.filter(isGoldCard); if (!cs.length) return;
+        const t = await G.pick(p, '從牌組選擇 1 張「黃金」卡加入手牌', G.uniq(cs), 1, 1, false, { tag: 'search' });
+        if (G.deckToHand(t[0], p)) { G.shuffle(G.P[p].deck); G.log(G.who(p) + ' 將 ' + nm(t[0]) + ' 加入手牌（此回合僅西趴派可攻擊）'); }
+      }
+    })
+  }
+});
+
+Object.assign(GYIGN, {
+  erebus: {
+    label: '② 捨棄1張帝王魔陷，回收休假區1位攻2400+/守1000同仁',
+    cond: (G, p) => !G.oncePT(p, 'erebus2') && G.P[p].hand.some(isMonarchST) && G.P[p].gy.some(isMonarchStat),
+    act: async (G, p) => {
+      const msts = G.P[p].hand.filter(isMonarchST);
+      const pay = msts.length === 1 ? msts : await G.pick(p, '選擇手牌 1 張「帝王」魔陷捨棄', msts, 1, 1, true, { tag: 'cost' });
+      if (!pay) return null;
+      const gys = G.P[p].gy.filter(isMonarchStat);
+      const tg = gys.length === 1 ? gys : await G.pick(p, '選擇我方休假區 1 位攻2400+/守1000 同仁加入手牌', gys, 1, 1, true, { tag: 'faith' });
+      if (!tg) return null;
+      return {
+        tags: ['gyhand'], targets: tg,
+        async cost() { G.markPT(p, 'erebus2'); G.log(G.who(p) + ' 捨棄了 ' + nm(pay[0])); G.sendGY(pay[0]); },
+        async resolve() { if (tg[0].loc === 'gy') { G.moveTo(tg[0], 'hand'); G.log(G.who(p) + ' 將 ' + nm(tg[0]) + ' 加入手牌'); } }
+      };
+    }
+  },
+  eidos: {
+    label: '② 辭退此卡，守備復活休假區1位攻800/守1000同仁',
+    cond: (G, p) => !G.oncePT(p, 'eidos2') && !G.kycooBlocks(p) && G.freeM(p) >= 0 &&
+      G.P[p].gy.some(x => x.img !== 170 && isVassalStat(x) && G.canSS(p, x)),
+    act: async (G, p, c) => {
+      const gys = G.P[p].gy.filter(x => x.img !== 170 && isVassalStat(x) && G.canSS(p, x));
+      const tg = gys.length === 1 ? gys : await G.pick(p, '選擇我方休假區 1 位攻800／守1000 同仁守備特殊出勤', gys, 1, 1, true, { tag: 'revive' });
+      if (!tg) return null;
+      return {
+        tags: ['gyss'], targets: tg,
+        async cost() { G.markPT(p, 'eidos2'); G.log(G.who(p) + ' 辭退了休假區的 ' + nm(c)); G.banish(c); },
+        async resolve() { if (tg[0].loc === 'gy' && G.freeM(p) >= 0 && G.canSS(p, tg[0])) G.ssFromGY(tg[0], p, 'def'); }
+      };
+    }
+  },
+  pantheism: {
+    label: '② 辭退此卡，展示牌組3張帝王魔陷讓對方選1張',
+    cond: (G, p) => !G.oncePT(p, 'pantheism2') && !G.kycooBlocks(p) && G.noAdd !== G.turn && G.P[p].deck.filter(isMonarchST).length >= 3,
+    act: async (G, p, c) => ({
+      tags: ['search'],
+      async cost() { G.markPT(p, 'pantheism2'); G.log(G.who(p) + ' 辭退了休假區的 ' + nm(c)); G.banish(c); },
+      async resolve() {
+        const msts = G.P[p].deck.filter(isMonarchST); if (msts.length < 3) return;
+        const three = await G.pick(p, '從牌組選擇 3 張「帝王」魔陷給對方觀看', msts, 3, 3, false, { tag: 'pantheism3' });
+        G.log(G.who(p) + ' 展示了 ' + three.map(nm).join('、'));
+        const one = await G.pick(1 - p, '選擇 1 張加入對方手牌（其餘回到牌組）', three, 1, 1, false, { tag: 'painful1', reveal: true });
+        if (G.deckToHand(one[0], p)) G.log(nm(one[0]) + ' 加入 ' + G.who(p) + ' 的手牌');
+        G.shuffle(G.P[p].deck);
+      }
+    })
+  },
+  misc: {
+    label: '② 辭退休假區野性派，特召牌組同等級野性派',
+    cond: (G, p, c) => {
+      if (G.oncePT(p, 'misc') || G.kycooBlocks(p) || G.freeM(p) < 0) return false;
+      const maxN = G.P[p].gy.filter(x => x.d.kind === 'm' && x.d.type === '野性派').length;
+      return G.P[p].deck.some(x => x.d.kind === 'm' && x.d.type === '野性派' && x.img !== 175 && x.d.lvl >= 1 && x.d.lvl <= maxN && G.canSS(p, x));
+    },
+    act: async (G, p, c) => {
+      const dinos = G.P[p].gy.filter(x => x.d.kind === 'm' && x.d.type === '野性派');
+      const validLvls = [...new Set(G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.type === '野性派' && x.img !== 175 && x.d.lvl >= 1 && x.d.lvl <= dinos.length && G.canSS(p, x)).map(x => x.d.lvl))].sort((a, b) => a - b);
+      if (!validLvls.length) return null;
+      const lv = validLvls.length === 1 ? validLvls[0] : +(await G.ask(p, {
+        kind: 'choice', title: nm(c) + '②：選擇要特召的野性派等級（辭退同張數）', card: c.img, tag: 'miscLvl',
+        opts: validLvls.map(n => ({ id: String(n), label: '等級 ' + n + '（辭退 ' + n + ' 張）' })).concat([{ id: 'n', label: '取消' }])
+      }));
+      if (!lv) return null;
+      const others = dinos.filter(x => x !== c);
+      let extra = [];
+      if (lv > 1) {
+        extra = await G.pick(p, '選擇休假區另外 ' + (lv - 1) + ' 位野性派同仁一起辭退', others, lv - 1, lv - 1, true, { tag: 'cost' });
+        if (!extra) return null;
+      }
+      const pay = [c].concat(extra);
+      return {
+        tags: ['gybanish', 'ssdeck'],
+        async cost() { G.markPT(p, 'misc'); G.log(G.who(p) + ' 辭退了休假區的 ' + pay.map(nm).join('、')); pay.forEach(x => G.banish(x)); },
+        async resolve() {
+          if (G.freeM(p) < 0) return;
+          const cs = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.type === '野性派' && x.img !== 175 && x.d.lvl === lv && G.canSS(p, x));
+          if (!cs.length) return;
+          const t = await G.pick(p, '從牌組選擇 1 位等級 ' + lv + ' 的野性派同仁特殊出勤（結束階段破壞）', G.uniq(cs), 1, 1, false, { tag: 'revive' });
+          const ok = await G.ssChoose(t[0], p);
+          if (ok) t[0].endBoom = G.turn;
+          G.shuffle(G.P[p].deck);
+        }
+      };
+    }
+  },
+  eldlich: {
+    label: '② 送我方場上1魔陷去休假區，回收此卡並可特召西趴派(+1000)',
+    cond: (G, p) => !G.oncePT(p, 'eldlich2') && G.st(p).length > 0,
+    act: async (G, p, c) => {
+      const sts = G.st(p);
+      const pay = sts.length === 1 ? sts : await G.pick(p, '選擇我方場上 1 張魔法・陷阱卡送去休假區', sts, 1, 1, true, { tag: 'cost' });
+      if (!pay) return null;
+      return {
+        tags: ['gyhand'],
+        async cost() { G.markPT(p, 'eldlich2'); G.log(G.who(p) + ' 將場上的 ' + (pay[0].fu ? nm(pay[0]) : '蓋放魔陷') + ' 送去休假區'); G.sendGY(pay[0]); G.cleanup(); },
+        async resolve() {
+          if (c.loc !== 'gy') return;
+          G.moveTo(c, 'hand'); G.log(G.who(p) + ' 將 ' + nm(c) + ' 加入手牌');
+          const ws = G.P[p].hand.filter(x => x.d.kind === 'm' && x.d.type === '西趴派' && G.canSS(p, x));
+          if (ws.length && G.freeM(p) >= 0 && await G.yesno(p, '要從手牌特殊出勤 1 位西趴派同仁（攻守+1000 且不效破至下回合結束）嗎？', c.img, 'eldSS')) {
+            const sp = ws.length === 1 ? ws : await G.pick(p, '選擇手牌 1 位西趴派同仁特殊出勤', ws, 1, 1, false, { tag: 'revive' });
+            const ok = await G.ssChoose(sp[0], p);
+            if (ok) { sp[0].eldBuffUntil = G.turn + 1; G.log(nm(sp[0]) + ' 攻守上升 1000 且直到下回合結束不會被效果破壞'); }
+          }
+        }
+      };
+    }
+  },
+  sanguine: elixSetFromDeck('sanguine2', isGoldLandTrap, '② 辭退此卡，從牌組蓋放1張「黃金鄉」陷阱'),
+  blackelix: elixSetFromDeck('blackelix2', isGoldLandTrap, '② 辭退此卡，從牌組蓋放1張「黃金鄉」陷阱'),
+  whiteelix: elixSetFromDeck('whiteelix2', isGoldLandTrap, '② 辭退此卡，從牌組蓋放1張「黃金鄉」陷阱'),
+  conq: elixSetFromDeck('conq2', isGoldElix, '② 辭退此卡，從牌組蓋放1張「黃金紅包」魔陷'),
+  huaq: elixSetFromDeck('huaq2', isGoldElix, '② 辭退此卡，從牌組蓋放1張「黃金紅包」魔陷'),
+  guardg: elixSetFromDeck('guardg2', isGoldElix, '② 辭退此卡，從牌組蓋放1張「黃金紅包」魔陷')
+});
+
+Object.assign(FX, {
+  pantheism: {
+    cond: (G, p, c) => !G.oncePT(p, 'pantheism1') && G.noAdd !== G.turn && G.P[p].deck.length >= 2 && G.P[p].hand.some(x => x !== c && isMonarchST(x)),
+    act: async (G, p, c) => {
+      const msts = G.P[p].hand.filter(x => x !== c && isMonarchST(x));
+      const pay = msts.length === 1 ? msts : await G.pick(p, '選擇手牌 1 張「帝王」魔陷送去休假區', msts, 1, 1, true, { tag: 'cost' });
+      if (!pay) return null;
+      return {
+        async cost() { G.markPT(p, 'pantheism1'); G.log(G.who(p) + ' 將 ' + nm(pay[0]) + ' 送去休假區'); G.sendGY(pay[0]); },
+        async resolve() { G.draw(p, 2); }
+      };
+    }
+  },
+  tenacity: {
+    tags: ['search'],
+    cond: (G, p) => !G.oncePT(p, 'tenacity') && G.noAdd !== G.turn && G.P[p].hand.some(isMonarchStat) && G.P[p].deck.some(isMonarchST),
+    act: async (G, p) => {
+      const hs = G.P[p].hand.filter(isMonarchStat);
+      const rev = hs.length === 1 ? hs : await G.pick(p, '選擇手牌 1 位攻2400+/守1000 同仁展示', G.uniq(hs), 1, 1, true, { tag: 'revive' });
+      if (!rev) return null;
+      return {
+        async cost() { G.markPT(p, 'tenacity'); G.log(G.who(p) + ' 展示了手牌的 ' + nm(rev[0])); },
+        async resolve() {
+          const cs = G.P[p].deck.filter(isMonarchST); if (!cs.length) return;
+          const t = await G.pick(p, '從牌組選擇 1 張「帝王」魔陷加入手牌', G.uniq(cs), 1, 1, false, { tag: 'search' });
+          if (G.deckToHand(t[0], p)) { G.shuffle(G.P[p].deck); G.log(G.who(p) + ' 將 ' + nm(t[0]) + ' 加入手牌'); }
+        }
+      };
+    }
+  },
+  stormforth: {
+    cond: (G, p) => !G.oncePT(p, 'stormforth'),
+    act: async (G, p) => ({
+      async cost() { G.markPT(p, 'stormforth'); },
+      async resolve() { G.stormforth[p] = G.turn; G.log(G.who(p) + ' 此回合可解放對方場上 1 位同仁進行 1 次上級出勤'); }
+    })
+  },
+  domain: { cond: () => true, act: async () => ({ async resolve() { return true; } }) },
+  fossildig: {
+    tags: ['search'],
+    cond: (G, p) => G.noAdd !== G.turn && G.P[p].deck.some(x => x.d.kind === 'm' && x.d.type === '野性派' && x.d.lvl <= 6),
+    act: async (G, p) => ({
+      async resolve() {
+        const cs = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.type === '野性派' && x.d.lvl <= 6); if (!cs.length) return;
+        const t = await G.pick(p, '從牌組選擇 1 位等級 6 以下的野性派同仁加入手牌', G.uniq(cs), 1, 1, false, { tag: 'search' });
+        if (G.deckToHand(t[0], p)) { G.shuffle(G.P[p].deck); G.log(G.who(p) + ' 將 ' + nm(t[0]) + ' 加入手牌'); }
+      }
+    })
+  },
+  doubevo: {
+    tags: ['gybanish', 'ssdeck'],
+    cond: (G, p) => {
+      if (G.oncePT(p, 'doubevo') || G.kycooBlocks(p) || G.freeM(p) < 0 || G.noSum[p] === G.turn) return false;
+      const pool = G.P[p].hand.concat(G.P[p].gy);
+      if (!pool.some(x => x.d.kind === 'm' && x.d.type === '野性派')) return false;
+      if (!pool.some(x => x.d.kind === 'm' && x.d.type !== '野性派')) return false;
+      return G.P[p].hand.concat(G.P[p].deck).some(x => x.d.kind === 'm' && x.d.type === '野性派' && x.d.lvl >= 7 && G.typeOK(p, x) && G.ancSSOK(p, x));
+    },
+    act: async (G, p) => {
+      const pool = G.P[p].hand.concat(G.P[p].gy);
+      const dinos = pool.filter(x => x.d.kind === 'm' && x.d.type === '野性派');
+      const others = pool.filter(x => x.d.kind === 'm' && x.d.type !== '野性派');
+      const p1 = dinos.length === 1 ? dinos : await G.pick(p, '選擇手牌・休假區 1 位野性派同仁辭退', dinos, 1, 1, true, { tag: 'doubevoCost' });
+      if (!p1) return null;
+      const p2 = others.length === 1 ? others : await G.pick(p, '選擇手牌・休假區 1 位野性派以外的同仁辭退', others, 1, 1, true, { tag: 'doubevoCost' });
+      if (!p2) return null;
+      return {
+        async cost() { G.markPT(p, 'doubevo'); G.log(G.who(p) + ' 辭退了 ' + nm(p1[0]) + ' 與 ' + nm(p2[0])); G.banish(p1[0]); G.banish(p2[0]); },
+        async resolve() {
+          if (G.freeM(p) < 0 || G.noSum[p] === G.turn) return;
+          const hs = G.P[p].hand.filter(x => x.d.kind === 'm' && x.d.type === '野性派' && x.d.lvl >= 7 && G.typeOK(p, x) && G.ancSSOK(p, x));
+          const ds = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.type === '野性派' && x.d.lvl >= 7 && G.typeOK(p, x) && G.ancSSOK(p, x));
+          const all = hs.concat(G.uniq(ds));
+          if (!all.length) return;
+          const t = all.length === 1 ? all : await G.pick(p, '從手牌・牌組選擇 1 位等級 7 以上的野性派同仁無視出勤條件特殊出勤', all, 1, 1, false, { tag: 'revive' });
+          const fromDk = t[0].loc === 'deck';
+          G.ignoreSS = true; await G.ssChoose(t[0], p); G.ignoreSS = false;
+          if (fromDk) G.shuffle(G.P[p].deck);
+        }
+      };
+    }
+  },
+  lostworld: { cond: () => true, act: async () => ({ async resolve() { return true; } }) },
+  diagram: { cond: () => true, act: async () => ({ async resolve() { return true; } }) },
+  heritage: { cond: () => true, act: async () => ({ async resolve() { return true; } }) },
+  disciples: { cond: () => true, act: async () => ({ async resolve() { return true; } }) },
+  tdreturn: {
+    cond: () => true,
+    act: async (G, p, c) => {
+      if ((tdReturn1Cond(G, p) || tdReturn2Cond(G, p)) && await G.yesno(p, '翻開同時發動「奶茶機復活案」的效果嗎？', 191, 'tdreturn')) {
+        const r = await tdReturnAct(G, p, c, true);
+        if (r) return r;
+      }
+      return { async resolve() { return true; } };
+    }
+  },
+  tdapoc: {
+    cond: () => true,
+    act: async (G, p, c) => {
+      if ((tdApoc1Cond(G, p, c) || tdApoc2Cond(G, p)) && await G.yesno(p, '翻開同時發動「均質機緊急止血」的效果嗎？', 192, 'tdapoc')) {
+        const r = await tdApocAct(G, p, c, true);
+        if (r) return r;
+      }
+      return { async resolve() { return true; } };
+    }
+  },
+  eldland: { cond: () => true, act: async () => ({ async resolve() { return true; } }) },
+  sanguine: {
+    tags: ['ssdeck', 'gyss'],
+    cond: (G, p) => {
+      if (G.oncePT(p, 'sanguine1') || G.freeM(p) < 0) return false;
+      const hasBoss = G.mon(p).some(m => m.fu && isEldlich(m));
+      return G.P[p].deck.concat(G.P[p].gy).some(x => x.d.kind === 'm' && x.d.type === '西趴派' && (hasBoss || isEldlich(x)) && G.canSS(p, x));
+    },
+    act: async (G, p) => ({
+      async cost() { G.markPT(p, 'sanguine1'); },
+      async resolve() {
+        if (G.freeM(p) < 0) return;
+        const hasBoss = G.mon(p).some(m => m.fu && isEldlich(m));
+        const gy = G.P[p].gy.filter(x => x.d.kind === 'm' && x.d.type === '西趴派' && (hasBoss || isEldlich(x)) && G.canSS(p, x));
+        const dk = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.type === '西趴派' && (hasBoss || isEldlich(x)) && G.canSS(p, x));
+        const pool = gy.concat(G.uniq(dk)); if (!pool.length) return;
+        const t = pool.length === 1 ? pool : await G.pick(p, '從牌組・休假區選擇 1 位西趴派同仁特殊出勤', pool, 1, 1, false, { tag: 'revive' });
+        const fromDk = t[0].loc === 'deck';
+        await G.ssChoose(t[0], p);
+        if (fromDk) G.shuffle(G.P[p].deck);
+      }
+    })
+  },
+  blackelix: {
+    tags: ['ssdeck', 'gyss'],
+    cond: (G, p) => {
+      if (G.oncePT(p, 'blackelix1') || G.freeM(p) < 0) return false;
+      const hasBoss = G.mon(p).some(m => m.fu && isEldlich(m));
+      return G.P[p].deck.concat(G.P[p].gy).some(x => x.d.kind === 'm' && x.d.type === '西趴派' && (hasBoss || isEldlich(x)) && G.canSS(p, x));
+    },
+    act: async (G, p) => ({
+      async cost() { G.markPT(p, 'blackelix1'); },
+      async resolve() {
+        if (G.freeM(p) < 0) return;
+        const hasBoss = G.mon(p).some(m => m.fu && isEldlich(m));
+        const gy = G.P[p].gy.filter(x => x.d.kind === 'm' && x.d.type === '西趴派' && (hasBoss || isEldlich(x)) && G.canSS(p, x));
+        const dk = G.P[p].deck.filter(x => x.d.kind === 'm' && x.d.type === '西趴派' && (hasBoss || isEldlich(x)) && G.canSS(p, x));
+        const pool = gy.concat(G.uniq(dk)); if (!pool.length) return;
+        const t = pool.length === 1 ? pool : await G.pick(p, '從牌組・休假區選擇 1 位西趴派同仁守備特殊出勤', pool, 1, 1, false, { tag: 'revive' });
+        const fromDk = t[0].loc === 'deck';
+        G.ssFromGY(t[0], p, 'def');
+        if (fromDk) G.shuffle(G.P[p].deck);
+      }
+    })
+  },
+  whiteelix: {
+    tags: ['gyss'],
+    cond: (G, p) => !G.oncePT(p, 'whiteelix1') && G.freeM(p) >= 0 &&
+      G.P[p].hand.concat(G.P[p].gy).some(x => x.d.kind === 'm' && x.d.type === '西趴派' && G.canSS(p, x)),
+    act: async (G, p) => ({
+      async cost() { G.markPT(p, 'whiteelix1'); },
+      async resolve() {
+        if (G.freeM(p) < 0) return;
+        const pool = G.P[p].hand.concat(G.P[p].gy).filter(x => x.d.kind === 'm' && x.d.type === '西趴派' && G.canSS(p, x));
+        if (!pool.length) return;
+        const t = pool.length === 1 ? pool : await G.pick(p, '從手牌・休假區選擇 1 位西趴派同仁特殊出勤', pool, 1, 1, false, { tag: 'revive' });
+        await G.ssChoose(t[0], p);
+      }
+    })
+  },
+  conq: trapMonFX('conq', async (G, p, c) => {
+    const foes = G.mon(1 - p).concat(G.st(1 - p)).filter(x => x.fu);
+    if (!foes.length) return;
+    if (await G.yesno(p, '場上有「黃金大老闆」，要破壞對方場上 1 張表側表示卡嗎？', c.img, 'conqPop')) {
+      const tg = foes.length === 1 ? foes : await G.pick(p, '選擇對方場上 1 張表側表示卡破壞', foes, 1, 1, false, { tag: 'removeMon' });
+      if (G.onField(tg[0]) && tg[0].fu) G.destroy(tg[0]);
+    }
+  }),
+  huaq: trapMonFX('huaq', async (G, p, c) => {
+    const ogy = G.P[1 - p].gy;
+    if (!ogy.length || G.kycooBlocks(p)) return;
+    if (await G.yesno(p, '場上有「黃金大老闆」，要辭退對方休假區 1 張卡嗎？', c.img, 'huaqBan')) {
+      const tg = ogy.length === 1 ? [ogy[0]] : await G.pick(p, '選擇對方休假區 1 張卡辭退', ogy, 1, 1, false, { tag: 'faith' });
+      const x = tg && tg[0];
+      if (x && x.loc === 'gy') { G.banish(x); G.log(nm(c) + ' 辭退了對方休假區的 ' + nm(x)); }
+    }
+  }),
+  guardg: trapMonFX('guardg', async (G, p, c) => {
+    const foes = G.mon(1 - p).filter(m => m.fu);
+    if (!foes.length) return;
+    if (await G.yesno(p, '場上有「黃金大老闆」，要讓對方 1 位同仁攻擊力變成 0 嗎？', c.img, 'guardgZero')) {
+      const tg = foes.length === 1 ? foes : await G.pick(p, '選擇對方場上 1 位表側同仁（攻擊力變成 0）', foes, 1, 1, false, { tag: 'removeMon' });
+      if (tg[0].loc === 'mz' && tg[0].fu && !G.monUnaffected(tg[0], G.curLink)) {
+        tg[0].atkZeroTurn = G.turn; G.log(nm(c) + '：' + nm(tg[0]) + ' 的攻擊力直到回合結束變成 0');
+      }
+    }
+  }),
+  goldenland: {
+    cond: (G, p, c, ctx, links) => links && links.length > 0 && links[links.length - 1].p !== p &&
+      G.mon(p).some(m => m.fu && isEldlich(m)) && G.mon(p).some(m => m.fu && m.d.type === '西趴派'),
+    act: async (G, p, c, ctx, links) => {
+      const target = links[links.length - 1];
+      const tribs = G.mon(p).filter(m => m.fu && m.d.type === '西趴派');
+      const pay = tribs.length === 1 ? tribs : await G.pick(p, '選擇我方場上 1 位西趴派同仁解放', tribs, 1, 1, true, { tag: 'tribute' });
+      if (!pay) return null;
+      return {
+        async cost() { G.log(G.who(p) + ' 解放了 ' + nm(pay[0])); G.sendGY(pay[0]); G.cleanup(); },
+        async resolve() {
+          target.negated = true;
+          G.log(nm(c) + '：' + target.label + ' 的發動無效並破壞');
+          if (G.onField(target.card)) G.destroy(target.card);
+        }
+      };
+    }
+  }
+});
+
+/* 電腦練習用的牌組（10 副合規牌組） */
 const AI_DECKS = [
   DEFAULT_DECK,
   // 1: 蒸汽智謀牌組
@@ -3292,9 +4563,17 @@ const AI_DECKS = [
   [138, 138, 139, 139, 140, 141, 143, 144, 145, 146, 147, 147, 148, 164, 164,
     5, 18, 45, 47, 16,
     150, 151, 152, 153, 154, 155, 156, 157, 158, 160, 22, 31, 58, 33,
-    161, 162, 163, 34, 36, 62]
+    161, 162, 163, 34, 36, 62],
+  // 6: 帝王王朝牌組
+  [165, 165, 166, 166, 167, 167, 168, 168, 169, 169, 169, 170, 170, 170, 171, 171, 171, 172, 172, 172, 173, 173, 174, 174, 77, 77, 76, 51, 85, 86, 22, 55, 57, 53, 94, 96, 25, 60, 34, 35],
+  // 7: 業務恐龍牌組
+  [175, 176, 176, 177, 177, 178, 178, 178, 179, 179, 179, 180, 181, 181, 182, 183, 4, 4, 5, 12, 13, 14, 85, 22, 29, 31, 33, 58, 96, 34, 36, 36, 37, 38, 62, 63, 2, 3, 6, 8],
+  // 8: 奶茶機專案牌組
+  [184, 185, 185, 185, 186, 186, 187, 187, 188, 189, 190, 190, 190, 191, 191, 192, 192, 4, 4, 5, 12, 13, 14, 85, 22, 29, 31, 33, 58, 96, 34, 36, 36, 37, 38, 62, 63, 3, 6, 8],
+  // 9: 黃金年終牌組
+  [193, 194, 195, 196, 197, 198, 199, 200, 201, 47, 47, 71, 71, 11, 12, 13, 14, 4, 4, 3, 7, 9, 10, 15, 16, 17, 19, 22, 29, 31, 33, 58, 34, 36, 36, 37, 38, 62, 6, 8]
 ];
-const AI_DECK_NAMES = ['封王預設牌組', '蒸汽智謀牌組', '帝王技術牌組', '老機台牌組', '12月新增牌組', '鍊金術士牌組'];
+const AI_DECK_NAMES = ['封王預設牌組', '蒸汽智謀牌組', '帝王技術牌組', '老機台牌組', '12月新增牌組', '鍊金術士牌組', '帝王王朝牌組', '業務恐龍牌組', '奶茶機專案牌組', '黃金年終牌組'];
 const api = { Duel, D, TYPES, GameOver, validDeck, DEFAULT_DECK, CARD_IDS, TOKEN_IDS, isCardId, AI_DECKS, AI_DECK_NAMES, LIMIT, maxCopies, HANDFX: [...HANDFX] };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FW = api;
 })(typeof window !== 'undefined' ? window : globalThis);

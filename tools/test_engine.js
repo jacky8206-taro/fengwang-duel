@@ -63,9 +63,10 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
   console.log('=== 封王決鬥引擎回歸測試 ===');
 
   await test('1. 基本資料完整性：CARD_IDS / TOKEN_IDS / AI_DECKS / HARD_DECKS / LIMIT', async () => {
-    assert.strictEqual(FW.CARD_IDS.length, 155, '應有 155 張可組牌卡片（移除 142／149／159、新增 164）');
-    assert.strictEqual(FW.TOKEN_IDS.length, 6, '應有 6 張衍生物');
+    assert.strictEqual(FW.CARD_IDS.length, 192, '應有 192 張可組牌卡片（含 165–201 新卡）');
+    assert.strictEqual(FW.TOKEN_IDS.length, 7, '應有 7 張衍生物');
     assert.ok(FW.TOKEN_IDS.includes(137), 'TOKEN_IDS 應含 137 班次表衍生物');
+    assert.ok(FW.TOKEN_IDS.includes(202), 'TOKEN_IDS 應含 202 幼龍衍生物');
     assert.strictEqual(FW.isCardId(136), true);
     assert.strictEqual(FW.isCardId(137), false, '137 衍生物不可進主牌組');
     assert.strictEqual(FW.isCardId(138), true);
@@ -73,17 +74,22 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     assert.strictEqual(FW.isCardId(149), false, '149 醜小白們出動! 應已移除');
     assert.strictEqual(FW.isCardId(159), false, '159 鍊金術大決戰應已移除');
     assert.strictEqual(FW.isCardId(164), true, '164 雞腿鍊金術士應為合法卡片');
-    assert.strictEqual(FW.AI_DECKS.length, 6, 'AI_DECKS 應有 6 副');
+    assert.strictEqual(FW.isCardId(165), true);
+    assert.strictEqual(FW.isCardId(201), true);
+    assert.strictEqual(FW.isCardId(202), false, '202 幼龍衍生物不可進主牌組');
+    assert.strictEqual(FW.AI_DECKS.length, 10, 'AI_DECKS 應有 10 副');
     assert.strictEqual(FW.AI_DECKS.length, FW.AI_DECK_NAMES.length, 'AI 牌組與名稱數需一致');
-    assert.strictEqual(FWAI.HARD_DECKS.length, FW.AI_DECKS.length, 'HARD_DECKS 與 AI_DECKS 數需一致');
+    assert.strictEqual(FWAI.HARD_DECKS.length, 6, 'HARD_DECKS 維持 6 副');
     for (let i = 0; i < FW.AI_DECKS.length; i++) {
       assert.strictEqual(FW.validDeck(FW.AI_DECKS[i]), true, 'AI_DECKS[' + i + '] 必須合規');
+    }
+    for (let i = 0; i < FWAI.HARD_DECKS.length; i++) {
       assert.strictEqual(FW.validDeck(FWAI.HARD_DECKS[i]), true, 'HARD_DECKS[' + i + '] 必須合規');
     }
-    for (const id of [23, 123, 127, 129, 132, 134, 136, 146, 151, 152, 153, 158, 161, 162]) assert.strictEqual(FW.maxCopies(id), 1, id + ' 應為限 1');
-    for (const id of [114, 124, 125, 128, 131, 133, 135, 140, 143, 144, 147, 154, 155, 156, 163]) assert.strictEqual(FW.maxCopies(id), 2, id + ' 應為限 2');
-    for (const id of [126, 130, 138, 139, 164]) assert.strictEqual(FW.maxCopies(id), 3, id + ' 應為無限制');
-    assert.ok(Array.isArray(FW.HANDFX) && ['ash', 'fuwalos', 'purulia', 'belle', 'dmmana', 'dmkuri'].every(k => FW.HANDFX.includes(k)) && !FW.HANDFX.includes('dmkuris'), 'HANDFX 應含現役手坑且不含已移除的 dmkuris');
+    for (const id of [23, 123, 127, 129, 132, 134, 136, 146, 151, 152, 153, 158, 161, 162, 175, 180, 182, 183, 184, 188, 189, 193, 194, 201]) assert.strictEqual(FW.maxCopies(id), 1, id + ' 應為限 1');
+    for (const id of [114, 124, 125, 128, 131, 133, 135, 140, 143, 144, 147, 154, 155, 156, 163, 165, 166, 167, 168, 173, 176, 177, 181, 186, 187, 191, 192, 195, 196, 197]) assert.strictEqual(FW.maxCopies(id), 2, id + ' 應為限 2');
+    for (const id of [126, 130, 138, 139, 164, 169, 170, 171, 172, 174, 178, 179, 185, 190, 198, 199, 200]) assert.strictEqual(FW.maxCopies(id), 3, id + ' 應為無限制');
+    assert.ok(Array.isArray(FW.HANDFX) && ['ash', 'fuwalos', 'purulia', 'belle', 'dmmana', 'dmkuri', 'ehther', 'misc'].every(k => FW.HANDFX.includes(k)) && !FW.HANDFX.includes('dmkuris'), 'HANDFX 應含現役手坑與 165/177');
   });
 
   await test('2. 通常出勤一回合一次與 view.nsUsed 狀態同步', async () => {
@@ -669,7 +675,7 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     assert.strictEqual(dark.atkCnt, 2);
   });
 
-  await test('22. deck.js 牌組代碼 FW6 往返一致與舊版 FW／FW2／FW3／FW4／FW5 相容匯入', async () => {
+  await test('22. deck.js 牌組代碼 FW7 往返一致與舊版 FW／FW2／FW3／FW4／FW5／FW6 相容匯入', async () => {
     const fs = require('fs');
     const vm = require('vm');
     const cardsSrc = fs.readFileSync(path.join(ROOT, 'cards.js'), 'utf8');
@@ -687,15 +693,15 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     vm.runInNewContext(cardsSrc, sandbox);
     vm.runInNewContext(deckSrc, sandbox);
     const DK = sandbox.window.FWDECK;
-    // 1) FW6 匯出與還原（全部 6 副 AI 牌組，含 164 雞腿鍊金術士）
+    // 1) FW7 匯出與還原（全部 10 副 AI 牌組，含 165–201 四軸新卡）
     for (let i = 0; i < FW.AI_DECKS.length; i++) {
       const orig = FW.AI_DECKS[i].slice().sort((a, b) => a - b);
       const code = DK.codeOf(orig);
-      assert.ok(code.startsWith('FW6-'), '匯出一律產生 FW6- 開頭：' + code);
+      assert.ok(code.startsWith('FW7-'), '匯出一律產生 FW7- 開頭：' + code);
       const back = Array.from(DK.parseCode(code));
-      assert.deepStrictEqual(back, orig, 'FW6 還原 AI_DECKS[' + i + '] 應完全一致');
+      assert.deepStrictEqual(back, orig, 'FW7 還原 AI_DECKS[' + i + '] 應完全一致');
     }
-    // 2) 舊版 FW / FW2 / FW3 / FW4 / FW5 手動編碼解碼驗證（舊 FW5 含已移除之 142/149/159 須自動過濾）
+    // 2) 舊版 FW / FW2 / FW3 / FW4 / FW5 / FW6 手動編碼解碼驗證
     const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
     const encOld = (ids, cards, prefix, grp) => {
       const n = {}; cards.forEach(i => { n[i] = Math.min(3, (n[i] || 0) + 1); });
@@ -709,16 +715,19 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     const v3 = FW.CARD_IDS.filter(i => i <= 122);
     const v4 = FW.CARD_IDS.filter(i => i <= 136);
     const v5 = []; for (let i = 1; i <= 163; i++) if ((i < 41 || i > 44) && i !== 105 && i !== 137) v5.push(i);
+    const v6 = FW.CARD_IDS.filter(i => i <= 164);
     const c1 = encOld(v1, FW.AI_DECKS[0], 'FW-', 4);
     const c2 = encOld(v2, FW.AI_DECKS[1], 'FW2-', 5);
     const c3 = encOld(v3, [106,106,107,108,109,110,110,110,111,111,112,112,113,114,114,115,66,66,65,85,116,116,117,117,118,119,120,120,22,55,54,57,25,26,121,121,122,60,34,35], 'FW3-', 5);
     const c4 = encOld(v4, FW.AI_DECKS[4], 'FW4-', 5);
     const c5 = encOld(v5, [138, 139, 142, 149, 159, 161], 'FW5-', 5);
+    const c6 = encOld(v6, FW.AI_DECKS[5], 'FW6-', 5);
     assert.deepStrictEqual(Array.from(DK.parseCode(c1)), FW.AI_DECKS[0].slice().sort((a, b) => a - b), '舊版 FW- 須能正確匯入');
     assert.deepStrictEqual(Array.from(DK.parseCode(c2)), FW.AI_DECKS[1].slice().sort((a, b) => a - b), '舊版 FW2- 須能正確匯入');
     assert.strictEqual(DK.parseCode(c3).length, 40, '舊版 FW3- 須能正確匯入 40 張');
     assert.deepStrictEqual(Array.from(DK.parseCode(c4)), FW.AI_DECKS[4].slice().sort((a, b) => a - b), '舊版 FW4- 須能正確匯入');
     assert.deepStrictEqual(Array.from(DK.parseCode(c5)), [138, 139, 161], '舊版 FW5- 須能正確匯入並自動略過已移除之 142/149/159');
+    assert.deepStrictEqual(Array.from(DK.parseCode(c6)), FW.AI_DECKS[5].slice().sort((a, b) => a - b), '舊版 FW6- 須能正確匯入');
   });
 
   await test('23. 觀戰串流：同一 seed／牌組／ans「分批餵入」與「一次全部餵入」結果完全一致', async () => {
@@ -1570,6 +1579,308 @@ async function runAIvsAI(deck0, deck1, seed, first = 0) {
     await C.syncDown();
     assert.strictEqual(store.has('fwduel-decks'), false, '切換至全新帳號時不得繼承上一位帳號的本機牌組');
     assert.strictEqual('fwduel-decks' in (db.get('uid-C-new').data || {}), false, '全新帳號雲端不得被上一位帳號牌組汙染');
+  });
+
+  // 輔助：快速建立指定初始狀態的無頭 Duel，並以自訂 ask 自動應答
+  function mkDuel165(d0, d1, askFn) {
+    const io = {
+      notify() {},
+      async ask(p, req) {
+        if (askFn) { const r = await askFn(p, req); if (r !== undefined) return r; }
+        if (req.kind === 'yesno') return 'y';
+        if (req.kind === 'response') return 'pass';
+        if (req.kind === 'choice') return req.opts[0].id;
+        if (req.kind === 'pick') {
+          if (req.tag === 'removeMon' || req.tag === 'removeST') {
+            const foe = req.opts.find(o => !o.mine);
+            if (foe) return req.multi ? [foe.id] : foe.id;
+          }
+          if (req.multi) {
+            const n = req.tag === 'tribute' ? Math.min(req.need || req.max, req.opts.length) : req.min;
+            return req.opts.slice(0, n).map(o => o.id);
+          }
+          return req.opts[0].id;
+        }
+        return req.opts[req.opts.length - 1].id;
+      }
+    };
+    const G = new FW.Duel(io, { decks: [d0 || FW.AI_DECKS[6], d1 || FW.AI_DECKS[0]], first: 0, rng: FWREPLAY.rng(20261217) });
+    G.turn = 2; G.tp = 0; G.phase = 'main1';
+    return G;
+  }
+
+  await test('39. 新機制 1–4＋帝王軸（165–174）：tributed 減祭品、173 借刀殺人、174 降星與加攻、effectTribute、165–172 全效果', async () => {
+    const G = mkDuel165(FW.AI_DECKS[6], FW.AI_DECKS[0], (p, req) => {
+      if (req.kind === 'pick' && req.tag === 'tribute') return req.multi ? [req.opts[0].id] : req.opts[0].id;
+      if (req.kind === 'choice' && req.tag === 'erebusZone') return 'field';
+      return undefined;
+    });
+    // 1) tributed 旗標＋165 減祭品：先讓 167 邪帝上級出勤（用 169 當祭品），確認 tributed=true 且 167 辭退對方闇怪給 1000 傷害
+    const oppDark = G.mk(16, 1); G.place(oppDark, 1, 'mz', 0); oppDark.fu = true;
+    const edea = G.mk(169, 0); G.place(edea, 0, 'mz', 0); edea.fu = true;
+    const caius = G.mk(167, 0); G.moveTo(caius, 'hand');
+    await G.doNormal(0, caius, false, false);
+    assert.strictEqual(caius.tributed, true, '167 上級出勤後應記為 tributed');
+    assert.strictEqual(oppDark.loc, 'rm', '167① 應辭退場上 1 張卡');
+    assert.strictEqual(G.P[1].lp, 7000, '167① 辭退闇屬性同仁應給予 1000 傷害');
+    // 2) 165 大帝CEO 可只解放 1 位 tributed 同仁（caius），並觸發 165① 堆 2 帝王魔陷＋牌組特召 1 位攻2400+/守1000
+    const ehther = G.mk(165, 0); G.moveTo(ehther, 'hand');
+    assert.strictEqual(G.tribVal(caius, ehther), 2, 'tributed 同仁對 165 應算 2 祭品');
+    assert.strictEqual(G.canTribute(0, ehther), true);
+    G.nsUsed = false;
+    await G.doNormal(0, ehther, false, false);
+    assert.strictEqual(ehther.loc, 'mz');
+    assert.ok(G.mon(0).some(m => m !== ehther && m.endReturn === G.turn), '165① 應從牌組特召 1 位帝王同仁並標記結束階段回手');
+    // 3) 174 總部領域②：手牌 Lv8 降 2 級 → tribNeed 由 2 變 1；174① 上級怪打怪 +800
+    const dom = G.mk(174, 0); G.place(dom, 0, 'sz', 0); dom.fu = true;
+    const ereb = G.mk(166, 0); G.moveTo(ereb, 'hand');
+    assert.strictEqual(G.tribNeed(ereb, 0), 2);
+    const rDom = await G.doAction(0, { k: 'stign', u: dom.uid, i: 174 }, dom);
+    assert.strictEqual(G.lvl(ereb), 6, '174② 應讓手牌等級 8 降至 6');
+    assert.strictEqual(G.tribNeed(ereb, 0), 1, '174② 降級後只需 1 祭品');
+    // 4) 173 借刀殺人：解放對方 1 位同仁上級出勤 166 冥帝並觸發 166① 洗回對方卡，用完即清
+    const oppM = G.mk(5, 1); G.place(oppM, 1, 'mz', 0); oppM.fu = true;
+    const oppM2 = G.mk(5, 1); G.place(oppM2, 1, 'mz', 1); oppM2.fu = true;
+    const sf = G.mk(173, 0); G.moveTo(sf, 'hand');
+    await G.doAction(0, { k: 'act', u: sf.uid, i: 173 }, sf);
+    assert.strictEqual(G.stormforth[0], G.turn, '173 應開啟借刀殺人旗標');
+    // 清空我方怪獸區，純靠對方怪解放出 166！
+    G.mon(0).forEach(m => G.sendGY(m));
+    assert.strictEqual(G.canTribute(0, ereb), true, '173 應允許解放對方同仁');
+    await G.effectTribute(0, ereb);
+    assert.strictEqual(ereb.loc, 'mz', '166 應成功解放對方同仁上級出勤');
+    assert.strictEqual(G.stormforth[0], -1, '173 用掉一次後應立即清除');
+    // 5) 168 風帝副理① 彈回牌組頂、169①②、170①②（不疊加 extraTS）、171①②、172①、166②、165② 對方回合 effectTribute
+    const raiza = G.mk(168, 0); G.moveTo(raiza, 'hand');
+    const oppTop = G.mk(2, 1); G.place(oppTop, 1, 'mz', 2); oppTop.fu = true;
+    await G.effectTribute(0, raiza);
+    assert.strictEqual(G.P[1].deck[G.P[1].deck.length - 1], oppTop, '168① 應將對象放回牌組最上方');
+    const edea2 = G.mk(169, 0); G.moveTo(edea2, 'hand'); G.nsUsed = false;
+    await G.doNormal(0, edea2, false, false);
+    assert.ok(G.mon(0).some(m => m.img === 170), '169① 應從牌組守備特召 170');
+    assert.strictEqual(G.extraTS[0].t, G.turn, '170① 應賦予本回合追加上級出勤');
+    // 171① 抽 2、171② 墓地辭退檢索、169② 送墓回收辭退區帝王魔陷、172① 展示檢索、166② 墓地回收、170② 墓地復活
+    const pan = G.mk(171, 0); G.moveTo(pan, 'hand');
+    const ten = G.mk(172, 0); G.moveTo(ten, 'hand');
+    const h0 = G.P[0].hand.length;
+    await G.doAction(0, { k: 'act', u: pan.uid, i: 171 }, pan);
+    assert.strictEqual(G.P[0].hand.length, h0, '171① 丟1抽2手牌數應不變（消耗自身+1丟，抽2）');
+    const panGy = G.P[0].gy.find(x => x.img === 171);
+    await G.doAction(0, { k: 'gyign', u: panGy.uid, i: 171 }, panGy);
+    assert.strictEqual(panGy.loc, 'rm', '171② 應辭退自身並從牌組選3讓對方挑1');
+    G.sendGY(edea2); await G.runTrigs();
+    assert.strictEqual(panGy.loc, 'hand', '169② 送墓應可回收辭退區帝王魔陷');
+    const eidosGy = G.mk(170, 0); G.sendGY(eidosGy);
+    await G.doAction(0, { k: 'gyign', u: eidosGy.uid, i: 170 }, eidosGy);
+    assert.strictEqual(eidosGy.loc, 'rm', '170② 應辭退自身並復活 169');
+    const ten2 = G.mk(172, 0); G.moveTo(ten2, 'hand');
+    const mHand = G.mk(167, 0); G.moveTo(mHand, 'hand');
+    await G.doAction(0, { k: 'act', u: ten2.uid, i: 172 }, ten2);
+    const erebGy = G.mk(166, 0); G.sendGY(erebGy);
+    const mstHand = G.mk(173, 0); G.moveTo(mstHand, 'hand');
+    const hBefore166 = G.P[0].hand.length;
+    await G.doAction(0, { k: 'gyign', u: erebGy.uid, i: 166 }, erebGy);
+    assert.strictEqual(G.oncePT(0, 'erebus2'), true, '166② 應已發動');
+    assert.strictEqual(G.P[0].hand.length, hBefore166, '166② 應捨棄1張帝王魔陷並回收1位攻2400+/守1000同仁');
+    // 165② 對方主要階段手牌二速上級出勤
+    G.tp = 1; G.phase = 'main1';
+    const ehther2 = G.mk(165, 0); G.moveTo(ehther2, 'hand');
+    const mstGy = G.mk(171, 0); G.sendGY(mstGy);
+    const fopts = G.fastOpts(0, { type: 'open' }, []);
+    assert.ok(fopts.includes(ehther2), '165② 在對方主要階段應可從手牌發動');
+  });
+
+  await test('40. 業務恐龍軸（175–183＋202）：175 手牌特召／全體蓋卡／裏側1000送墓、176–183 全效果與 202 衍生物', async () => {
+    const G = mkDuel165(FW.AI_DECKS[7], FW.AI_DECKS[0], (p, req) => {
+      if (req.kind === 'choice' && req.tag === 'oviMode') return 'hand';
+      if (req.kind === 'choice' && req.tag === 'miscLvl') return '2';
+      if (req.kind === 'pick' && req.tag === 'uctBoom') { const b = req.opts.find(o => o.i === 178 || o.i === 179); return b ? b.id : req.opts[0].id; }
+      if (req.kind === 'pick' && req.tag === 'oviPop') { const b = req.opts.find(o => o.i === 178 || o.i === 179); return b ? b.id : req.opts[0].id; }
+      if (req.kind === 'pick' && req.tag === 'revive') { const u = req.opts.find(o => o.i === 175); if (u) return u.id; }
+      return undefined;
+    });
+    // 1) 181 老客戶回購調查檢索、183 行銷部減攻(-500)＋生 202 幼龍衍生物＋取對象保護＋代破炸牌組幼龍觸發 178/179
+    const fd = G.mk(181, 0); G.moveTo(fd, 'hand');
+    await G.doAction(0, { k: 'act', u: fd.uid, i: 181 }, fd);
+    const lw = G.mk(183, 0); G.place(lw, 0, 'sz', 0); lw.fu = true;
+    const oppNonDino = G.mk(5, 1); G.place(oppNonDino, 1, 'mz', 0); oppNonDino.fu = true;
+    assert.strictEqual(G.atk(oppNonDino), FW.D[5].atk - 500, '183① 應讓非野性派攻擊力下降 500');
+    assert.strictEqual(G.def(oppNonDino), FW.D[5].def - 500, '183① 應讓非野性派守備力下降 500');
+    const ovi = G.mk(176, 0); G.moveTo(ovi, 'hand');
+    await G.doNormal(0, ovi, false, false);
+    const tok = G.mon(1).find(m => m.img === 202);
+    assert.ok(tok, '183② 應在對方場上守備特召 202 幼龍衍生物');
+    assert.strictEqual(G.canTargetMon(1, ovi), false, '183③ 對方場上有衍生物時不能取衍生物外的我方同仁為對象');
+    // 183④ 嘗試破壞衍生物 → 改炸牌組野性派（觸發 178/179），衍生物留場！
+    const resTok = G.destroy(tok);
+    assert.strictEqual(resTok, false, '183④ 應代替破壞讓衍生物留場');
+    assert.strictEqual(tok.loc, 'mz', '衍生物應留在場上');
+    await G.runTrigs();
+    // 2) 176② 炸小角龍復活墓地野性派 + 觸發 178①
+    const baby = G.mk(178, 0); G.place(baby, 0, 'mz', 1); baby.fu = true;
+    const gyDino = G.mk(179, 0); G.sendGY(gyDino);
+    await G.doAction(0, { k: 'ign', u: ovi.uid, i: 176 }, ovi);
+    assert.strictEqual(baby.loc, 'gy', '176② 應破壞場上小角龍');
+    // 3) 177① 手牌保護（主階不受對方效果影響）＋ 177② 墓地辭退特召
+    const misc1 = G.mk(177, 0); G.moveTo(misc1, 'hand');
+    const lMisc = await G.activateCard(0, misc1, { type: 'open' }, []);
+    await G.chain(lMisc, { type: 'open', noResponse: true });
+    assert.strictEqual(G.miscProt[0], G.turn, '177① 應開啟本主要階段野性派抗性');
+    assert.strictEqual(G.monUnaffected(ovi, { p: 1, card: oppNonDino, mon: true }), true, '177① 期間我方野性派不受對方效果影響');
+    G.turn++; // 下一回合測 177②
+    const miscGy = G.mk(177, 0); G.sendGY(miscGy);
+    const dinoGy2 = G.mk(178, 0); G.sendGY(dinoGy2);
+    await G.doAction(0, { k: 'gyign', u: miscGy.uid, i: 177 }, miscGy);
+    assert.strictEqual(miscGy.loc, 'rm', '177② 應辭退自身並從牌組特召對應等級野性派');
+    // 4) 182 我要降8% 無視條件特召 175（不算正規出勤 → 進墓不能 revivable）
+    G.mon(0).forEach(m => G.sendGY(m));
+    const nonDinoGy = G.mk(85, 0); G.sendGY(nonDinoGy);
+    const de = G.mk(182, 0); G.moveTo(de, 'hand');
+    await G.doAction(0, { k: 'act', u: de.uid, i: 182 }, de);
+    const uct = G.mon(0).find(m => m.img === 175);
+    assert.ok(uct, '182 應能無視條件特召 175 究極傳導');
+    assert.strictEqual(uct.proper, false, '182 叫出的 175 不算正規出勤');
+    // 5) 175① 炸手牌幼龍、對方全體變裏側守備（本回合不能反轉）＋ 175③ 攻擊裏側守備怪給 1000 傷害直接送墓
+    const petitH = G.mk(179, 0); G.moveTo(petitH, 'hand');
+    await G.doAction(0, { k: 'ign', u: uct.uid, i: 175 }, uct);
+    assert.strictEqual(oppNonDino.fu, false, '175① 應讓對方表側同仁變成裏側守備');
+    assert.strictEqual(oppNonDino.setTurn, G.turn, '175① 裏側化同仁本回合不能反轉');
+    const lpBefore = G.P[1].lp;
+    G.phase = 'battle'; uct.pos = 'atk';
+    await G.damageStep(0, uct, oppNonDino);
+    assert.strictEqual(G.P[1].lp, lpBefore - 1000, '175③ 攻擊裏側守備怪應給 1000 效果傷害');
+    assert.strictEqual(oppNonDino.loc, 'gy', '175③ 應將裏側守備怪直接送去休假區');
+    // 6) 180 摔角恐龍①②：對方怪較多時手牌特召，解放自己炸對方 1 卡
+    G.mon(0).forEach(m => G.sendGY(m));
+    const oppX = G.mk(5, 1); G.place(oppX, 1, 'mz', 1); oppX.fu = true;
+    const pank = G.mk(180, 0); G.moveTo(pank, 'hand'); G.phase = 'main1';
+    await G.doAction(0, { k: 'ssh', u: pank.uid, i: 180 }, pank);
+    assert.strictEqual(pank.loc, 'mz', '180① 對方怪較多時應可手牌特召');
+    await G.doAction(0, { k: 'ign', u: pank.uid, i: 180 }, pank);
+    assert.strictEqual(pank.loc, 'gy', '180② 應解放自身並破壞對方 1 張卡');
+  });
+
+  await test('41. 新機制 2／3／6＋奶茶機專案軸（184–192）：永續魔陷當祭品、原本種類抗性、188 戰破抗性、192 守備減半與全效果', async () => {
+    const G = mkDuel165(FW.AI_DECKS[8], FW.AI_DECKS[0], (p, req) => {
+      if (req.kind === 'pick' && req.tag === 'tdPopOwn') { const x = req.opts.find(o => o.i === 190); if (x) return x.id; }
+      return undefined;
+    });
+    // 1) 永續魔陷代替祭品（184 解放 1 永續魔法 189 + 1 永續陷阱 191）→ 獲得 s + t 原本種類抗性 + 觸發 189③/191③！
+    const her = G.mk(189, 0); G.place(her, 0, 'sz', 0); her.fu = true;
+    const ret = G.mk(191, 0); G.place(ret, 0, 'sz', 1); ret.fu = true;
+    const oppST = G.mk(34, 1); G.place(oppST, 1, 'sz', 0); oppST.fu = false;
+    const oppM = G.mk(5, 1); G.place(oppM, 1, 'mz', 0); oppM.fu = true;
+    const mp = G.mk(184, 0); G.moveTo(mp, 'hand');
+    assert.strictEqual(G.canTribute(0, mp), true, '184 應可用 2 張表側永續魔陷當祭品');
+    await G.doNormal(0, mp, false, false);
+    assert.strictEqual(mp.loc, 'mz', '184 應成功以永續魔陷上級出勤');
+    assert.ok(mp.immKinds && mp.immKinds.has('s') && mp.immKinds.has('t') && !mp.immKinds.has('m'), '184② 應記錄原本種類抗性 s 與 t');
+    assert.strictEqual(G.monUnaffected(mp, { p: 1, card: G.mk(22, 1), mon: false }), true, '184② 應不受魔法效果影響');
+    assert.strictEqual(G.monUnaffected(mp, { p: 1, card: G.mk(34, 1), mon: false }), true, '184② 應不受陷阱效果影響');
+    assert.strictEqual(G.monUnaffected(mp, { p: 1, card: G.mk(5, 1), mon: true }), false, '184② 仍受未解放的同仁種類影響');
+    assert.strictEqual(oppST.loc, 'gy', '189③ 送墓應破壞場上 1 魔陷');
+    assert.strictEqual(oppM.loc, 'gy', '191③ 送墓應破壞場上 1 同仁');
+    // 2) 188 跨部門協作①：+300 攻守＋每位奶茶機 1 回合 1 次不被戰破；② 炸自家 1 卡檢索奶茶機
+    const diag = G.mk(188, 0); G.place(diag, 0, 'sz', 0); diag.fu = true;
+    assert.strictEqual(G.atk(mp), 2950, '184 具魔法抗性時不受 188① 影響');
+    const maj = G.mk(185, 0); G.place(maj, 0, 'mz', 1); maj.fu = true;
+    assert.strictEqual(G.atk(maj), 2600, '188① 應讓奶茶機同仁攻 +300');
+    assert.strictEqual(G.def(maj), 1800, '188① 應讓奶茶機同仁守 +300');
+    const bigFoe = G.mk(106, 1); G.place(bigFoe, 1, 'mz', 0); bigFoe.fu = true; bigFoe.pos = 'atk';
+    await G.damageStep(1, bigFoe, maj);
+    assert.strictEqual(maj.loc, 'mz', '188① 應讓奶茶機本回合第 1 次不被戰鬥破壞');
+    await G.damageStep(1, bigFoe, maj);
+    assert.strictEqual(maj.loc, 'gy', '188① 同回合第 2 次應正常被戰鬥破壞');
+    const dummyTD = G.mk(190, 0); G.place(dummyTD, 0, 'sz', 2); dummyTD.fu = true;
+    await G.doAction(0, { k: 'stign', u: diag.uid, i: 188 }, diag);
+    // 3) 192① 均質機緊急止血：攻守同時減半（確認 def() 處理 half！）
+    const apoc = G.mk(192, 0); G.place(apoc, 0, 'sz', 1); apoc.fu = true;
+    const dummyTD2 = G.mk(190, 0); G.place(dummyTD2, 0, 'sz', 2); dummyTD2.fu = true;
+    await G.doAction(0, { k: 'stign', u: apoc.uid, i: 192 }, apoc);
+    assert.strictEqual(G.atk(bigFoe), 1500, '192① 應使對方同仁攻擊力減半');
+    assert.strictEqual(G.def(bigFoe), 1500, '192① 應使對方同仁守備力也減半');
+    // 4) 185/186/187② 連鎖對方效果、184③ 對方回合辭退永續魔陷炸卡、189①/190①
+    G.tp = 1; G.phase = 'main1';
+    const ign = G.mk(186, 0); G.place(ign, 0, 'mz', G.freeM(0)); ign.fu = true;
+    const din = G.mk(187, 0); G.place(din, 0, 'mz', G.freeM(0)); din.fu = true;
+    const oppLink = [{ p: 1, card: G.mk(22, 1), mon: false }];
+    const fo = G.fastOpts(0, { type: 'effect' }, oppLink);
+    assert.ok(fo.includes(ign) && fo.includes(din) && fo.includes(mp), '186②、187②、184③ 應於對方回合／連鎖時可發動');
+    const lIgn = await G.activateCard(0, ign, { type: 'effect' }, oppLink);
+    await G.resolveLink(lIgn, { type: 'effect' });
+    assert.ok(G.st(0).some(s => s.fu && (s.img === 188 || s.img === 189 || s.img === 190)), '186② 應從牌組表側放置奶茶機永續魔法');
+    const lDin = await G.activateCard(0, din, { type: 'effect' }, oppLink);
+    await G.resolveLink(lDin, { type: 'effect' });
+    assert.ok(G.st(0).some(s => s.fu && (s.img === 191 || s.img === 192)), '187② 應從牌組表側放置奶茶機永續陷阱');
+  });
+
+  await test('42. 新機制 5＋黃金年終軸（193–201）：陷阱同仁（198–200）、墓地當回合限制、193 迴圈與 201 反制', async () => {
+    const G = mkDuel165(FW.AI_DECKS[9], FW.AI_DECKS[0]);
+    // 1) 194① 付 800 LP 檢索黃金卡並限西趴派攻擊、194② 送墓堆黃金卡
+    const el = G.mk(194, 0); G.place(el, 0, 'sz', 0); el.fu = true;
+    await G.doAction(0, { k: 'stign', u: el.uid, i: 194 }, el);
+    assert.strictEqual(G.P[0].lp, 7200, '194① 應支付 800 LP');
+    assert.strictEqual(G.atkOnlyWest[0], G.turn, '194① 應限制本回合僅西趴派可攻擊');
+    // 2) 193① 手牌送自身+1魔陷送對方卡去休假區；193② 墓地送場上 194 回收並手牌特召 193 (+1000 攻守且不效破)
+    const oppM = G.mk(5, 1); G.place(oppM, 1, 'mz', 0); oppM.fu = true;
+    const boss = G.mk(193, 0); G.moveTo(boss, 'hand');
+    const stH = G.mk(196, 0); G.moveTo(stH, 'hand');
+    await G.doAction(0, { k: 'hign', u: boss.uid, i: 193 }, boss);
+    assert.strictEqual(oppM.loc, 'gy', '193① 應將對方場上 1 張卡送去休假區');
+    assert.strictEqual(boss.loc, 'gy');
+    await G.doAction(0, { k: 'gyign', u: boss.uid, i: 193 }, boss);
+    assert.strictEqual(boss.loc, 'mz', '193② 應回收並從手牌特召黃金大老闆');
+    assert.strictEqual(G.atk(boss), 3500, '193② 特召同仁攻擊力應 +1000');
+    assert.strictEqual(G.def(boss), 3800, '193② 特召同仁守備力應 +1000');
+    G.curLink = { p: 1, card: G.mk(22, 1), mon: false };
+    assert.strictEqual(G.destroy(boss), false, '193② 特召同仁至下回合結束不會被效果破壞');
+    G.curLink = null;
+    // 3) 198/199/200 陷阱同仁：發動後變西趴派★5同仁移到工作區、被蓋成裏側仍視為同仁、離場 reset() 還原為 D[img]
+    const oppM2 = G.mk(4, 1); G.place(oppM2, 1, 'mz', 1); oppM2.fu = true;
+    const oppM3 = G.mk(4, 1); G.place(oppM3, 1, 'mz', 2); oppM3.fu = true;
+    const conq = G.mk(198, 0); G.place(conq, 0, 'sz', 1); conq.fu = false; conq.setTurn = 1;
+    const huaq = G.mk(199, 0); G.place(huaq, 0, 'sz', 2); huaq.fu = false; huaq.setTurn = 1;
+    const guardg = G.mk(200, 0); G.place(guardg, 0, 'sz', 3); guardg.fu = false; guardg.setTurn = 1;
+    await G.doAction(0, { k: 'act', u: conq.uid, i: 198 }, conq);
+    assert.strictEqual(conq.loc, 'mz', '198 應移至工作區');
+    assert.strictEqual(conq.d.kind, 'm', '198 在場上應視為同仁');
+    assert.strictEqual(conq.trapMon, true, '198 應標記 trapMon:true');
+    assert.strictEqual(G.atk(conq), 500); assert.strictEqual(G.def(conq), 1800);
+    // 蓋成裏側後仍視為同仁
+    G.setFD(conq);
+    assert.strictEqual(conq.d.kind, 'm', '陷阱同仁蓋成裏側後仍應視為同仁');
+    // 199 辭退對方墓地 + 200 讓對方怪攻變 0
+    await G.doAction(0, { k: 'act', u: huaq.uid, i: 199 }, huaq);
+    assert.strictEqual(huaq.loc, 'mz'); assert.strictEqual(G.atk(huaq), 1800);
+    await G.doAction(0, { k: 'act', u: guardg.uid, i: 200 }, guardg);
+    assert.strictEqual(guardg.loc, 'mz'); assert.strictEqual(G.atk(guardg), 800);
+    // 離場 reset() 還原為陷阱卡
+    G.sendGY(conq);
+    assert.strictEqual(conq.d, FW.D[198], '陷阱同仁離場 reset() 後應還原為 D[198]');
+    assert.strictEqual(conq.d.kind, 't');
+    // 4) 195–200② 送墓當回合不能用，下回合可用
+    assert.strictEqual(G.idleOpts(0, false).some(o => o.k === 'gyign' && o.i === 198), false, '198 送墓當回合不能用②');
+    G.turn++;
+    assert.strictEqual(G.idleOpts(0, false).some(o => o.k === 'gyign' && o.i === 198), true, '198 下回合可用②從牌組蓋黃金紅包');
+    await G.doAction(0, { k: 'gyign', u: conq.uid, i: 198 }, conq);
+    assert.strictEqual(conq.loc, 'rm', '198② 應辭退自身並從牌組蓋放 1 張黃金紅包');
+    // 5) 201 黃金鄉的永久約定：大老闆在場＋解放西趴派無效並破壞對方發動
+    const gl = G.mk(201, 0); G.place(gl, 0, 'sz', 4); gl.fu = false; gl.setTurn = 1;
+    const fakeOppLink = [{ p: 1, card: G.mk(22, 1), label: '「加薪啦!」', mon: false }];
+    assert.ok(G.fastOpts(0, { type: 'effect' }, fakeOppLink).includes(gl), '201 應可連鎖對方發動');
+    const l201 = await G.activateCard(0, gl, { type: 'effect' }, fakeOppLink);
+    await G.resolveLink(l201, { type: 'effect' });
+    assert.strictEqual(fakeOppLink[0].negated, true, '201 應無效對方發動');
+  });
+
+  await test('43. 四副新牌組（帝王／恐龍／奶茶機／黃金）無頭 AI 壓力測試（共 8 場無崩潰／無死循環）', async () => {
+    for (let i = 6; i <= 9; i++) {
+      for (const oppIdx of [0, 3]) {
+        const res = await runAIvsAI(FW.AI_DECKS[i], FW.AI_DECKS[oppIdx], 20261217 + i * 31 + oppIdx, oppIdx % 2);
+        assert.strictEqual(res.duel.over, true, FW.AI_DECK_NAMES[i] + ' vs ' + FW.AI_DECK_NAMES[oppIdx] + ' 應正常結束');
+        assert.ok(res.steps < 4000, '步數不應超限');
+      }
+    }
   });
 
   console.log(`\n結果：${passed} 通過 / ${failed} 失敗`);

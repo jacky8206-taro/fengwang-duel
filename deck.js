@@ -70,11 +70,13 @@ const V3 = FW.CARD_IDS.filter(i => i <= 122);
 const V4 = FW.CARD_IDS.filter(i => i <= 136);
 // V5 維持舊版 157 格位編碼（相容匯入舊版 FW5 牌組碼，已移除之 142／149／159 自動略過）
 const V5 = []; for (let i = 1; i <= 163; i++) if ((i < 41 || i > 44) && i !== 105 && i !== 137) V5.push(i);
-const V6 = FW.CARD_IDS;
+const V6 = FW.CARD_IDS.filter(i => i <= 164);
+const V7 = FW.CARD_IDS;
 const DEC12 = new Set([123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136,
   138, 139, 140, 141, 143, 144, 145, 146, 147, 148, 150, 151, 152, 153, 154, 155, 156, 157, 158, 160, 161, 162, 163, 164]);
+const NEW165 = new Set(Array.from({ length: 37 }, (_, k) => 165 + k));
 function deckCode(cards) {
-  const e = enc(V6, cards); return 'FW6-' + e.out.match(/.{1,5}/g).join('-') + '-' + e.chk;
+  const e = enc(V7, cards); return 'FW7-' + e.out.match(/.{1,5}/g).join('-') + '-' + e.chk;
 }
 function parseCode(txt) {
   let t = String(txt || '').toUpperCase().replace(/[\s\-_.，。]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
@@ -86,6 +88,7 @@ function parseCode(txt) {
   if (t.length === 55 && t[0] === '4') return dec(V4, t.slice(1));
   if (t.length === 65 && t[0] === '5') return dec(V5, t.slice(1));
   if (t.length === 64 && t[0] === '6') return dec(V6, t.slice(1));
+  if (t.length === 79 && t[0] === '7') return dec(V7, t.slice(1));
   return null;
 }
 /* 對戰使用中的牌組：不合規就退回預設 */
@@ -148,7 +151,7 @@ function drawDeck() {
 }
 function drawLib() {
   const c = countBy(work); const qq = q.trim();
-  const list = POOL.filter(i => (kind === 'all' || (kind === 'dec12' ? DEC12.has(i) : D[i].kind === kind)) && (!ty || (D[i].kind === 'm' && D[i].type === ty)) && (!qq || D[i].name.includes(qq) || (TXT[i] || '').includes(qq))).sort(sorter);
+  const list = POOL.filter(i => (kind === 'all' || (kind === 'dec12' ? DEC12.has(i) : kind === 'new165' ? NEW165.has(i) : D[i].kind === kind)) && (!ty || (D[i].kind === 'm' && D[i].type === ty)) && (!qq || D[i].name.includes(qq) || (TXT[i] || '').includes(qq))).sort(sorter);
   $d('#dkLib').innerHTML = list.map(i => { const n = lim(i); return cardEl(i, null, ((c[i] || 0) >= n ? ' full' : '') + (n === 0 ? ' ban' : '')).replace('</div>', '</div>' + (n < 3 ? '<em class="dklim l' + n + '">' + LIMTAG[n] + '</em>' : '') + '<em class="dko">' + (c[i] || 0) + '/' + n + '</em><button class="dkadd" type="button" aria-label="加入 1 張">＋</button>'); }).join('') || '<p class="dkempty">找不到符合條件的卡片</p>';
   $d('#dkLibN').textContent = list.length + ' 種';
   document.querySelectorAll('#dkTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
@@ -449,14 +452,18 @@ function wire() {
     ST.list.splice(cur, 1); if (ST.active >= ST.list.length || ST.active === cur) ST.active = 0; else if (ST.active > cur) ST.active--;
     save(ST); pickDeck(ST.active); draw(); lobbyDeck();
   };
-  /* 推薦牌組：現成的 6 副，一鍵帶入 */
+  /* 推薦牌組：現成的 10 副，一鍵帶入 */
   const PRESETS = [
     ['封王預設牌組', '初版 40 張，什麼都有一點，最適合剛開始玩'],
     ['蒸汽智謀牌組', '用陷阱與反制拖住對手，再讓蒸汽派收尾'],
     ['帝王技術牌組', '高星同仁與祭品出勤為主，打點高'],
     ['老機台牌組', '融合 12 月新卡的「老機台」核心，展開與爆發更猛'],
     ['12月新增牌組', '收錄 12 月列車與老機台新卡，體驗班表展開、手坑抽牌與 3 連擊暗黑巨型機台'],
-    ['鍊金術士牌組', '收錄 12 月鍊金術士全套 26 張主題卡，體驗鍊成陣辭退、永遠保護與儀式壓制']
+    ['鍊金術士牌組', '收錄 12 月鍊金術士全套 26 張主題卡，體驗鍊成陣辭退、永遠保護與儀式壓制'],
+    ['帝王王朝牌組', '收錄帝王新卡，靠從騎鋪場、借刀殺人解放對方同仁與大帝／冥帝上級控場'],
+    ['業務恐龍牌組', '炸幼龍展開、失落行銷部壓制與 3500 究極傳導蓋卡逐隻清場爆發'],
+    ['奶茶機專案牌組', '永續魔陷代替祭品上級出勤、天兵司令種類抗性與連鎖破壞壓制'],
+    ['黃金年終牌組', '黃金大老闆墓地迴圈、紅包與守衛陷阱同仁互蓋的中速資源戰']
   ];
   $d('#dkPreBtn').onclick = () => {
     const box = $d('#dkPreList'); box.innerHTML = '';
@@ -474,7 +481,7 @@ function wire() {
   $d('#dkGrid').ondblclick = e => { const c = e.target.closest('.dkc'); if (c) remove(+c.dataset.i); };
   $d('#dkLib').onclick = e => { const c = e.target.closest('.dkc'); if (!c) return; if (e.target.closest('.dkadd')) add(+c.dataset.i); else select(+c.dataset.i); };
   $d('#dkLib').ondblclick = e => { const c = e.target.closest('.dkc'); if (c && !e.target.closest('.dkadd')) add(+c.dataset.i); };
-  $d('#dkTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; if (kind !== 'm' && kind !== 'all' && kind !== 'dec12') ty = ''; $d('#dkType2').value = ty; drawLib(); };
+  $d('#dkTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; if (kind !== 'm' && kind !== 'all' && kind !== 'dec12' && kind !== 'new165') ty = ''; $d('#dkType2').value = ty; drawLib(); };
   $d('#dkQ').oninput = e => { q = e.target.value; drawLib(); };
   $d('#dkType2').innerHTML = '<option value="">全部派系</option>' + FW.TYPES.filter(t => POOL.some(i => D[i].type === t)).map(t => '<option>' + t + '</option>').join('');
   $d('#dkType2').onchange = e => { ty = e.target.value; if (ty) kind = 'm'; drawLib(); };

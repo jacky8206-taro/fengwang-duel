@@ -321,9 +321,12 @@ function cardEl(c, zt) {
   else st = 'background-image:' + BG(c.i);
   let inner = '';
   if (zt === 'mz' && c.fu && known) {
-    const b = D[c.i]; const ac = c.atk > b.atk ? 'up' : c.atk < b.atk ? 'dn' : '';
-    const lv = c.lvl != null ? c.lvl : b.lvl;
-    inner += '<div class="stat"><span class="lv' + (lv !== b.lvl ? ' chg' : '') + '">★' + lv + '</span>' + (c.pos === 'def' ? '<span class="o">' + c.atk + ' / </span><b class="d">' + c.def + '</b>' : '<b class="a ' + ac + '">' + c.atk + '</b><span class="o"> / ' + c.def + '</span>') + '</div>';
+    const b = D[c.i];
+    const baseAtk = c.tm ? c.atk : (b.atk || 0);
+    const baseLvl = c.tm ? 5 : (b.lvl || 0);
+    const ac = c.atk > baseAtk ? 'up' : c.atk < baseAtk ? 'dn' : '';
+    const lv = c.lvl != null ? c.lvl : baseLvl;
+    inner += '<div class="stat"><span class="lv' + (lv !== baseLvl ? ' chg' : '') + '">★' + lv + '</span>' + (c.pos === 'def' ? '<span class="o">' + c.atk + ' / </span><b class="d">' + c.def + '</b>' : '<b class="a ' + ac + '">' + c.atk + '</b><span class="o"> / ' + c.def + '</span>') + '</div>';
     if (c.cnt) inner += '<span class="chip">◆' + c.cnt + '</span>';
   }
   if (c.sw != null) inner += '<span class="chip">剩' + c.sw + '</span>';
@@ -2640,6 +2643,7 @@ function buildFallbackAssetList() {
   const set = new Set(ASSETS.map(u => u.split('?')[0]));
   FW.CARD_IDS.forEach(i => set.add(IMG(i).split('?')[0]));
   set.add('c137.webp');
+  set.add('c202.webp');
   EMOTES.forEach(e => set.add('emo_' + e.id + '.webp'));
   const tIds = ['gears', 'classic', 'xmas', 'grave', 'glacier', 'volcano', 'forest', 'lab', 'library', 'ruins', 'demon', 'island'];
   const g2Parts = ['board', 'pad_m', 'pad_s', 'pad_p', 'textbox', 'pit', 'pit_gear_a', 'pit_gear_b', 'shards_half'];
