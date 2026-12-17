@@ -388,15 +388,17 @@ function renderModal() {
     const res = r.winner < 0 ? '平' : r.winner === me ? '勝' : '敗';
     const cls = r.winner < 0 ? 'me-draw' : r.winner === me ? 'me-win' : 'me-lose';
     return '<div class="rplrow ' + cls + '">' +
-      '<b class="rres">' + res + '</b>' +
-      '<div class="rplinfo">' +
-        '<span>' + esc(r.names[me]) + ' vs ' + esc(r.names[1 - me]) + '<em>' + (r.mode === 'pvp' ? '連線' : '電腦') + '</em></span>' +
-        '<small>' + r.turns + ' 回合・' + esc(r.reason || '') + '・' + fmtTime(r.at) + '</small>' +
+      '<div class="rplmain">' +
+        '<b class="rres">' + res + '</b>' +
+        '<div class="rplinfo">' +
+          '<span><strong class="rplvs">' + esc(r.names[me]) + ' vs ' + esc(r.names[1 - me]) + '</strong><em>' + (r.mode === 'pvp' ? '連線' : '電腦') + '</em></span>' +
+          '<small>' + r.turns + ' 回合・' + esc(r.reason || '') + '・' + fmtTime(r.at) + '</small>' +
+        '</div>' +
       '</div>' +
       '<div class="rplacts">' +
-        '<button type="button" class="btn xs" data-act="play" data-idx="' + i + '">播放</button>' +
+        '<button type="button" class="btn xs" data-act="play" data-idx="' + i + '">▶ 播放</button>' +
         '<button type="button" class="btn blue xs" data-act="copy" data-idx="' + i + '">分享</button>' +
-        '<button type="button" class="btn dark xs" data-act="del" data-idx="' + i + '">刪</button>' +
+        '<button type="button" class="btn dark xs" data-act="del" data-idx="' + i + '">刪除</button>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -427,7 +429,7 @@ if (typeof document !== 'undefined') {
 const api = {
   rng, startRec, pushAns, finishRec, saveRec, abortRec,
   setAnsHook, getCurHeader, getCurSnapshot, createSyncStream, runStreamDuel,
-  encodeRec, decodeRec, loadAll, openModal,
+  encodeRec, decodeRec, copyCode, loadAll, openModal,
   get last() { return lastSaved; }
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;

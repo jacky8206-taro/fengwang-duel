@@ -285,12 +285,17 @@ function sleeveLabels() {
   syncFootSummary();
 }
 
+function syncAmbient() {
+  const inLobby = !!(document.body && (document.body.classList.contains('in-lobby') || document.body.classList.contains('in-deck')));
+  snow(inLobby ? 'gears' : cur);
+}
+
 function apply(t, save) {
   cur = THEMES.some(x => x[0] === t) ? t : 'gears';
   if (save) try { localStorage.setItem(KEY, cur); localStorage.setItem(VER_KEY, THEME_VER); } catch (e) { }
   THEMES.forEach(([k]) => document.body.classList.toggle('theme-' + k, k === cur));
   document.body.classList.add('g2');
-  snow(cur);
+  syncAmbient();
   labels();
   document.dispatchEvent(new CustomEvent('fwtheme', { detail: cur }));
   preload(cur);
@@ -371,6 +376,7 @@ window.FWTHEME = {
   g2Prefix,
   asset: themeAsset,
   ver: THEME_VER,
+  syncAmbient,
   open: tab => openLook(tab || 'theme')
 };
 window.FWSLEEVE = {

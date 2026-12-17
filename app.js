@@ -152,6 +152,7 @@ function show(id) {
   document.body.classList.toggle('in-lobby', id === 'lobby');
   document.body.classList.toggle('in-deck', id === 'deck');
   document.body.classList.toggle('in-game', id === 'game');
+  if (window.FWTHEME && FWTHEME.syncAmbient) FWTHEME.syncAmbient();
   if (id === 'lobby') refreshAiDeckSel();
   if (id === 'game') {
     skeleton(); needLayout = true; layout(); requestAnimationFrame(layout);
@@ -201,14 +202,15 @@ function layout() {
   let aL, aR, aT, aB, hh, tilt;
   if (land) { hh = Math.round(Math.max(66, Math.min(130, H * .25))); aL = 150; aR = 104; aT = Math.round(hh * .36 + 4); aB = Math.round(hh * .62 + 6); tilt = 26; }
   else if (g2) {
-    hh = Math.round(Math.max(104, Math.min(176, H * .20, W / 2.25)));
+    /* 項目 1 & 2：戰場下移多露出約 2/3 對手手牌，下方保留空間給「緊貼戰場底邊的我方三件」＋底部我方手牌 */
+    hh = Math.round(Math.max(108, Math.min(168, H * .192, W / 2.35)));
     aL = 4; aR = 4;
-    aT = Math.round(Math.max(82, Math.min(106, H * .12)));
-    aB = Math.round(hh * .58 + 70);
+    aT = Math.round(Math.max(126, Math.min(166, H * .184)));
+    aB = Math.round(hh * .60 + 78);
     tilt = 15;
   }
   else { hh = Math.round(Math.max(118, Math.min(215, H * .22))); aL = Math.round(Math.max(250, Math.min(320, W * .21))); aR = 150; aT = Math.round(hh * .44 + 8); aB = Math.round(hh * .66 + 30); tilt = 32; }
-  setVar('--ohh', Math.round(land ? hh * .62 : g2 ? hh * .54 : hh * .56) + 'px');
+  setVar('--ohh', Math.round(land ? hh * .62 : g2 ? Math.max(82, Math.min(104, H * .115)) : hh * .56) + 'px');
   setVar('--aL', aL + 'px'); setVar('--aR', aR + 'px'); setVar('--aT', aT + 'px'); setVar('--aB', aB + 'px'); setVar('--hh', hh + 'px'); setVar('--tilt', tilt + 'deg');
   const ar = $('#arena'), pl = $('#plane'); if (!ar || !$('#game').classList.contains('on')) return;
   let cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw')) || 70;
@@ -223,22 +225,28 @@ function layout() {
     setVar('--cw', cw.toFixed(2) + 'px');
   };
   fit();
-  /* 手機直式：12 套主題統一採用 g2 加高戰場與下移手牌 */
-  const TOPGAP = 14;
+  /* 手機直式：12 套主題統一採用 g2 加高戰場，上方留空給對手手牌、下方將我方名牌／娃娃／徽章貼齊戰場底邊 */
+  const TOPGAP = g2 ? 6 : 14;
   if (g2) {
     st.style.transform = '';
     const r = pl.getBoundingClientRect(), free = ar.clientHeight - r.height - TOPGAP;
-    if (free > 12) {
-      const hh2 = Math.round(Math.min(Math.max(hh, (aB + free - 70) / .64), W / 2.15, H * .24));
-      const hv = Math.min(.68, Math.max(.56, (aB + free * .45 - 70) / hh2));
+    if (free > 14) {
+      const hh2 = Math.round(Math.min(Math.max(hh, (aB + free - 78) / .64), W / 2.25, H * .22));
+      const hv = Math.min(.68, Math.max(.56, (aB + free * .4 - 78) / hh2));
       HIDE = Math.round((1 - hv) * 100); setVar('--hv', hv.toFixed(3));
-      if (hh2 !== hh || Math.abs(hv - .58) > .01) { hh = hh2; aB = Math.round(hh * hv + 70); setVar('--hh', hh + 'px'); setVar('--aB', aB + 'px'); fit(); }
-    } else { HIDE = 42; setVar('--hv', '.58'); }
+      if (hh2 !== hh || Math.abs(hv - .60) > .01) { hh = hh2; aB = Math.round(hh * hv + 78); setVar('--hh', hh + 'px'); setVar('--aB', aB + 'px'); fit(); }
+    } else { HIDE = 40; setVar('--hv', '.60'); }
   } else { HIDE = 34; setVar('--hv', '.66'); }
   st.style.transform = '';
   const r = pl.getBoundingClientRect(), ra = ar.getBoundingClientRect();
   const ty = (nar && !land) ? (ra.top + Math.min(TOPGAP, Math.max(0, ra.height - r.height))) - r.top : (ra.top + ra.height / 2) - (r.top + r.height / 2);
   st.style.transform = 'translate(' + ((ra.left + ra.width / 2) - (r.left + r.width / 2)).toFixed(1) + 'px,' + ty.toFixed(1) + 'px)';
+  if (g2) {
+    const pr = pl.getBoundingClientRect();
+    const dockTop = Math.round(Math.min(H - 130, pr.bottom + 2));
+    setVar('--g2-dock-top', dockTop + 'px');
+    setVar('--g2-board-bot', Math.round(pr.bottom) + 'px');
+  }
   fitHand(); placeBubble(); placeEmoPanel(); placeEmote(0); placeEmote(1);
   const os = $('#oppSay'); if (os && !os.hidden) dockSay(os);
   syncLobNick();
@@ -364,23 +372,21 @@ function syncStands() {
     }
     const z = el.closest('.zone');
     const def = el.classList.contains('def');
+    // 項目 3：不論出勤或守備，立繪大小、位置、錨點與攻守數值一律固定貼齊格位下緣（不依 def 改變）
     // 若舞台正在震動／衝擊且立繪已有正確座標，不以震動中的座標覆寫，待震動結束後自動補對齊
     if (!so.busy || !d.dataset.pos) {
       const zr = z ? z.getBoundingClientRect() : el.getBoundingClientRect();
       const cx = zr.left + zr.width / 2 - br.left - so.dx;
-      const cy = zr.top + zr.height / 2 - br.top - so.dy;
-      const g2p = isG2Port();
-      const baseW = z ? zr.width / (g2p ? 1.5 : 1.14) : zr.width;
-      const baseH = z ? zr.height / 1.04 : zr.height;
-      const ds = g2p ? 1 : .8;
-      const rw = def ? baseH * ds : baseW;
-      const rh = def ? baseW * ds : baseH;
-      const L = def ? rw : rh;
-      const half = rh / 2;
-      // 腳底在卡片中段偏下，立繪高度約等於卡片長邊，頭部超出卡片上緣約兩成
-      d.style.left = cx.toFixed(1) + 'px'; d.style.top = (cy + half * (def ? .85 : .8)).toFixed(1) + 'px';
-      d.style.setProperty('--sh', (L * (def ? .72 : 1)).toFixed(1) + 'px'); d.style.setProperty('--sw', (L * (def ? 1 : .86)).toFixed(1) + 'px');
-      d.style.setProperty('--cwp', (def ? rw * .69 : rw).toFixed(1) + 'px'); d.style.setProperty('--sb', (half * (def ? .15 : .2)).toFixed(1) + 'px');
+      const zb = zr.bottom - br.top - so.dy;
+      const zw = zr.width;
+      const zh = zr.height;
+      const baseSpan = Math.min(zw, zh);
+      d.style.left = cx.toFixed(1) + 'px';
+      d.style.top = (zb - zh * 0.06).toFixed(1) + 'px';
+      d.style.setProperty('--sh', (zh * 0.96).toFixed(1) + 'px');
+      d.style.setProperty('--sw', (zw * 0.90).toFixed(1) + 'px');
+      d.style.setProperty('--cwp', baseSpan.toFixed(1) + 'px');
+      d.style.setProperty('--sb', (zh * 0.04).toFixed(1) + 'px');
       d.dataset.pos = '1';
     }
     d.classList.toggle('def', def); d.classList.toggle('opp', !!el.closest('.side-opp'));
@@ -1623,15 +1629,69 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- 對局流程 ---------- */
-let RPL = { rec: null, paused: false, spdIdx: 0, resume: null };
-const RPL_SPDS = [[1, '1x', false, 520], [2, '2x', false, 220], [4, '極速', true, 70]];
-function updateRplBar(step, total) {
+let RPL = { rec: null, paused: false, spdIdx: 1, resume: null, step: 0, total: 0, turn: 1, turnStarts: [], stepOnce: false, prevFast: false };
+const RPL_SPDS = [[0.5, '0.5×', false, 1050], [1, '1×', false, 520], [2, '2×', false, 220], [4, '極速', true, 70]];
+function updateRplBar(step, total, turn) {
   const b = $('#replayBar'); if (!b) return;
-  $('#rplProg').textContent = '回放 ' + step + ' / ' + total;
-  $('#rplPause').textContent = RPL.paused ? '繼續' : '暫停';
-  $('#rplSpd').textContent = '速度 ' + RPL_SPDS[RPL.spdIdx][1];
+  if (step != null) RPL.step = Math.max(0, Math.min(total || 0, step | 0));
+  if (total != null) RPL.total = Math.max(0, total | 0);
+  if (turn != null) RPL.turn = Math.max(1, turn | 0);
+  else if (V && V.turn) RPL.turn = Math.max(1, V.turn | 0);
+  const rec = RPL.rec;
+  const ti = $('#rplTitle');
+  if (ti && rec && Array.isArray(rec.names)) {
+    const me = rec.viewMe ? 1 : 0;
+    ti.textContent = (rec.names[me] || '玩家一') + ' vs ' + (rec.names[1 - me] || '玩家二');
+  }
+  const pg = $('#rplProg');
+  if (pg) pg.textContent = '第 ' + RPL.turn + ' 回合・步驟 ' + RPL.step + ' / ' + RPL.total;
+  const pb = $('#rplPause');
+  if (pb) pb.textContent = RPL.paused ? '播放' : '暫停';
+  const sp = $('#rplSpd');
+  if (sp) sp.textContent = '速度 ' + RPL_SPDS[RPL.spdIdx][1];
+  const pr = $('#rplPrev'), nx = $('#rplNext');
+  if (pr) pr.disabled = RPL.step <= 0;
+  if (nx) nx.disabled = RPL.step >= RPL.total;
+  const sl = $('#rplSlider'), cEl = $('#rplCur'), mEl = $('#rplMax');
+  if (sl) { sl.max = String(RPL.total); if (document.activeElement !== sl) sl.value = String(RPL.step); }
+  if (cEl) cEl.textContent = String(RPL.step);
+  if (mEl) mEl.textContent = String(RPL.total);
 }
-function resetGame() { if (window.FWCOLLAPSE) FWCOLLAPSE.clear(); stopSpecClient(); emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; const sh = $('#specHostBadge'); if (sh) sh.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 0, resume: null }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null; SKIP_ENTER_U = 0; curMyDeck = null; curMyDeckName = ''; curOppDeck = null; try { FWFX.clearChain(); if (FWFX.clearCracks) FWFX.clearCracks(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'modalPill', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { const el = $('#' + i); if (el) el.hidden = true; }); modalMin = false; modalBgDown = false; const mp = $('#modalPill'); if (mp) mp.classList.remove('nudge'); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
+function renderRplTurnPop() {
+  const pop = $('#rplTurnPop'); if (!pop) return;
+  const list = RPL.turnStarts && RPL.turnStarts.length ? RPL.turnStarts : [{ turn: 1, step: 0 }];
+  pop.innerHTML = '<div class="rpl-tp-hd">選擇跳轉回合</div><div class="rpl-tp-grid">' +
+    list.map(x => '<button type="button" class="btn xs ' + (x.turn === RPL.turn ? 'blue' : 'dark') + '" data-step="' + x.step + '" data-turn="' + x.turn + '">第 ' + x.turn + ' 回合</button>').join('') +
+    '</div>';
+}
+async function indexReplayTurns(rec) {
+  const turnStarts = [];
+  let seenTurn = 0, idx = 0, lastTurn = 1;
+  const io = {
+    notify(v, m) {
+      if (v === 0 && m && m.view && m.view.turn) lastTurn = Math.max(1, m.view.turn | 0);
+    },
+    async ask(p, req) {
+      if (lastTurn > seenTurn) { seenTurn = lastTurn; turnStarts.push({ turn: lastTurn, step: idx }); }
+      if (idx >= rec.ans.length) return new Promise(() => { });
+      return rec.ans[idx++];
+    }
+  };
+  try {
+    const d = new FW.Duel(io, {
+      names: rec.names,
+      decks: rec.decks,
+      first: rec.first,
+      lp: rec.lp || [8000, 8000],
+      rng: FWREPLAY.rng(rec.seed),
+      manualZone: Array.isArray(rec.manualZone) ? rec.manualZone.slice(0, 2) : [false, false]
+    });
+    await Promise.race([d.run(), sleep(150)]);
+  } catch (e) { }
+  if (!turnStarts.length) turnStarts.push({ turn: 1, step: 0 });
+  return turnStarts;
+}
+function resetGame() { document.body.classList.remove('in-replay'); if (window.FWCOLLAPSE) FWCOLLAPSE.clear(); stopSpecClient(); emoReset(); clearOppLook(); closeRps(); fpsWatchId++; const nb = $('#nsBadge'); if (nb) nb.hidden = true; const rb = $('#replayBar'); if (rb) rb.hidden = true; const rtp = $('#rplTurnPop'); if (rtp) rtp.hidden = true; const sh = $('#specHostBadge'); if (sh) sh.hidden = true; if (RPL.resume) { RPL.resume(); RPL.resume = null; } RPL = { rec: null, paused: false, spdIdx: 1, resume: null, step: 0, total: 0, turn: 1, turnStarts: [], stepOnce: false, prevFast: false }; if (window.FWREPLAY) FWREPLAY.abortRec(); TUTOR = false; if (window.FWTUTOR) FWTUTOR.stop(); SKIP = false; PLAYING = false; clearTimeout(hintT); skipHint(false); WAITS.clear(); ANIMS.clear(); CHAIN_LIST = {}; CHAIN_TOP = 0; PREV_ATK = null; PREV_PILE = null; PREV_PHASE = ''; LAST_HAND_SRC = null; SKIP_ENTER_U = 0; curMyDeck = null; curMyDeckName = ''; curOppDeck = null; try { FWFX.clearChain(); if (FWFX.clearCracks) FWFX.clearCracks(); } catch (e) { } const plEl = $('#plane'); if (plEl) plEl.classList.remove('t-me', 't-opp'); const cr = $('#cracks'); if (cr) { cr.innerHTML = ''; cr.classList.remove('final'); } const sb = $('#stands'); if (sb) sb.innerHTML = ''; PRE = { on: false, dropped: [false, false], dealt: [0, 0] }; SESSION++; Q = []; busy = false; V = null; FINAL_V = null; FINAL_REC = null; RES_NOTE = ''; PROMPT = null; PICK = null; ZPICK = null; prevField = null; pending = {}; chainEls = {}; $('#log').innerHTML = ''; $('#fx').innerHTML = ''; $('#chainStack').innerHTML = '';['modal', 'modalPill', 'list', 'result', 'msheet', 'pickBar', 'phaseMenu', 'gearMenu', 'zoom'].forEach(i => { const el = $('#' + i); if (el) el.hidden = true; }); modalMin = false; modalBgDown = false; const mp = $('#modalPill'); if (mp) mp.classList.remove('nudge'); const cs = $('#chainSheet'); if (cs) { cs.hidden = true; cs.classList.remove('col'); cs.innerHTML = ''; } closeBubble(); hideTip(true); again = { me: false, them: false }; inspect({ i: 0 }); $('#inName').textContent = '卡片資訊'; $('#inText').textContent = '指向或點選任何卡片，這裡會顯示卡片的完整效果。'; $('#inImg').style.backgroundImage = BACK(0); }
 function showResult() {
   const fv = FINAL_V || V;
   if (!fv) return;
@@ -1645,7 +1705,9 @@ function showResult() {
   }
   const savedRec = FINAL_REC;
   const w = fv.winner, me = fv.me; const box = $('#result .resin'); box.classList.toggle('lose', !wasSpec && w !== me && w >= 0);
-  if (window.FWSND) { FWSND.music(null); setTimeout(() => FWSND.sfx(!wasSpec && w >= 0 && w !== me ? 'defeat' : 'victory'), 500); }
+  const resSession = SESSION;
+  const playEndSfx = () => { if (window.FWSND) FWSND.sfx(!wasSpec && w >= 0 && w !== me ? 'defeat' : 'victory'); };
+  if (window.FWSND) FWSND.music(null);
   const rt = $('#resT');
   if (w < 0) {
     rt.className = '';
@@ -1673,10 +1735,22 @@ function showResult() {
       if (target) startReplay(target);
     };
   }
-  if (w >= 0 && window.FWCOLLAPSE && fv.pl && (fv.pl[1 - w].lp <= 0 || /歸零|LP/.test(fv.reason || ''))) {
-    FWCOLLAPSE.play(w === me ? 1 : 0, { low: FXQ !== 'high' || FAST || !BIGON() || RMQ.matches });
+  // 項目 5：LP 歸零終局必須等失敗方戰場崩落完整播完並停留 0.9 秒再顯示勝負結果（加 6 秒保險上限）；投降／斷線／無崩落情境維持立即顯示
+  const shouldCollapse = w >= 0 && window.FWCOLLAPSE && fv.pl && (fv.pl[1 - w].lp <= 0 || /歸零|LP/.test(fv.reason || '')) && !/斷線|認輸|投降|離開/.test(fv.reason || '');
+  const revealResult = () => {
+    if (resSession !== SESSION || !isDuelOver()) return;
+    playEndSfx();
+    $('#result').hidden = false;
+  };
+  if (shouldCollapse) {
+    $('#result').hidden = true;
+    const lowCol = FXQ !== 'high' || !BIGON() || RMQ.matches;
+    const colP = Promise.resolve(FWCOLLAPSE.play(w === me ? 1 : 0, { low: lowCol, holdMs: 900 }));
+    const capP = new Promise(r => setTimeout(() => r({ timeout: true }), 6000));
+    Promise.race([colP, capP]).then(revealResult, revealResult);
+  } else {
+    setTimeout(revealResult, 220);
   }
-  setTimeout(() => { if (isDuelOver()) $('#result').hidden = false; }, 700);
   if (wasSpec) { $('#resNote').textContent = '觀戰結束'; return; }
   if (wasReplay) { $('#resNote').textContent = '回放結束'; return; }
   if (RECORDED === SESSION) { $('#resNote').textContent = RES_NOTE; return; }
@@ -1960,35 +2034,78 @@ function startHost(nextOppLook, first) {
   const duelOpt = { names: [nick(), oppName], decks: [myDeck, guestDeck], first: firstP, rng: window.FWREPLAY ? FWREPLAY.rng(seed) : Math.random, manualZone: [MANUAL_ZONE, peerV2 && !!oppCaps.manualZone] };
   duel = new FW.Duel(io, duelOpt); startFpsWatch(); duel.run().catch(duelErr);
 }
-function startReplay(rec) {
-  if (!rec || !window.FWREPLAY) return;
-  const prevFast = FAST;
-  resetGame(); MODE = 'replay'; show('game'); const s = SESSION;
+function launchReplayAt(rec, targetStep, opt) {
+  opt = opt || {};
+  const keepSpd = opt.spdIdx != null ? opt.spdIdx : 1;
+  const startPaused = !!opt.paused;
+  const turnStarts = Array.isArray(opt.turnStarts) ? opt.turnStarts : [];
+  const prevFast = opt.prevFast != null ? opt.prevFast : FAST;
+  resetGame();
+  MODE = 'replay';
+  document.body.classList.add('in-replay');
+  show('game');
+  const s = SESSION;
   const viewMe = rec.viewMe ? 1 : 0;
-  RPL = { rec, paused: false, spdIdx: 0, resume: null };
+  const total = rec.ans.length;
+  const seekTo = Math.max(0, Math.min(total, targetStep | 0));
+  RPL = { rec, paused: startPaused, spdIdx: keepSpd, resume: null, step: seekTo, total, turn: 1, turnStarts, stepOnce: false, prevFast };
   if (rec.looks && rec.looks[1 - viewMe]) {
     oppLook = sanitizeLook(rec.looks[1 - viewMe]);
     applyOppLook();
   }
   $('#replayBar').hidden = false;
-  updateRplBar(0, rec.ans.length);
-  let idx = 0;
+  updateRplBar(seekTo, total, 1);
+  if (!turnStarts.length) {
+    indexReplayTurns(rec).then(ts => {
+      if (s === SESSION && MODE === 'replay') { RPL.turnStarts = ts; renderRplTurnPop(); }
+    });
+  } else {
+    renderRplTurnPop();
+  }
+  let idx = 0, seeking = seekTo > 0, snapView = null;
   const waitIdle = async () => {
-    while (s === SESSION && (busy || Q.length)) await sleep(60);
-    if (s === SESSION && RPL.paused) await new Promise(r => { RPL.resume = r; });
+    while (s === SESSION && (busy || Q.length)) await sleep(50);
+    if (s === SESSION && RPL.paused && !RPL.stepOnce) await new Promise(r => { RPL.resume = r; });
   };
   const io = {
-    notify(v, m) { if (s !== SESSION) return; if (v === viewMe) uiNotify(m); },
+    notify(v, m) {
+      if (s !== SESSION || v !== viewMe) return;
+      if (seeking) {
+        if (m && m.view) snapView = m.view;
+        return;
+      }
+      uiNotify(m);
+    },
     async ask(p, req) {
+      if (s !== SESSION) return new Promise(() => { });
+      if (seeking) {
+        if (idx < seekTo) {
+          const ans = idx < total ? rec.ans[idx++] : (req.cancel ? null : req.opts[req.opts.length - 1].id);
+          return ans;
+        }
+        seeking = false;
+        if (snapView) {
+          V = snapView;
+          prevField = null;
+          render();
+          layout();
+          requestAnimationFrame(() => { layout(); syncStands(); });
+          updateRplBar(idx, total, snapView.turn || 1);
+        }
+      }
       await waitIdle();
       if (s !== SESSION) return new Promise(() => { });
+      const wasStep = RPL.stepOnce;
       const sp = RPL_SPDS[RPL.spdIdx];
       FAST = sp[2];
-      await sleep(sp[3]);
-      await waitIdle();
-      if (s !== SESSION) return new Promise(() => { });
-      const ans = idx < rec.ans.length ? rec.ans[idx++] : (req.cancel ? null : req.opts[req.opts.length - 1].id);
-      updateRplBar(idx, rec.ans.length);
+      if (!wasStep) {
+        await sleep(sp[3]);
+        await waitIdle();
+        if (s !== SESSION) return new Promise(() => { });
+      }
+      const ans = idx < total ? rec.ans[idx++] : (req.cancel ? null : req.opts[req.opts.length - 1].id);
+      if (wasStep) { RPL.stepOnce = false; RPL.paused = true; }
+      updateRplBar(idx, total, V && V.turn ? V.turn : RPL.turn);
       return ans;
     }
   };
@@ -2000,7 +2117,20 @@ function startReplay(rec) {
     rng: FWREPLAY.rng(rec.seed),
     manualZone: Array.isArray(rec.manualZone) ? rec.manualZone.slice(0, 2) : [false, false]
   });
-  duel.run().catch(duelErr).finally(() => { if (s === SESSION) FAST = prevFast; });
+  duel.run().then(() => {
+    if (s === SESSION && seeking && snapView) {
+      seeking = false;
+      V = snapView;
+      FINAL_V = snapView;
+      render();
+      updateRplBar(total, total, snapView.turn || 1);
+      if (snapView.over) showResult();
+    }
+  }).catch(duelErr).finally(() => { if (s === SESSION) FAST = prevFast; });
+}
+function startReplay(rec) {
+  if (!rec || !window.FWREPLAY) return;
+  launchReplayAt(rec, 0, { spdIdx: 1, paused: false, prevFast: FAST });
 }
 
 /* ---------- 觀戰模式（Supabase Realtime Broadcast，預設延遲 10 秒，唯讀且隱藏雙方手牌） ---------- */
@@ -2178,16 +2308,55 @@ if ($('#specExit')) $('#specExit').onclick = () => { toLobby(); };
 $('#rplPause').onclick = () => {
   if (MODE !== 'replay') return;
   RPL.paused = !RPL.paused;
+  RPL.stepOnce = false;
   if (!RPL.paused && RPL.resume) { const fn = RPL.resume; RPL.resume = null; fn(); }
-  updateRplBar(parseInt($('#rplProg').textContent.replace(/\D+/, ''), 10) || 0, RPL.rec ? RPL.rec.ans.length : 0);
+  updateRplBar(RPL.step, RPL.total, RPL.turn);
+};
+$('#rplPrev').onclick = () => {
+  if (MODE !== 'replay' || !RPL.rec || RPL.step <= 0) return;
+  launchReplayAt(RPL.rec, RPL.step - 1, { spdIdx: RPL.spdIdx, paused: true, turnStarts: RPL.turnStarts, prevFast: RPL.prevFast });
+};
+$('#rplNext').onclick = () => {
+  if (MODE !== 'replay' || !RPL.rec || RPL.step >= RPL.total) return;
+  if (!RPL.paused) {
+    RPL.paused = true;
+    updateRplBar(RPL.step, RPL.total, RPL.turn);
+  }
+  RPL.stepOnce = true;
+  if (RPL.resume) { const fn = RPL.resume; RPL.resume = null; fn(); }
 };
 $('#rplSpd').onclick = () => {
   if (MODE !== 'replay') return;
   RPL.spdIdx = (RPL.spdIdx + 1) % RPL_SPDS.length;
   FAST = RPL_SPDS[RPL.spdIdx][2];
-  updateRplBar(parseInt($('#rplProg').textContent.replace(/\D+/, ''), 10) || 0, RPL.rec ? RPL.rec.ans.length : 0);
+  updateRplBar(RPL.step, RPL.total, RPL.turn);
 };
-$('#rplExit').onclick = () => { FAST = false; toLobby(); };
+$('#rplTurnBtn').onclick = () => {
+  if (MODE !== 'replay') return;
+  const pop = $('#rplTurnPop'); if (!pop) return;
+  if (pop.hidden) renderRplTurnPop();
+  pop.hidden = !pop.hidden;
+};
+$('#rplTurnPop').onclick = e => {
+  const b = e.target.closest('button[data-step]'); if (!b || !RPL.rec) return;
+  const st = +b.dataset.step;
+  $('#rplTurnPop').hidden = true;
+  launchReplayAt(RPL.rec, st, { spdIdx: RPL.spdIdx, paused: RPL.paused, turnStarts: RPL.turnStarts, prevFast: RPL.prevFast });
+};
+$('#rplShare').onclick = () => {
+  if (MODE !== 'replay' || !RPL.rec || !window.FWREPLAY || !FWREPLAY.copyCode) return;
+  FWREPLAY.copyCode(RPL.rec);
+};
+$('#rplSlider').oninput = e => {
+  const v = +e.target.value;
+  const cEl = $('#rplCur'); if (cEl) cEl.textContent = String(v);
+};
+$('#rplSlider').onchange = e => {
+  if (MODE !== 'replay' || !RPL.rec) return;
+  const st = +e.target.value;
+  launchReplayAt(RPL.rec, st, { spdIdx: RPL.spdIdx, paused: RPL.paused, turnStarts: RPL.turnStarts, prevFast: RPL.prevFast });
+};
+$('#rplExit').onclick = () => { FAST = RPL.prevFast; toLobby(); };
 /* ---------- 連線 ---------- */
 const PEERPRE = 'fwduel-v1-';
 const POPT = (() => { const m = /[?&]ps=([\w.]+):(\d+)/.exec(location.search); return m ? { host: m[1], port: +m[2], path: '/', secure: false, debug: 0 } : { debug: 0 }; })();

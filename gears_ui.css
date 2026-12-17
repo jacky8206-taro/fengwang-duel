@@ -727,7 +727,6 @@ body.land #phaseBtn .pe {
 }
 
 .rrow:not(.rhead),
-.rplrow,
 .pubrow {
   background: none !important;
   border: 0 solid transparent !important;
@@ -819,18 +818,156 @@ body.land #phaseBtn .pe {
   text-shadow: 0 1px 3px rgba(0, 0, 0, .95);
 }
 
-/* 回放播放鍵 pg_play.webp */
-.rplacts button[data-act="play"] {
-  border: 0 !important;
-  border-image: none !important;
-  background: url(pg_play.webp) center/contain no-repeat !important;
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
-  min-width: 36px;
-  padding: 0 !important;
-  font-size: 0;
-  color: transparent;
+/* 首頁回放視窗（#replayModal）：九宮格卡片排版，避免文字與按鈕重疊 */
+#replayModal .rplin {
+  width: min(580px, 94vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#replayModal .rpllist {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  max-height: 46vh;
+  padding: 2px 4px 4px;
+}
+#replayModal .rplrow {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap !important;
+  align-items: stretch;
+  gap: 8px;
+  padding: 4px 6px;
+  min-height: 0;
+  width: 100%;
+  background: none !important;
+  border: 10px solid transparent !important;
+  border-image: url(gg_box.webp) 56 fill / 10px stretch !important;
+  border-radius: 0 !important;
+  box-sizing: border-box;
+}
+#replayModal .rplmain {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+#replayModal .rres {
+  flex: none;
+  margin-top: 2px;
+  width: 30px;
+  height: 30px;
+  line-height: 30px;
+  font-size: 13px;
+  font-weight: 900;
+}
+#replayModal .rplinfo {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+#replayModal .rplinfo span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: #fbecc0;
+}
+#replayModal .rplinfo .rplvs {
+  font-weight: 800;
+  word-break: break-word;
+}
+#replayModal .rplinfo em {
+  flex: none;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 1.3;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(34, 99, 218, .55);
+  color: #dceeff;
+}
+#replayModal .rplinfo small {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #b7cde0;
+  word-break: break-word;
+}
+#replayModal .rplacts {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+}
+#replayModal .rplacts .btn.xs {
+  width: 100%;
+  min-height: 38px;
+  font-size: 12.5px;
+  padding: 2px 4px;
+  --bv: 6px;
+  --bw: 10px;
+  white-space: nowrap;
+}
+#replayModal .rplimp {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+#replayModal .rplimp input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 12.5px;
+}
+#replayModal .rplimp #rplImport {
+  flex: none;
+  min-height: 42px;
+  white-space: nowrap;
+}
+@media (min-width: 560px) {
+  #replayModal .rplrow {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  #replayModal .rplmain {
+    flex: 1 1 auto;
+    align-items: center;
+  }
+  #replayModal .rplacts {
+    flex: none;
+    width: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #replayModal .rplacts .btn.xs {
+    width: auto;
+    min-width: 64px;
+    padding: 2px 6px;
+  }
+}
+@media (max-width: 520px) {
+  #replayModal .rplimp {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  #replayModal .rplimp #rplImport {
+    width: 100%;
+  }
 }
 
 /* 空狀態插圖 pg_empty.webp */
@@ -1458,20 +1595,21 @@ body.land #lobDeckBar #bDeckCode { font-size: 11px; min-height: 24px; padding: 0
    LAYER B：齒輪街主題專用（只在 body.theme-gears 時套用）
    ===================================================================== */
 
-/* 首頁背景：橫向／電腦用 lob_bg.webp，直向手機用 lob_bg_p.webp */
-body.theme-gears.in-lobby #bg,
-body.theme-gears.in-deck #bg {
-  background-image: url(lob_bg.webp);
+/* 首頁背景：固定為齒輪街，不隨用戶修改對戰主題而變化 */
+body.in-lobby #bg,
+body.in-deck #bg {
+  background-image: url(lob_bg.webp) !important;
   background-position: center;
   background-size: cover;
 }
-body.theme-gears.in-lobby.port #bg {
-  background-image: url(lob_bg_p.webp);
+body.in-lobby.port #bg {
+  background-image: url(lob_bg_p.webp) !important;
   background-position: center top;
   background-size: cover;
 }
-body.theme-gears.in-lobby #bg::after {
-  background: radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0, 0, 0, 0) 58%, rgba(16, 8, 4, .42) 100%);
+body.in-lobby #bg::after,
+body.in-deck #bg::after {
+  background: radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0, 0, 0, 0) 58%, rgba(16, 8, 4, .42) 100%) !important;
 }
 
 /* 階段錶盤（gg_medal.webp） */
@@ -1545,9 +1683,32 @@ body.theme-gears #banner[data-t="決鬥開始"] b {
   background-size: 100% 100% !important;
 }
 
-/* 第 8.5 項：我方前排立繪永不被對手卡或對手數值標籤遮住 */
+/* 項目 3：出勤與守備狀態下，立繪大小／位置／錨點與攻守數值完全固定在格位下緣（無立繪卡之 .stat 亦固定在格位下緣） */
 #stands .sd:not(.opp) { z-index: 20; }
 #stands .sd.opp { z-index: 10; }
+#stands .fst {
+  top: var(--sb);
+  translate: -50% -48%;
+  font-size: max(10px, calc(var(--cwp) * .14));
+}
+#stands .fst b.a,
+.zone .stat b.a { color: #fff3c4; }
+#stands .fst b.d,
+.zone .stat b.d { color: #9ee6ff; }
+#stands .fst b.up,
+.zone .stat b.up { color: #86ffbd; }
+#stands .fst b.dn,
+.zone .stat b.dn { color: #ff8a98; }
+#stands .def .pose img {
+  filter: drop-shadow(0 0 2px rgba(210, 236, 255, .92)) drop-shadow(0 0 7px rgba(110, 185, 255, .58)) drop-shadow(0 6px 6px rgba(0, 0, 0, .55));
+}
+body.g2 .zone .stat {
+  top: auto;
+  bottom: 0;
+  transform-origin: 50% 100%;
+  transform: translateX(-50%) translateY(18%) rotateX(calc(-1 * var(--tilt))) translateZ(6px);
+  font-size: max(10px, calc(var(--cw) * .20));
+}
 
 /* 各主題 3 行文字框貼圖變數（--g2-tb） */
 body.theme-gears   { --g2-tb: url(g2_textbox.webp); }
@@ -1563,22 +1724,52 @@ body.theme-demon   { --g2-tb: url(demon_g2_textbox.webp); }
 body.theme-island  { --g2-tb: url(island_g2_textbox.webp); }
 body.theme-classic { --g2-tb: url(classic_g2_textbox.webp); }
 
-/* 第 8.2 項：直向我方名牌、回合圓鈕與手牌下移讓出戰場高度（全主題統一 g2） */
+/* 項目 1：手機直式對手手牌下移多露出約 2/3，通常出勤標籤移至左上空位不遮手牌，狀態條貼戰場上緣 */
+body.port.g2 .ohand {
+  left: 50%;
+  top: calc(max(6px, env(safe-area-inset-top)) + 44px);
+  z-index: 4;
+}
+body.port.g2 #nsBadge {
+  left: 8px;
+  top: calc(max(6px, env(safe-area-inset-top)) + 50px);
+  bottom: auto;
+  transform: none;
+  z-index: 8;
+}
+body.port.g2 #status {
+  left: 50%;
+  top: calc(var(--aT) - 24px);
+  bottom: auto;
+  z-index: 8;
+}
+
+/* 項目 2：我方名牌、嗆聲娃娃（位於 .plate.me 內）、回合徽章整組上移緊貼戰場底邊不留空，層級於戰場(1)之上、我方手牌(7)之下 */
+body.port.g2 .hand {
+  z-index: 7;
+}
 body.port.g2 .plate.me {
-  bottom: calc(var(--hh) * var(--hv, .58) + 4px);
+  top: var(--g2-dock-top, auto);
+  bottom: auto;
+  z-index: 6;
 }
 body.port.g2 #phaseBtn {
-  bottom: calc(var(--hh) * var(--hv, .58) + 4px);
+  top: calc(var(--g2-dock-top, 620px) - 6px);
+  bottom: auto;
+  transform: none;
+  z-index: 6;
 }
 body.port.g2 #phaseMenu {
-  bottom: calc(var(--hh) * var(--hv, .58) + 4px);
+  top: auto;
+  bottom: calc(100vh - var(--g2-dock-top, 620px) + 8px);
+  z-index: 14;
 }
 body.port.g2 #pickBar #pkBtns {
-  bottom: calc(var(--hh) * var(--hv, .58) + 86px + env(safe-area-inset-bottom));
+  bottom: calc(var(--hh) * var(--hv, .60) + 86px + env(safe-area-inset-bottom));
 }
 body.port.g2 #modalPill,
 body.port.g2 #chainSheet.col .cs-box {
-  bottom: calc(var(--hh) * var(--hv, .58) + 92px + env(safe-area-inset-bottom));
+  bottom: calc(var(--hh) * var(--hv, .60) + 92px + env(safe-area-inset-bottom));
 }
 
 /* 直向近方形格位幾何（全主題統一 g2） */
@@ -1911,4 +2102,209 @@ body.port #oppSay.dock:not(.g2-dock) .ostext {
   flex-wrap: wrap;
   justify-content: center;
   margin-top: 4px;
+}
+
+/* ---------- 項目 4：回放三區塊控制介面（頂部標題＋離開｜次要功能列｜底部單排主控＋進度條） ---------- */
+body.in-replay #h0,
+body.in-replay #gear,
+body.in-replay #nsBadge,
+body.in-replay #status {
+  display: none !important;
+}
+body.port.in-replay .plate.opp {
+  top: calc(max(4px, env(safe-area-inset-top)) + 66px);
+}
+body.port.in-replay #rbtns {
+  top: calc(max(4px, env(safe-area-inset-top)) + 74px);
+}
+body.port.in-replay .ohand {
+  top: calc(max(4px, env(safe-area-inset-top)) + 68px);
+}
+#replayBar {
+  position: fixed !important;
+  inset: 0 !important;
+  left: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  transform: none !important;
+  max-width: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+#replayBar[hidden] {
+  display: none !important;
+}
+.rpl-top {
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 16px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: max(4px, env(safe-area-inset-top)) auto 0;
+  padding: 1px 6px 1px 10px;
+  min-height: 46px;
+  border: 8px solid transparent;
+  border-image: url(gg_box.webp) 56 fill / 8px stretch;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .75));
+}
+.rpl-head {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.rpl-head b {
+  font-size: 13px;
+  color: #fff3cf;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rpl-head small {
+  font-size: 11px;
+  color: #d6c59b;
+  letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
+}
+.rpl-top .rpl-exit {
+  flex: none;
+  min-width: 68px;
+  min-height: 44px;
+  font-size: 13px;
+  padding: 0 8px;
+  --bv: 6px;
+  --bw: 12px;
+}
+.rpl-dock {
+  pointer-events: auto;
+  position: relative;
+  width: min(420px, calc(100vw - 16px));
+  margin: 0 auto max(6px, env(safe-area-inset-bottom));
+  padding: 4px 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 14px solid transparent;
+  border-image: url(gg_box.webp) 56 fill / 14px stretch;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .82));
+}
+.rpl-sub {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.rpl-sub .btn {
+  min-height: 44px;
+  font-size: 12.5px;
+  padding: 0 4px;
+  --bv: 7px;
+  --bw: 12px;
+  white-space: nowrap;
+}
+.rpl-main {
+  display: grid;
+  grid-template-columns: 1fr 1.28fr 1fr;
+  gap: 8px;
+  align-items: center;
+}
+.rpl-main .rpl-step {
+  min-height: 44px;
+  font-size: 12.5px;
+  padding: 0 4px;
+  --bv: 7px;
+  --bw: 12px;
+}
+.rpl-main .rpl-play {
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: .12em;
+  --bv: 9px;
+  --bw: 18px;
+}
+.rpl-scrub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  font-size: 11.5px;
+  color: #f3e4bc;
+  font-variant-numeric: tabular-nums;
+}
+.rpl-scrub span {
+  flex: none;
+  min-width: 24px;
+  text-align: center;
+}
+.rpl-scrub input[type="range"] {
+  flex: 1 1 auto;
+  height: 28px;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.rpl-scrub input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5e3d16, #c99238 55%, #f0ca72);
+  border: 1px solid rgba(255, 224, 150, .5);
+}
+.rpl-scrub input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #fff5d6, #d9a13b 62%, #6e4512 100%);
+  border: 1.5px solid #3c2208;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .8);
+}
+.rpl-turnpop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 14px);
+  padding: 6px;
+  border: 16px solid transparent;
+  border-image: url(gg_panel_frame.webp) 74 fill / 16px stretch;
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, .88));
+  z-index: 30;
+}
+.rpl-turnpop[hidden] {
+  display: none !important;
+}
+.rpl-tp-hd {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #ffe8a6;
+  text-align: center;
+  margin-bottom: 6px;
+  letter-spacing: .1em;
+}
+.rpl-tp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.rpl-tp-grid .btn {
+  min-height: 44px;
+  font-size: 12px;
 }

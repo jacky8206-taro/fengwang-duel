@@ -58,11 +58,13 @@ const SHARDS = [
   { id: 11, rect: { x: 1292, y: 305, w: 308, h: 243 }, x: 522, y: 466, cx: 164.318, cy: 146.025, vx: -47,  vy: 100, omega: -56,  delay: 0.15 }
 ];
 
-let rafId = 0, stopT = 0;
+let rafId = 0, stopT = 0, holdT = 0, finishCb = null;
 
 function clear() {
   if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
   clearTimeout(stopT); stopT = 0;
+  clearTimeout(holdT); holdT = 0;
+  if (finishCb) { const fn = finishCb; finishCb = null; try { fn({ played: false, aborted: true }); } catch (e) { } }
   const old = document.getElementById('collapseLayer');
   if (old) old.remove();
   const pl = document.getElementById('plane');
@@ -175,28 +177,50 @@ function applyShardsAt(built, tSec) {
 }
 
 function play(loserSide, opt) {
-  const low = !!(opt && opt.low) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  opt = opt || {};
+  const holdMs = Math.max(0, opt.holdMs != null ? +opt.holdMs : 900);
+  const low = !!opt.low || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const built = buildLayer(loserSide, low);
-  if (!built) return;
-  if (low) {
-    built.layer.classList.add('fade-in');
-    stopT = setTimeout(() => { built.layer.classList.add('settled'); }, 1500);
-    return;
-  }
-  const t0 = performance.now();
-  const step = now => {
-    const tSec = (now - t0) / 1000;
-    const done = applyShardsAt(built, tSec);
-    if (!done && tSec < 1.85) {
-      rafId = requestAnimationFrame(step);
-    } else {
-      rafId = 0;
-      const sb = built.layer.querySelector('.col-shards');
-      if (sb) sb.remove();
-      stopT = setTimeout(() => { built.layer.classList.add('settled'); }, 2200);
+  if (!built) return Promise.resolve({ played: false });
+  return new Promise(resolve => {
+    finishCb = resolve;
+    const doneResolve = info => {
+      if (finishCb === resolve) {
+        finishCb = null;
+        resolve(info);
+      }
+    };
+    if (low) {
+      requestAnimationFrame(() => { if (built.layer.isConnected) built.layer.classList.add('fade-in'); });
+      holdT = setTimeout(() => {
+        holdT = 0;
+        if (built.layer.isConnected) built.layer.classList.add('settled');
+        doneResolve({ played: true, low: true });
+      }, 480 + holdMs);
+      return;
     }
-  };
-  rafId = requestAnimationFrame(step);
+    const t0 = performance.now();
+    const step = now => {
+      const tSec = (now - t0) / 1000;
+      const done = applyShardsAt(built, tSec);
+      if (!done && tSec < 1.85) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        rafId = 0;
+        const sb = built.layer.querySelector('.col-shards');
+        if (sb) sb.remove();
+        holdT = setTimeout(() => {
+          holdT = 0;
+          doneResolve({ played: true, low: false });
+        }, holdMs);
+        stopT = setTimeout(() => {
+          stopT = 0;
+          if (built.layer.isConnected) built.layer.classList.add('settled');
+        }, holdMs + 1400);
+      }
+    };
+    rafId = requestAnimationFrame(step);
+  });
 }
 
 function snapshot(loserSide, tSec) {
