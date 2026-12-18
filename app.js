@@ -1000,8 +1000,8 @@ async function codexLand(o) {
   const sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
   for (let k = 0; k <= N; k++) {
     const t = k / N, l = sm(t / .74), h = Math.sin(Math.PI * t);
-    const x = dx0 * (1 - l), y = dy0 * (1 - l) - ch * .55 * h;
-    const sc = (s0 + (1 - s0) * l) * (1 + .43 * h + .32 * (1 - l));
+    const x = dx0 * (1 - l), y = dy0 * (1 - l) - ch * .4 * h;
+    const sc = (s0 + (1 - s0) * l) * (1 + .1 * h + .04 * (1 - l));
     const rx = (mine ? 1 : -1) * h * 30, rz = (o.def ? 90 * l : 0) + (1 - l) * (mine ? -10 : 10);
     kf.push({ offset: t, transform: 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) perspective(600px) rotateX(' + rx.toFixed(1) + 'deg) rotate(' + rz.toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ')' });
     const flip = Math.cos(Math.PI * (1 - l));
