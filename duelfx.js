@@ -166,8 +166,8 @@ FX.ring = ring;
 /* ---------- 徽記（攻擊表示交叉雙劍／守備表示盾牌） ---------- */
 const SWORD = '<g><path d="M50 4 L56 14 L56 62 L44 62 L44 14 Z"/><rect x="32" y="61" width="36" height="7" rx="2"/><rect x="46.5" y="68" width="7" height="16" rx="2"/><circle cx="50" cy="89" r="5.5"/></g>';
 const EMB = {
-  atk: '<svg viewBox="0 0 100 100" class="emb-svg"><g transform="rotate(42 50 50)">' + SWORD + '</g><g transform="rotate(-42 50 50)">' + SWORD + '</g></svg>',
-  def: '<svg viewBox="0 0 100 100" class="emb-svg"><path d="M50 5 L88 19 V47 C88 71 71 87 50 96 C29 87 12 71 12 47 V19 Z"/><path class="in" d="M50 17 L78 27 V47 C78 64 66 77 50 84 C34 77 22 64 22 47 V27 Z"/><path d="M50 30 L58 46 L50 70 L42 46 Z"/></svg>'
+  atk: '<img class="emb-img" src="emblem_atk.webp" alt="" draggable="false">',
+  def: '<img class="emb-img" src="emblem_def.webp" alt="" draggable="false">'
 };
 FX.emblem = function (cardEl, kind) {
   if (!cardEl) return; const r = rect(cardEl); const w = Math.max(44, Math.min(110, r.w * 1.05));
@@ -548,6 +548,7 @@ FX.finalBlow = async function (pt, side) {
   if (big) {
     const txt = '<span>' + 'FINAL BLOW ! '.repeat(12) + '</span>';
     later(mk('fbm l', null, txt), 2300 * T + 300); later(mk('fbm r', null, txt), 2300 * T + 300);
+    later(mk('fbribbon', null, '<b>FINAL BLOW</b>'), 1500 * T + 300);
     flash('gold', 420);
     await wait(420 * T);
   }
