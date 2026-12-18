@@ -2754,13 +2754,26 @@ async function startBootPreload() {
   if (btns) btns.hidden = true;
   setBootUI(0, 1, '正在檢查並下載全部遊戲素材…', '首次進入將下載全部 12 套場地、卡背與牌卡素材，完成後即可流暢切換且下次無須重下。');
   await (window.FWSW || Promise.resolve());
+  // 已完整下載過一次：直接放行進遊戲，素材改在背景補齊（避免 iOS 快取被系統清掉時每次開啟都卡在下載畫面）
+  let seen = false; try { seen = !!localStorage.getItem('fwBootDone'); } catch (e) { }
+  if (seen) {
+    finishBootGate();
+    if (bootResolve) { const r = bootResolve; bootResolve = null; r(); }
+    try { preloadViaSW().then(r => r || null).catch(() => { }); } catch (e) { }
+    return;
+  }
+  // 下載超過 6 秒仍未完成時，露出「略過」按鈕，不再把人鎖在下載畫面
+  const skipT = setTimeout(() => { if (!bootDone && btns) btns.hidden = false; }, 6000);
   let res = await preloadViaSW();
   if (!res) res = await preloadFallbackDirect();
   if (res.failed > 0) {
+    clearTimeout(skipT);
     setBootUI(res.done, res.total, '尚有 ' + res.failed + ' 個素材下載失敗', '請確認網路連線後點擊「重新下載」，確保所有場地與卡背皆能正常顯示。');
     if (btns) btns.hidden = false;
     return;
   }
+  clearTimeout(skipT);
+  try { localStorage.setItem('fwBootDone', String(Date.now())); } catch (e) { }
   setBootUI(res.total, res.total, '所有素材下載完成！');
   setTimeout(() => {
     finishBootGate();
@@ -2770,6 +2783,7 @@ async function startBootPreload() {
 
 if ($('#bootRetry')) $('#bootRetry').onclick = () => startBootPreload();
 if ($('#bootSkip')) $('#bootSkip').onclick = () => {
+  try { const sw = navigator.serviceWorker && navigator.serviceWorker.controller; if (sw) sw.postMessage({ t: 'warm' }); } catch (e) { }
   finishBootGate();
   if (bootResolve) { const r = bootResolve; bootResolve = null; r(); }
 };
