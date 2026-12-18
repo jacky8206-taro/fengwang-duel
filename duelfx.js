@@ -466,6 +466,7 @@ FX.destroy = function (r, gyEl) {
   snd('destroy');
   const T = H.T();
   H.vfx('pillar', r.x, r.y + r.h * .55, r.w * 1.6, r.h * 2.6, 'v-pillar v-purple', 900 * T + 100);
+  H.vfx('destroyburst', r.x, r.y, r.w * 2.6, r.w * 2.6, 'v-burst', 700 * T + 100);
   ring(r.x, r.y, r.w * 2.4, 'purple', 650);
   if (lite()) return;
   const g = gyEl ? rect(gyEl) : null;
