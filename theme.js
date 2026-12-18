@@ -3,7 +3,7 @@
 'use strict';
 const KEY = 'fwduel-theme';
 const VER_KEY = 'fwduel-theme-ver';
-const THEME_VER = 'gears2d_v2';
+const THEME_VER = 'gears2d_v1';
 const SKEY = 'fwduel-sleeve';
 const OKEY = 'fwduel-show-opp-look';
 const THEMES = [
