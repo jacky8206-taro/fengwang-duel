@@ -1051,12 +1051,19 @@ async function fastSummonFly(e, nextView, T) {
   await wait(Math.round(60 * Math.min(1.1, T)));
   return true;
 }
+const STAMPED = {};
 async function play(e, nextView) {
   const me = V ? V.me : 0; const T = TT();
   switch (e.t) {
     case 'log': {
       const msg = (MODE === 'spectate' && /^你抽到\s/.test(e.m)) ? ((V ? V.names[0] : '玩家一') + ' 抽了 1 張卡') : e.m;
-      addLog(msg); if (/無效/.test(msg) && !FAST) await FWFX.stamp('無效'); if (V && sayable(msg)) await say(msg, T); break;
+      addLog(msg);
+      if (/無效/.test(msg) && !FAST) {
+        // 同一張卡被無效時，「無效方效果結算」與「被無效連鎖結算」會各印一行 log，只演出一次印章
+        const key = msg.split(/\s*的/)[0] + '|' + (/出勤/.test(msg) ? 's' : /攻擊/.test(msg) ? 'a' : 'e');
+        const now = Date.now();
+        if (!(STAMPED[key] && now - STAMPED[key] < 6000)) { STAMPED[key] = now; await FWFX.stamp('無效'); }
+      } if (V && sayable(msg)) await say(msg, T); break;
     }
     case 'start': sfx('start'); if (PRE.on) { await deckDrop(1, T); PRE.dropped[1] = true; await deckDrop(0, T); PRE.dropped[0] = true; await wait(200 * T); await dealOpening(T); PRE.on = false; render(); } await banner('start', '決鬥開始', '', 1100 * T); aiMaybeEmote(.5, ['05']); break;
     case 'turn': sfx(e.p === me ? 'turn' : 'turn_opp'); await banner(e.p === me ? '' : 'opp', MODE === 'spectate' ? ((V ? V.names[e.p] : (e.p === 0 ? '玩家一' : '玩家二')) + ' 的回合') : (e.p === me ? '你的回合' : '對手的回合'), '', 950 * T); if (!FAST) await FWFX.phase('draw', e.p === me); break;
@@ -1165,7 +1172,7 @@ async function play(e, nextView) {
       const x = chainEls[e.n]; if (x) { if (!FAST) FWFX.miniBreak(x); x.classList.add('res'); await wait(300 * T); x.remove(); delete chainEls[e.n]; }
       delete CHAIN_LIST[e.n]; break;
     }
-    case 'chainEnd': $('#chainStack').innerHTML = ''; chainEls = {}; CHAIN_LIST = {}; CHAIN_TOP = 0; FWFX.clearChain(); break;
+    case 'chainEnd': for (const k in STAMPED) delete STAMPED[k]; $('#chainStack').innerHTML = ''; chainEls = {}; CHAIN_LIST = {}; CHAIN_TOP = 0; FWFX.clearChain(); break;
   }
 }
 function sayable(m) {
