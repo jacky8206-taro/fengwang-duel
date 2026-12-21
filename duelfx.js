@@ -242,17 +242,22 @@ FX.materials = async function (e, els) {
 /* ---------- 鎖鏈 ---------- */
 function chainBetween(parent, a, b, cls, stagger) {
   const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
-  const Hh = Math.max(36, Math.min(78, len * .2)), N = 8, sw = len / N;
+  const Hh = Math.max(30, Math.min(54, len * .16)), N = 8, sw = len / N;
   const wrap = mk('chainline ' + (cls || ''), parent); at(wrap, a.x, a.y); wrap.style.width = len + 'px'; wrap.style.transform = 'rotate(' + ang + 'deg)';
-  wrap.style.setProperty('--H', Hh + 'px'); wrap.style.setProperty('--len', len + 'px');
+  wrap.style.setProperty('--H', Hh + 'px'); wrap.style.setProperty('--tw', (Hh * 1024 / 156) + 'px');
   for (let k = 0; k < N; k++) { const sg = mk('sg', wrap); sg.style.left = (k * sw) + 'px'; sg.style.width = (sw + 1) + 'px'; sg.style.backgroundPosition = (-k * sw) + 'px 50%'; sg.style.animationDelay = (stagger ? k * stagger * .6 : 0) + 'ms'; }
   return wrap;
 }
 function breakChain(wrap) {
-  if (!wrap) return; const sgs = [...wrap.querySelectorAll('.sg')];
-  sgs.forEach(sg => { const a = rnd(-Math.PI, 0), d = rnd(40, 120);
-    anim(sg, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * d + 'px,' + (Math.sin(a) * d + 120) + 'px) rotate(' + rnd(-90, 90) + 'deg)', opacity: 0 }], { duration: rnd(500, 800), easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'forwards' }); });
-  setTimeout(() => wrap.remove(), 850);
+  if (!wrap) return; const r0 = rect(wrap), len = parseFloat(wrap.style.width) || 100, ang = (wrap.style.transform.match(/rotate\((-?[\d.]+)deg/) || [0, 0])[1] * Math.PI / 180;
+  const base = { x: parseFloat(wrap.style.left) || 0, y: parseFloat(wrap.style.top) || 0 }, hh = parseFloat(wrap.style.getPropertyValue('--H')) || 40;
+  wrap.remove();
+  for (let k = 0; k < 7; k++) {
+    const t = (k + .5) / 7, x = base.x + Math.cos(ang) * len * t, y = base.y + Math.sin(ang) * len * t;
+    const f = mk('lkf2', CHV || undefined); at(f, x, y); size(f, hh * .8, hh * .55); f.style.rotate = rnd(-90, 90) + 'deg';
+    const a = rnd(-Math.PI, 0), d = rnd(60, 150);
+    anim(f, [{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * d + 'px),calc(-50% + ' + (Math.sin(a) * d + 150) + 'px)) rotate(' + rnd(-540, 540) + 'deg)', opacity: 0 }], { duration: rnd(550, 850), easing: 'cubic-bezier(.3,.1,.6,1)' }).then(() => f.remove());
+  }
 }
 /* 連鎖卡片排列：最新的在前，舊的往後退、縮小，中間留空隙讓鎖鏈露出來 */
 function chainLayout(n) {
