@@ -104,7 +104,10 @@
 @keyframes vtx{0%{transform:scale(.05) rotate(0);opacity:0}25%{opacity:1}100%{transform:scale(1) rotate(200deg);opacity:0}}
 
 /* ===== 鎖鏈 ===== */
-.chainline{position:absolute;height:0;transform-origin:0 0;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8))}
+.chainline{position:absolute;height:0;transform-origin:0 0;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.85)) drop-shadow(0 0 7px rgba(127,243,255,.55))}
+.chainline .sg{position:absolute;top:0;height:var(--H);translate:0 -50%;background:url(vfx_chain.webp) no-repeat;background-size:var(--len) 100%}
+.chainline.new .sg{animation:sgin .26s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes sgin{from{opacity:0;scale:1 .2}to{opacity:1;scale:1 1}}
 .chainline .lk{position:absolute;top:0;width:var(--L);height:calc(var(--L)*.62);translate:0 -50%;border-radius:50%;border:calc(var(--L)*.16) solid #c9ced8;border-top-color:#f4f6fa;border-bottom-color:#6d7485;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.6);background:transparent}
 .chainline .lk.side{height:calc(var(--L)*.26);border-width:calc(var(--L)*.11);border-radius:40%;background:linear-gradient(180deg,#f4f6fa,#8f97a8);border-color:#545b6b}
 .chainline.new .lk{animation:lkin .22s cubic-bezier(.2,1.5,.4,1) both}
@@ -124,7 +127,9 @@
 @keyframes cword{0%{translate:60vw 0;opacity:0}22%{translate:6vw 0;opacity:1}75%{translate:-4vw 0;opacity:.9}100%{translate:-40vw 0;opacity:0}}
 .ch-card{position:absolute;will-change:transform;transform:translate(-50%,-50%);border-radius:10px;background:center/cover no-repeat;box-shadow:0 0 0 2px #fff6d2,0 0 0 4px #a8781f,0 0 30px 6px rgba(240,204,110,.6),0 20px 40px rgba(0,0,0,.7)}
 .ch-card.o{box-shadow:0 0 0 2px #ffe6f0,0 0 0 4px #9a2c66,0 0 30px 6px rgba(255,90,160,.55),0 20px 40px rgba(0,0,0,.7)}
-.ch-card .ch-n{position:absolute;left:-10%;bottom:-6%;width:30%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:min(22px,8vw);color:#062b33;background:radial-gradient(circle at 40% 35%,#ffffff,#7ff3ff 60%,#118aa0);box-shadow:0 0 0 2px #04141c,0 0 14px rgba(127,243,255,.9)}
+.ch-card .ch-n{position:absolute;left:-16%;bottom:-14%;z-index:30;font-family:var(--serif),serif;font-style:italic;font-weight:900;line-height:1;font-size:calc(var(--cw)*.62);color:#f1fdff;-webkit-text-stroke:calc(var(--cw)*.025) #12e6ff;paint-order:stroke fill;text-shadow:0 0 22px rgba(18,230,255,.95),0 0 50px rgba(18,230,255,.55);animation:chbig .5s .1s cubic-bezier(.2,1.6,.4,1) both}
+.ch-card .ch-n.r{left:auto;right:-16%}
+.ch-card .ch-n.o{-webkit-text-stroke-color:#ff63a8;text-shadow:0 0 22px rgba(255,90,160,.95),0 0 50px rgba(255,90,160,.55)}
 .ch-card.resolving{animation:chres .4s ease-in-out infinite alternate}
 @keyframes chres{to{filter:brightness(1.7) drop-shadow(0 0 20px #7ff3ff)}}
 .ch-big{position:absolute;translate:-50% -50%;z-index:30;font-family:var(--serif),serif;font-weight:900;font-style:italic;line-height:1;color:#f1fdff;-webkit-text-stroke:3px #12e6ff;paint-order:stroke fill;text-shadow:0 0 26px rgba(18,230,255,.95),0 0 60px rgba(18,230,255,.6);animation:chbig .6s .12s cubic-bezier(.2,1.6,.4,1) both;will-change:transform}

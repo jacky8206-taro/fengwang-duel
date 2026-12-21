@@ -242,16 +242,17 @@ FX.materials = async function (e, els) {
 /* ---------- 鎖鏈 ---------- */
 function chainBetween(parent, a, b, cls, stagger) {
   const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
-  const L = Math.max(16, Math.min(28, innerWidth * .02 + 2)), n = Math.max(3, Math.floor(len / (L * .78)));
-  const wrap = mk('chainline ' + (cls || ''), parent); at(wrap, a.x, a.y); wrap.style.width = len + 'px'; wrap.style.transform = 'rotate(' + ang + 'deg)'; wrap.style.setProperty('--L', L + 'px');
-  for (let k = 0; k < n; k++) { const lk = mk('lk' + (k % 2 ? ' side' : ''), wrap); lk.style.left = (k * L * .78) + 'px'; lk.style.animationDelay = (stagger ? k * stagger : 0) + 'ms'; }
+  const Hh = Math.max(36, Math.min(78, len * .2)), N = 8, sw = len / N;
+  const wrap = mk('chainline ' + (cls || ''), parent); at(wrap, a.x, a.y); wrap.style.width = len + 'px'; wrap.style.transform = 'rotate(' + ang + 'deg)';
+  wrap.style.setProperty('--H', Hh + 'px'); wrap.style.setProperty('--len', len + 'px');
+  for (let k = 0; k < N; k++) { const sg = mk('sg', wrap); sg.style.left = (k * sw) + 'px'; sg.style.width = (sw + 1) + 'px'; sg.style.backgroundPosition = (-k * sw) + 'px 50%'; sg.style.animationDelay = (stagger ? k * stagger * .6 : 0) + 'ms'; }
   return wrap;
 }
 function breakChain(wrap) {
-  if (!wrap) return; const lks = [...wrap.querySelectorAll('.lk')];
-  lks.forEach(lk => { const r = rect(lk); const f = mk('lkf'); at(f, r.x, r.y); size(f, r.w, r.h); const a = rnd(-Math.PI, 0), d = rnd(60, 160);
-    anim(f, [{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * d + 'px),calc(-50% + ' + (Math.sin(a) * d + 140) + 'px)) rotate(' + rnd(-540, 540) + 'deg)', opacity: 0 }], { duration: rnd(500, 800), easing: 'cubic-bezier(.3,.1,.6,1)' }).then(() => f.remove()); });
-  wrap.remove();
+  if (!wrap) return; const sgs = [...wrap.querySelectorAll('.sg')];
+  sgs.forEach(sg => { const a = rnd(-Math.PI, 0), d = rnd(40, 120);
+    anim(sg, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * d + 'px,' + (Math.sin(a) * d + 120) + 'px) rotate(' + rnd(-90, 90) + 'deg)', opacity: 0 }], { duration: rnd(500, 800), easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'forwards' }); });
+  setTimeout(() => wrap.remove(), 850);
 }
 /* 連鎖卡片排列：最新的在前，舊的往後退、縮小，中間留空隙讓鎖鏈露出來 */
 function chainLayout(n) {
@@ -261,19 +262,19 @@ function chainLayout(n) {
   let x = port ? innerWidth * .62 : innerWidth * .6, y = port ? innerHeight * .6 : innerHeight * .56;
   for (let k = n; k >= first; k--) {
     const d = n - k, s = Math.pow(.8, d), w = W * s;
-    if (k < n) { const nw = pos[k + 1].w; if (port) { x -= W * .3; y -= (nw * R + w * R) / 2 + W * .2; } else { x -= (nw + w) / 2 + W * .26; y -= W * .16; } }
-    pos[k] = { x, y, s, w, z: 10 - d };
+    if (k < n) { const nw = pos[k + 1].w; if (port) { x -= W * .5; y -= (nw * R + w * R) / 2 + W * .42; } else { x -= (nw + w) / 2 + W * .26; y -= W * .16; } }
+    pos[k] = { x, y, s, w, z: 10 - d, k };
   }
   return { W, pos, port, first };
 }
 /* 鎖鏈的兩端：舊卡的右緣（直式畫面為下緣）接到新卡的左緣（上緣） */
 function chainEnds(L, k) {
   const a = L.pos[k], b = L.pos[k + 1], R = 812 / 560;
-  return L.port ? [{ x: a.x + a.w * .1, y: a.y + a.w * R * .4 }, { x: b.x - b.w * .1, y: b.y - b.w * R * .4 }]
+  return L.port ? [{ x: a.x + a.w * .3, y: a.y + a.w * R * .46 }, { x: b.x - b.w * .3, y: b.y - b.w * R * .46 }]
                : [{ x: a.x + a.w * .38, y: a.y + a.w * .12 }, { x: b.x - b.w * .38, y: b.y - b.w * .12 }];
 }
 function chainCard(box, img, p, P, H2) {
-  const cd = mk('ch-card' + (p === H.me() ? '' : ' o'), box); cd.style.backgroundImage = img; size(cd, P.w, P.w * 812 / 560); at(cd, P.x, P.y); cd.style.zIndex = P.z; return cd;
+  const cd = mk('ch-card' + (p === H.me() ? '' : ' o'), box); cd.style.backgroundImage = img; size(cd, P.w, P.w * 812 / 560); at(cd, P.x, P.y); cd.style.zIndex = P.z; cd.style.setProperty('--cw', P.w + 'px'); cd.style.rotate = ((P.k || 0) % 2 ? 5 : -6) + 'deg'; return cd;
 }
 let CHV = null;
 FX.chainLink = async function (n, list) {
@@ -285,7 +286,7 @@ FX.chainLink = async function (n, list) {
   for (let k = L.first; k <= n; k++) {
     const it = list[k]; if (!it) continue; const P = L.pos[k];
     const cd = els[k] = chainCard(box, H.BG(it.i), it.p, P);
-    if (k < n) cd.insertAdjacentHTML('beforeend', '<i class="ch-n">' + k + '</i>');
+    cd.insertAdjacentHTML('beforeend', '<i class="ch-n' + (k % 2 ? '' : ' r') + (list[k].p === H.me() ? '' : ' o') + '">' + k + '</i>');
     if (k < n) { const Q = prev.pos[k] || P; anim(cd, [{ transform: 'translate(calc(-50% + ' + (Q.x - P.x) + 'px),calc(-50% + ' + (Q.y - P.y) + 'px)) scale(' + (Q.w / P.w).toFixed(3) + ')' }, { transform: 'translate(-50%,-50%)' }], { duration: 320 * T + 60, easing: 'cubic-bezier(.3,.8,.3,1)' }); }
     else anim(cd, [{ transform: 'translate(calc(-50% + ' + innerWidth * .5 + 'px),-50%) rotateY(-70deg) scale(1.5)', opacity: 0 }, { transform: 'translate(-50%,-50%) rotateY(-14deg) rotateZ(-4deg) scale(1.08)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-50%) rotateY(-12deg) rotateZ(-4deg)' }], { duration: 420 * T + 80, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
   }
@@ -301,9 +302,6 @@ FX.chainLink = async function (n, list) {
     const ends = chainEnds(L, n - 1), e = ends[1];
     sparks(e.x, e.y, 16, 'cyan', 90); ring(e.x, e.y, 120, 'cyan', 450); shake(1);
   }, 240 * T);
-  // 大數字
-  const P = L.pos[n]; const num = at(mk('ch-big' + (list[n].p === H.me() ? '' : ' o'), box, String(n)), P.x - P.w * .42, P.y + P.w * .6);
-  num.style.fontSize = Math.max(64, P.w * .78) + 'px';
   await wait(950 * T);
   box.classList.add('out'); await wait(220); box.remove(); if (CHV === box) CHV = null;
   return true;
@@ -313,7 +311,7 @@ FX.chainResolve = async function (n, list, total) {
   if (CHV) CHV.remove();
   const box = CHV = mk('chv res'); box.innerHTML = '<i class="c-dim"></i>';
   const L = chainLayout(n), els = {}, links = {};
-  for (let k = L.first; k <= n; k++) { const it = list[k]; if (!it) continue; els[k] = chainCard(box, H.BG(it.i), it.p, L.pos[k]); els[k].insertAdjacentHTML('beforeend', '<i class="ch-n">' + k + '</i>'); }
+  for (let k = L.first; k <= n; k++) { const it = list[k]; if (!it) continue; els[k] = chainCard(box, H.BG(it.i), it.p, L.pos[k]); els[k].insertAdjacentHTML('beforeend', '<i class="ch-n' + (k % 2 ? '' : ' r') + (it.p === H.me() ? '' : ' o') + '">' + k + '</i>'); }
   for (let k = L.first; k < n; k++) { if (!els[k] || !els[k + 1]) continue; const [a, b] = chainEnds(L, k); links[k] = chainBetween(box, a, b, '', 0); links[k].style.zIndex = 20; }
   const top = els[n]; top.classList.add('resolving');
   await wait(380 * T);
